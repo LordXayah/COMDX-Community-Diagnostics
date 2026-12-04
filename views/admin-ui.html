@@ -1,0 +1,19 @@
+<section id="view-admin-analytics" class="hidden fade-in space-y-6">
+          <div id="adminAnalyticsContent"></div>
+        </section>
+
+<section id="view-admin-crud" class="hidden fade-in space-y-6">
+          <div id="adminCrudContent"></div>
+        </section>
+
+<div id="adminCrudModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 id="adminCrudModalTitle" class="font-display font-bold text-base">Manage Record</h3>
+        <button onclick="AdminController.closeCrudModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="adminCrudModalBody" class="p-6"></div>
+    </div>
+  </div>

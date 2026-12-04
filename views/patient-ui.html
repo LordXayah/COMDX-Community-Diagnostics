@@ -1,0 +1,291 @@
+<section id="view-landing" class="hidden fade-in space-y-8 sm:space-y-10">
+          <!-- Hero Showcase -->
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 text-white p-5 sm:p-10 shadow-xl">
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+              <div class="lg:col-span-7 space-y-4 sm:space-y-5">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur text-emerald-200 text-[11px] sm:text-xs font-semibold">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-amber-300 shrink-0"></i>
+                  <span data-i18n="mottoBadge">Accessible Care, Empowered Communities</span>
+                </div>
+
+                <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                  COMDX: <span class="text-emerald-300" data-i18n="brandSubtitle">Community Diagnostics</span>
+                </h1>
+
+                <p class="text-xs sm:text-base text-medical-100 leading-relaxed" data-i18n="landingIntro">
+                  COMDX is a modern, community-centered diagnostic clinic dedicated to making preventive healthcare affordable for every Filipino family. With our ₱999/year Annual Care Pass, members get 12 FREE doctor check-ups, up to 50% subscriber discounts on lab tests, and referral points exchangeable for medicines exclusively at COMDX Pharmacy.
+                </p>
+
+                <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
+                  <button onclick="UIRenderer.navigateTo('packages')" class="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+                    <i data-lucide="package" class="w-4 h-4"></i>
+                    <span data-i18n="explorePackagesBtn">Explore ₱999 Care Packages</span>
+                  </button>
+                  <button onclick="AuthController.openAuthModal('login')" class="px-5 py-3 rounded-xl bg-white text-medical-900 hover:bg-medical-50 font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span data-i18n="signInNow">Sign In / Register</span>
+                  </button>
+                  <button onclick="AuthController.enterGuestMode()" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm border border-white/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span data-i18n="guestPreviewBtn">Preview as Guest</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Right Highlight Card -->
+              <div class="lg:col-span-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-white/15 pb-3">
+                  <div>
+                    <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold" data-i18n="annualPassLabel">Annual Community Care Pass</span>
+                    <div class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">₱999 <span class="text-xs sm:text-sm font-normal text-medical-200" data-i18n="perYear">/ year</span></div>
+                  </div>
+                  <div class="w-11 h-11 rounded-2xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="award" class="w-6 h-6"></i>
+                  </div>
+                </div>
+
+                <ul class="space-y-2.5 text-xs sm:text-sm text-medical-50">
+                  <li class="flex items-start gap-2.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
+                    <span data-i18n="perk12Checkups">12 FREE Doctor Check-ups per year (₱0 consultation fee)</span>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
+                    <span data-i18n="perkDiscount">Up to 50% Subscriber Discount on all diagnostic packages &amp; lab tests</span>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
+                    <span data-i18n="perkPoints">+150 Medicine Points per friend referred, redeemable at COMDX Pharmacy</span>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
+                    <span data-i18n="perkRecords">Digital Medical &amp; Transaction History accessible 24/7 in 12 PH dialects</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Three Pillars -->
+          <div class="space-y-5">
+            <div class="text-center max-w-2xl mx-auto space-y-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-medical-700" data-i18n="aboutComdxTag">About COMDX Clinic</span>
+              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="whyComdxTitle">Why Families Trust COMDX: Community Diagnostics</h2>
+              <p class="text-xs sm:text-sm text-slate-600" data-i18n="whyComdxSub">Bridging quality clinical diagnostics, preventive check-ups, and pharmacy rewards for every community.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="stethoscope" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar1Title">12 Free Annual Check-ups</h3>
+                <p class="text-xs text-slate-600 leading-relaxed" data-i18n="pillar1Desc">
+                  Regular monitoring prevents serious illness. Your ₱999 subscription covers 12 full physician consultations every year with zero consultation fees.
+                </p>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+                <div class="w-11 h-11 rounded-xl bg-medical-50 text-medical-600 flex items-center justify-center">
+                  <i data-lucide="percent" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar2Title">Up to 50% Service Discounts</h3>
+                <p class="text-xs text-slate-600 leading-relaxed" data-i18n="pillar2Desc">
+                  Active subscribers automatically unlock up to 50% off on specialized diagnostic bundles, ECGs, ultrasounds, and blood chemistry panels.
+                </p>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i data-lucide="pill" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar3Title">COMDX Pharmacy Rewards</h3>
+                <p class="text-xs text-slate-600 leading-relaxed" data-i18n="pillar3Desc">
+                  Refer friends and family to earn points redeemable for medicines exclusively at COMDX Clinic Pharmacy, verified by our licensed staff.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+<section id="view-auth" class="hidden fade-in">
+          <div class="max-w-md mx-auto py-4 sm:py-8">
+            <div class="mb-4 flex items-center justify-between">
+              <button type="button" onclick="UIRenderer.navigateTo('landing')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-medical-700 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span data-i18n="backToHome">Back to Home</span>
+              </button>
+              <span class="text-[11px] font-bold text-medical-700 tracking-wide">COMDX CLINIC PORTAL</span>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-200 p-6 sm:p-8">
+              <div class="text-center mb-6 space-y-1">
+                <div class="w-12 h-12 rounded-2xl bg-medical-50 text-medical-600 flex items-center justify-center mx-auto mb-2">
+                  <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <h2 class="font-display text-xl font-bold text-slate-900">COMDX Clinic Portal</h2>
+                <p class="text-xs text-slate-500" data-i18n="mottoBadge">Accessible Care, Empowered Communities</p>
+              </div>
+
+              <!-- Auth Mode Switch Tabs -->
+              <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-6">
+                <button id="tabLoginBtn" onclick="AuthController.switchAuthTab('login')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-xs transition" data-i18n="loginTab">
+                  Sign In
+                </button>
+                <button id="tabRegisterBtn" onclick="AuthController.switchAuthTab('register')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition" data-i18n="registerTab">
+                  New Patient
+                </button>
+              </div>
+
+              <!-- Login Form -->
+              <form id="loginForm" onsubmit="AuthController.handleLogin(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="emailLabel">Email or Mobile Number</label>
+                  <input type="text" id="loginEmail" value="juan.delacruz@comdx.ph" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="passwordLabel">Password</label>
+                  <input type="password" id="loginPassword" value="comdx2026" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" />
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm shadow-lg shadow-medical-600/25 transition flex items-center justify-center gap-2">
+                  <i data-lucide="log-in" class="w-4 h-4"></i>
+                  <span data-i18n="signInBtn">Sign In to Portal</span>
+                </button>
+
+                <!-- Role-Based Instant Demo Logins -->
+                <div class="pt-4 border-t border-slate-100 space-y-2">
+                  <p class="text-[11px] font-semibold text-slate-500 text-center">Instant Role-Based Demo Access:</p>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="AuthController.quickDemoLogin('subscriber')" class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                      <i data-lucide="award" class="w-3.5 h-3.5"></i> Patient (Subscribed)
+                    </button>
+                    <button type="button" onclick="AuthController.quickDemoLogin('unsubscribed')" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                      <i data-lucide="user" class="w-3.5 h-3.5"></i> Patient (New)
+                    </button>
+                    <button type="button" onclick="AuthController.quickDemoLogin('staff')" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                      <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Clinic Staff
+                    </button>
+                    <button type="button" onclick="AuthController.quickDemoLogin('admin')" class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                      <i data-lucide="shield" class="w-3.5 h-3.5"></i> Clinic Admin
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              <!-- Register Form -->
+              <form id="registerForm" onsubmit="AuthController.handleRegister(event)" class="hidden space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="fullNameLabel">Full Name</label>
+                  <input type="text" id="regName" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="Maria Clara Santos" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="emailLabel">Email Address</label>
+                  <input type="email" id="regEmail" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="maria@example.com" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="passwordLabel">Password</label>
+                    <input type="password" id="regPassword" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="Create password" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Referral Code</label>
+                    <input type="text" id="regReferral" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none uppercase" placeholder="Optional" />
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm shadow-lg shadow-medical-600/25 transition">
+                  <span data-i18n="createAccountBtn">Create Patient Account</span>
+                </button>
+              </form>
+
+              <div class="relative my-5">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+                <div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-3 text-slate-400 font-medium">OR</span></div>
+              </div>
+
+              <button type="button" onclick="AuthController.enterGuestMode()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs border border-slate-200 transition flex items-center justify-center gap-2">
+                <i data-lucide="eye" class="w-4 h-4 text-slate-500"></i>
+                <span data-i18n="continueGuestBtn">Continue as Guest (View Features Only)</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+<section id="view-packages" class="hidden fade-in space-y-6 sm:space-y-8">
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-medical-900 via-medical-800 to-emerald-800 text-white p-5 sm:p-8 shadow-lg">
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
+              <div class="lg:col-span-8 space-y-3">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-200 text-xs font-semibold">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                  <span data-i18n="mottoBadge">Accessible Care, Empowered Communities</span>
+                </div>
+                <h2 class="font-display text-xl sm:text-3xl font-extrabold tracking-tight leading-tight" data-i18n="promoHeadline">
+                  Annual Community Care Pass — ₱999/Year (12 FREE Check-ups + Up to 50% Discounts!)
+                </h2>
+                <p class="text-medical-100 text-xs sm:text-sm max-w-2xl leading-relaxed" data-i18n="promoSubheadline">
+                  Avail our ₱999 annual subscription and receive 12 FREE doctor check-ups for the year, up to 50% subscriber discount on all diagnostic lab bundles, and referral points exchangeable for medicines at COMDX Pharmacy.
+                </p>
+                <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
+                  <button onclick="PaymentController.initiateCheckout('pkg-annual-999')" class="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span data-i18n="avail999Btn">Avail ₱999 Annual Pass Now</span>
+                  </button>
+                  <span class="px-3.5 py-2 rounded-xl bg-white/15 text-emerald-200 text-xs font-semibold border border-white/20 flex items-center justify-center gap-1.5">
+                    <i data-lucide="tag" class="w-3.5 h-3.5 text-amber-300 shrink-0"></i>
+                    <span data-i18n="discountBannerNote">Subscribers save up to 50% on all add-on services!</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="lg:col-span-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] uppercase tracking-wider text-emerald-200 font-bold" data-i18n="includedBenefitLabel">Included Perks</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-xs font-bold">12x FREE</span>
+                </div>
+                <div class="text-lg sm:text-xl font-display font-extrabold" data-i18n="twelveCheckupsTitle">12 Free Check-ups / Year</div>
+                <ul class="space-y-1.5 text-xs text-medical-100">
+                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet1">12 General Physician Consultations (₱0 fee)</span></li>
+                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet2">Up to 50% Off All Lab &amp; Diagnostic Services</span></li>
+                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet3">+150 Medicine Points per Friend Referred</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-display text-lg sm:text-xl font-bold text-slate-900" data-i18n="packagesSectionTitle">Diagnostic Packages &amp; Subscription Bundles</h3>
+              <p class="text-xs sm:text-sm text-slate-500" data-i18n="packagesSectionSub">Subscribe to the ₱999 Annual Pass to unlock 12 free check-ups and up to 50% subscriber discounts below.</p>
+            </div>
+
+            <div id="categoryFilterBar" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <button onclick="UIRenderer.filterPackages('all')" data-cat="all" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-medical-600 text-white shadow-xs transition" data-i18n="catAll">All Packages</button>
+              <button onclick="UIRenderer.filterPackages('general')" data-cat="general" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" data-i18n="catGeneral">Annual Pass (₱999)</button>
+              <button onclick="UIRenderer.filterPackages('maternal')" data-cat="maternal" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" data-i18n="catMaternal">Maternal &amp; Child</button>
+              <button onclick="UIRenderer.filterPackages('senior')" data-cat="senior" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" data-i18n="catSenior">Senior Care</button>
+              <button onclick="UIRenderer.filterPackages('diagnostics')" data-cat="diagnostics" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" data-i18n="catDiagnostics">Lab Diagnostics</button>
+            </div>
+          </div>
+
+          <div id="packagesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"></div>
+        </section>
+
+<section id="view-dashboard" class="hidden fade-in space-y-6">
+          <div id="dashboardContent"></div>
+        </section>
+
+<section id="view-medical" class="hidden fade-in space-y-6">
+          <div id="medicalHistoryContent"></div>
+        </section>
+
+<section id="view-transactions" class="hidden fade-in space-y-6">
+          <div id="transactionHistoryContent"></div>
+        </section>
+
+<section id="view-referrals" class="hidden fade-in space-y-8">
+          <div id="referralsContent"></div>
+        </section>
+
+<section id="view-notifications" class="hidden fade-in space-y-6">
+          <div id="notificationsContent"></div>
+        </section>
