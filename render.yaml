@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: comdx-community-diagnostics
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ENABLE_DEMO_AUTH
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: PGSSL
+        value: "true"
+      - key: PGSSL_CA
+        value: /etc/secrets/supabase-ca.crt
+      - key: PG_SCHEMA
+        value: comdx
+      - key: PG_POOL_MAX
+        value: "5"
+      - key: SESSION_SECRET
+        generateValue: true

@@ -2,13 +2,19 @@ import "dotenv/config";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pool } from "./pool.js";
+import { databaseSchema, pool } from "./pool.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDirectory = path.resolve(currentDirectory, "../../database/migrations");
 const client = await pool.connect();
 
 try {
+  if (databaseSchema) {
+    const schemaIdentifier = `"${databaseSchema}"`;
+    await client.query(`CREATE SCHEMA IF NOT EXISTS ${schemaIdentifier}`);
+    await client.query(`SET search_path TO ${schemaIdentifier}`);
+  }
+
   await client.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       migration_name text PRIMARY KEY,

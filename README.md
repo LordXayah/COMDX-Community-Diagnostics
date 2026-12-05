@@ -45,6 +45,27 @@ The seed command creates demo patient, staff, and admin accounts using `SEED_DEM
 
 Payment methods in the current UI are recorded as subscription transactions for demonstration only. No payment gateway or real charge is connected.
 
+## Use Supabase alongside local PostgreSQL
+
+Keep the local `.env` pointed at your local database. For Supabase, create `.env.supabase` from `.env.example`; `.env.supabase` is ignored by Git. Set `DATABASE_URL` to Supabase's PostgreSQL session-pooler URI, `PGSSL=true`, and `PG_SCHEMA=comdx`. The schema setting isolates COMDX tables from existing tables in `public`; migrations create the schema if it does not exist and do not alter existing public tables. Download the database root certificate from Supabase's Database settings, save it in the project root as `supabase-ca.crt`, and set `PGSSL_CA=supabase-ca.crt`. The certificate is ignored by Git. Use demo data only.
+
+From the project root, run these with Node.js 20.6 or newer:
+
+```powershell
+node --env-file=.env.supabase backend/db/migrate.js
+node --env-file=.env.supabase backend/db/seed.js
+```
+
+To run the local web app against Supabase, use `node --env-file=.env.supabase backend/server.js`. Keep `ENABLE_DEMO_AUTH=false` on any publicly reachable deployment; the demo sign-in endpoint lets anyone choose a role.
+
+## Deploy the app on Render
+
+The root `render.yaml` defines a free Node web service in Singapore. Push this repository to GitHub, then create a Blueprint in the Render Dashboard and select the repository. When prompted, provide `DATABASE_URL` using the Supabase PostgreSQL session-pooler URI.
+
+After the service is created, open **Environment → Secret Files**, add a file named `supabase-ca.crt`, and paste in the contents of the Supabase root certificate. The service reads it from `/etc/secrets/supabase-ca.crt`. Save the change and redeploy. The start command applies pending migrations in the isolated `comdx` schema before starting the app; it does not seed additional demo records.
+
+Render generates `SESSION_SECRET`; `ENABLE_DEMO_AUTH` remains disabled. Share the Render service URL, not a GitHub Pages URL, to let people use the full app. This demo contains health-related features: use synthetic data only until privacy, security, and regulatory requirements for real patient data have been addressed.
+
 ## Verification
 
 Run the automated checks with `npm.cmd test`. The server also exposes `GET /api/health` to verify its PostgreSQL connection.
