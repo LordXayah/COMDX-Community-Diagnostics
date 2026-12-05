@@ -1,0 +1,53 @@
+(() => {
+  async function request(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    if (options.body && !(options.body instanceof FormData)) {
+      headers.set("Content-Type", "application/json");
+    }
+    let response;
+    try {
+      response = await fetch(`/api${path}`, {
+        ...options,
+        headers,
+        credentials: "same-origin"
+      });
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+      const message = window.location.port === "4173"
+        ? "The COMDX preview server is not running. Start it with npm.cmd run preview. Preview mode does not support sign-in; use the full app with PostgreSQL."
+        : "The COMDX server could not be reached. Start it with npm.cmd start and make sure PostgreSQL is running.";
+      throw new Error(message);
+    }
+    if (response.status === 204) return null;
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error || `Request failed (${response.status}).`);
+    }
+    return result;
+  }
+
+  window.ComdxApi = {
+    request,
+    bootstrap: () => request("/bootstrap"),
+    login: credentials => request("/auth/login", { method: "POST", body: JSON.stringify(credentials) }),
+    loginDemo: profileType => request("/auth/demo", { method: "POST", body: JSON.stringify({ profileType }) }),
+    register: account => request("/auth/register", { method: "POST", body: JSON.stringify(account) }),
+    logout: () => request("/auth/logout", { method: "POST" }),
+    saveAdminState: state => request("/state/admin", { method: "PUT", body: JSON.stringify({ state }) }),
+    createPatientAccount: account => request("/admin/users", { method: "POST", body: JSON.stringify(account) }),
+    saveMedicine: medicine => request(`/admin/medicines/${encodeURIComponent(medicine.id)}`, { method: "PUT", body: JSON.stringify(medicine) }),
+    deleteMedicine: id => request(`/admin/medicines/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    savePatientProfile: user => request("/state/me", { method: "PUT", body: JSON.stringify({ user }) }),
+    markNotificationsRead: ids => request("/notifications/read", { method: "POST", body: JSON.stringify({ ids }) }),
+    bookAppointment: appointment => request("/appointments", { method: "POST", body: JSON.stringify(appointment) }),
+    bookFreeCheckup: checkup => request("/appointments/free-checkup", { method: "POST", body: JSON.stringify(checkup) }),
+    subscribe: checkout => request("/subscriptions", { method: "POST", body: JSON.stringify(checkout) }),
+    simulateReferral: () => request("/pharmacy/referrals", { method: "POST", body: "{}" }),
+    redeemMedicine: redemption => request("/pharmacy/claims", { method: "POST", body: JSON.stringify(redemption) }),
+    processClaim: (claimCode, decision) => request(`/staff/claims/${encodeURIComponent(claimCode)}`, {
+      method: "POST",
+      body: JSON.stringify({ decision })
+    }),
+    analytics: (branchId, period) => request(`/analytics?branchId=${encodeURIComponent(branchId)}&period=${encodeURIComponent(period)}`)
+  };
+})();
