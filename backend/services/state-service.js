@@ -355,7 +355,10 @@ export async function getBootstrap(sessionUser) {
   }
   if (sessionUser.role === "staff") {
     const claimsResult = await pool.query("SELECT data FROM redemption_claims ORDER BY created_at DESC");
-    response.redemptionQueue = claimsResult.rows.map(row => row.data);
+    response.redemptionQueue = claimsResult.rows.map(({ data }) => {
+      const { patientEmail, ...claim } = data;
+      return claim;
+    });
   }
   return response;
 }

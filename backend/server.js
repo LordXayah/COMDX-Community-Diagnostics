@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { pool } from "./db/pool.js";
 import authRoutes from "./routes/auth.js";
 import apiRoutes from "./routes/api.js";
+import { clinicRoutes } from "./routes/clinic.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const frontendDirectory = path.resolve(currentDirectory, "../frontend");
@@ -46,6 +47,7 @@ app.use(session({
 }));
 
 app.use("/api/auth", authRoutes);
+app.use("/api", clinicRoutes(pool));
 app.use("/api", apiRoutes);
 app.use("/js", express.static(path.join(frontendDirectory, "js"), { fallthrough: false }));
 app.use(express.static(frontendDirectory, { index: false }));

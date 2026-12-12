@@ -18,7 +18,7 @@ To preview the interface without PostgreSQL, run:
 npm.cmd run preview
 ```
 
-Then open `http://localhost:4173`. This preview serves the UI only; sign-in, database-backed records, and actions require the full app below.
+Then open `http://localhost:4173`. Use the **Patient** and **Clinic Staff** quick role buttons to try their shared fictional conversation. Choose the patient in the staff inbox, and use **Refresh** to see messages sent from another session. The preview stores messages only in memory and erases them when stopped; never enter real patient information. Other sign-in, database-backed records, and actions require the full app below.
 
 ## Local setup
 
@@ -44,6 +44,12 @@ Then open `http://localhost:4173`. This preview serves the UI only; sign-in, dat
 The seed command creates demo patient, staff, and admin accounts using `SEED_DEMO_PASSWORD`. To use the demo sign-in buttons locally, explicitly set `ENABLE_DEMO_AUTH=true` in `.env`; keep it disabled in production.
 
 Payment methods in the current UI are recorded as subscription transactions for demonstration only. No payment gateway or real charge is connected.
+
+## Staff operations and messages
+
+Staff and administrators can search patients by name and see only their name and current subscription in the patient directory. They can view appointments for all branches. Administrators can change an appointment's date, time, or status, or delete it; these changes also update the patient's appointment list. Deleting or cancelling an appointment does not automatically refund a free check-up credit or alter existing medical records.
+
+Patients can message the clinic through **Messages**. Staff and administrators share the inbox and can start a conversation from the patient search; conversations show the most recent 200 messages and can be refreshed manually. Messages are not intended for emergencies or sensitive medical information. Run `npm.cmd run db:migrate` after updating to create the message table.
 
 ## Use Supabase alongside local PostgreSQL
 

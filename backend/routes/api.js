@@ -640,6 +640,10 @@ router.post("/staff/claims/:claimCode", requireRole("staff", "admin"), async (re
         : `Your claim for ${claim.itemName} was declined. ${claim.pointsCost} points have been refunded.`
     ]);
     await client.query("COMMIT");
+    if (req.session.user.role === "staff") {
+      const { patientEmail, ...staffClaim } = claim;
+      return res.json({ claim: staffClaim });
+    }
     res.json({ claim });
   } catch (error) {
     await client.query("ROLLBACK");

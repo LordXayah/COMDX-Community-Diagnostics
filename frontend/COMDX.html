@@ -120,6 +120,9 @@
               <i data-lucide="pill" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight" data-i18n="navRewards">Pharmacy</span>
             </button>
+            <button id="messagesNav" onclick="UIRenderer.navigateTo('messages')" data-nav="messages" class="hidden sidebar-nav-btn w-full flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-3 py-2 rounded-xl text-sm text-slate-600">
+              <i data-lucide="messages-square" class="w-4 h-4"></i><span>Messages</span>
+            </button>
           </nav>
         </div>
 
@@ -129,6 +132,9 @@
             Clinic Staff Operations
           </div>
           <nav class="space-y-1">
+            <button onclick="UIRenderer.navigateTo('clinic-operations')" data-nav="clinic-operations" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-3 py-2 rounded-xl text-sm text-slate-600">
+              <i data-lucide="users" class="w-4 h-4"></i><span>Patients &amp; appointments</span>
+            </button>
             <button onclick="UIRenderer.navigateTo('staff-queue')" data-nav="staff-queue" class="sidebar-nav-btn relative w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 lg:gap-2 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
               <span class="flex flex-col lg:flex-row items-center gap-1 lg:gap-3">
                 <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
@@ -214,6 +220,10 @@
           <div id="headerUserArea" class="flex items-center gap-1.5"></div>
         </div>
       </header>
+
+      <div id="previewNotice" class="hidden bg-amber-100 px-4 py-2 text-sm text-amber-950">
+        Messaging prototype: fictional accounts only. Messages are shared in this preview and erased when it stops. Do not enter real patient information.
+      </div>
 
       <!-- CLINIC ANNOUNCEMENT BROADCAST BANNER (Latest Admin Announcement) -->
       <div id="clinicAnnouncementBanner" class="hidden bg-indigo-950 text-white px-3 sm:px-6 py-2.5 border-b border-indigo-800">
@@ -567,6 +577,26 @@
         <!-- =============================================================== -->
         <section id="view-notifications" class="hidden fade-in space-y-6">
           <div id="notificationsContent"></div>
+        </section>
+
+        <section id="view-messages" class="hidden fade-in space-y-4">
+          <h2 class="font-display text-2xl font-bold text-slate-900">Messages</h2>
+          <p class="text-sm text-slate-500">Messages are shared with clinic staff. Do not send urgent requests or sensitive medical information.</p>
+          <div id="clinicMessages"></div>
+        </section>
+
+        <section id="view-clinic-operations" class="hidden fade-in space-y-6">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-slate-900">Patients &amp; appointments</h2>
+            <p class="text-sm text-slate-500">Search patients by name and view subscription information.</p>
+          </div>
+          <form id="patientSearchForm" class="flex gap-2">
+            <label for="patientSearch" class="sr-only">Search patients by name</label>
+            <input id="patientSearch" maxlength="100" placeholder="Search patient name" class="w-full rounded-xl border border-slate-300 px-4 py-2">
+            <button class="rounded-xl bg-medical-600 px-4 py-2 text-white">Search</button>
+          </form>
+          <div id="patientSearchResults"></div>
+          <div id="clinicAppointments"></div>
         </section>
 
         <!-- =============================================================== -->
@@ -1877,6 +1907,7 @@
       },
 
       applyServerBootstrap(data) {
+        document.getElementById("previewNotice").classList.toggle("hidden", !data.preview);
         const applyCatalog = source => {
           if (!source) return;
           if (Array.isArray(source.packages)) {
@@ -2204,13 +2235,13 @@
 
       async quickDemoLogin(profileType) {
         try {
-          await window.ComdxApi.loginDemo(profileType);
+          const login = await window.ComdxApi.loginDemo(profileType);
           const bootstrap = await window.ComdxApi.bootstrap();
           AppState.applyServerBootstrap(bootstrap);
           if (AppState.session.role === "admin" && !bootstrap.adminState) {
             await AppState.saveAdminData();
           }
-          UIRenderer.navigateTo(
+          UIRenderer.navigateTo(login.preview ? "messages" :
             AppState.session.role === "admin" ? "admin-analytics" :
               AppState.session.role === "staff" ? "staff-queue" :
                 AppState.session.user?.isSubscribed ? "dashboard" : "packages"
@@ -3367,6 +3398,7 @@
         AppState.currentView = viewName;
         if (viewName === "admin-analytics") AppState.adminAnalyticsCache = null;
         this.renderAll();
+        if (viewName === "messages" || viewName === "clinic-operations") ClinicController.open(viewName);
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
 
@@ -3425,6 +3457,8 @@
           transactions: "Transactions & Receipts",
           referrals: "Refer & COMDX Pharmacy",
           notifications: "Notifications",
+          messages: "Messages",
+          "clinic-operations": "Patients & Appointments",
           "staff-queue": "Staff Verification Queue",
           "admin-analytics": "Admin Analytics & Sales",
           "admin-crud": "Admin Catalog & User CRUD"
@@ -3548,7 +3582,7 @@
 
         const views = [
           "landing", "auth", "services", "packages", "profile", "dashboard", "medical",
-          "transactions", "referrals", "notifications",
+          "transactions", "referrals", "notifications", "messages", "clinic-operations",
           "staff-queue", "admin-analytics", "admin-crud"
         ];
         views.forEach(v => {
@@ -3567,6 +3601,7 @@
             btn.className = "sidebar-nav-btn relative w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left";
           }
         });
+        document.getElementById("messagesNav").classList.toggle("hidden", !AppState.session.role);
       },
 
       escapeHTML(value) {
@@ -3990,7 +4025,7 @@
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
                         <div class="text-xs font-bold text-slate-900">${apt.doctor}</div>
-                        <div class="text-[11px] text-slate-500">${apt.date} &bull; Ref: ${apt.id}${apt.branch ? ` &bull; ${apt.branch} Branch` : ""}</div>
+                        <div class="text-[11px] text-slate-500">${this.escapeHTML(/^\d{4}-\d{2}-\d{2}T/.test(apt.date) ? new Date(apt.date).toLocaleString() : apt.date)} &bull; Ref: ${this.escapeHTML(apt.id)}${apt.branch ? ` &bull; ${this.escapeHTML(apt.branch)} Branch` : ""}${apt.status ? ` &bull; ${this.escapeHTML(apt.status)}` : ""}</div>
                       </div>
                       <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold self-start sm:self-center">
                         ${apt.fee}
@@ -5439,5 +5474,6 @@
       }
     });
   </script>
+  <script src="/js/clinic.js"></script>
 </body>
 </html>
