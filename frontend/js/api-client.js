@@ -30,6 +30,7 @@
     request,
     bootstrap: () => request("/bootstrap"),
     login: credentials => request("/auth/login", { method: "POST", body: JSON.stringify(credentials) }),
+    forgotPassword: email => request("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),
     loginDemo: profileType => request("/auth/demo", { method: "POST", body: JSON.stringify({ profileType }) }),
     register: account => request("/auth/register", { method: "POST", body: JSON.stringify(account) }),
     logout: () => request("/auth/logout", { method: "POST" }),

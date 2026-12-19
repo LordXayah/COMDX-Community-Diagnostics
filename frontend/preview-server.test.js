@@ -92,6 +92,55 @@ test("navigation requires a signed-in session", () => {
   assert.equal(vm.runInContext("AppState.currentView", context), "services");
 });
 
+test("notification summaries show expandable details and preserve unread state on save failure", async () => {
+  const { context, window } = createCardDetailContext();
+  const container = { innerHTML: "", querySelectorAll: () => [] };
+  context.container = container;
+  context.console = { ...console, error: (_message, error) => { window.loggedError = error; } };
+  vm.runInContext(`
+    document.getElementById = () => container;
+    AppState.session = { role: "user", user: { id: "patient", email: "patient@example.test" } };
+    AppState.notifications = [{ id: "one", title: "<Update>", message: "Full message", date: "Today", read: false }];
+    AppState.directNotifications = [{ id: "private", recipientEmail: "other@example.test", read: false }];
+    AppState.broadcastNotifications = [];
+    UIRenderer.renderNotifications();
+  `, context);
+  assert.match(container.innerHTML, /notification-summary/);
+  assert.match(container.innerHTML, /aria-expanded="false"/);
+  assert.match(container.innerHTML, /&lt;Update&gt;/);
+  assert.match(container.innerHTML, /Full message/);
+  assert.doesNotMatch(container.innerHTML, /private/);
+  vm.runInContext(`
+    window.ComdxApi = { markNotificationsRead: async () => { throw new Error("Save failed"); } };
+    UIRenderer.showToast = (message, type) => { window.notice = { message, type }; };
+  `, context);
+  assert.equal(await vm.runInContext("UIRenderer.markNotificationsRead(AppState.notifications)", context), false);
+  assert.equal(vm.runInContext("AppState.notifications[0].read", context), false);
+  assert.equal(window.notice.message, "Save failed");
+  assert.equal(window.loggedError.message, "Save failed");
+});
+
+test("notification read status is restored for the signed-in account", () => {
+  const { context } = createCardDetailContext();
+  vm.runInContext(`
+    document.getElementById = () => ({ classList: { toggle() {} }, disabled: false, title: "", textContent: "" });
+    const broadcast = { id: "broadcast", title: "Update", audience: "All Users", read: true };
+    AppState.applyServerBootstrap({
+      preview: true, sessionUser: { id: "patient", role: "user", name: "Patient", email: "patient@example.test" },
+      readNotificationIds: ["broadcast"], publicState: { broadcastNotifications: [broadcast] }
+    });
+  `, context);
+  assert.equal(vm.runInContext("AppState.broadcastNotifications[0].read", context), true);
+  vm.runInContext(`
+    AppState.applyServerBootstrap({
+      preview: true, sessionUser: { id: "staff", role: "staff", name: "Staff" },
+      readNotificationIds: [], publicState: { broadcastNotifications: [broadcast] }
+    });
+  `, context);
+  assert.equal(vm.runInContext("AppState.broadcastNotifications[0].read", context), false);
+  assert.equal(vm.runInContext("AppState.directNotifications.length", context), 0);
+});
+
 test("full-app role switching is opt-in and unavailable in production", () => {
   const previousEnvironment = process.env.NODE_ENV;
   const previousFlag = process.env.ENABLE_DEMO_AUTH;
@@ -108,6 +157,19 @@ test("full-app role switching is opt-in and unavailable in production", () => {
     else process.env.NODE_ENV = previousEnvironment;
     if (previousFlag === undefined) delete process.env.ENABLE_DEMO_AUTH;
     else process.env.ENABLE_DEMO_AUTH = previousFlag;
+  }
+});
+
+test("preview reports password recovery as unavailable", async t => {
+  const server = createPreviewApp().listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  for (const path of ["forgot-password", "reset-password"]) {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/auth/${path}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: "{}"
+    });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /unavailable in the preview/);
   }
 });
 
@@ -226,6 +288,14 @@ test("preview requires credentials and patient and staff can exchange messages",
   })).status, 400);
   const patient = await login("patient@example.test");
   const staff = await login("staff@example.test");
+  assert.equal((await request("/api/notifications/read", patient, {
+    method: "POST", body: JSON.stringify({ ids: ["notif-1"] })
+  })).status, 204);
+  assert.equal((await request("/api/notifications/read", patient, {
+    method: "POST", body: JSON.stringify({ ids: ["x".repeat(201)] })
+  })).status, 400);
+  assert.deepEqual((await (await request("/api/bootstrap", patient)).json()).readNotificationIds, ["notif-1"]);
+  assert.deepEqual((await (await request("/api/bootstrap", staff)).json()).readNotificationIds, []);
   const switchResponse = await request("/api/auth/demo", patient, {
     method: "POST", body: JSON.stringify({ profileType: "admin" })
   });

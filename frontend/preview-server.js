@@ -55,6 +55,9 @@ export function createPreviewApp() {
     }
     signIn(req, res, next, user);
   });
+  app.post(["/api/auth/forgot-password", "/api/auth/reset-password"], (_req, res) => {
+    res.status(503).json({ error: "Password reset requires the full app and configured email service; it is unavailable in the preview." });
+  });
   app.post("/api/auth/demo", (req, res, next) => {
     if (!demoAuthEnabled) return res.status(403).json({ error: "Testing role switching is disabled." });
     const profileType = req.body?.profileType;
@@ -66,7 +69,20 @@ export function createPreviewApp() {
     req.session.destroy(error => error ? next(error) : res.status(204).end());
   });
   app.get("/api/bootstrap", (req, res) => {
-    res.json({ preview: true, publicDemo, demoAuthEnabled, sessionUser: req.session.user || null, userState: {}, redemptionQueue: [] });
+    res.json({
+      preview: true, publicDemo, demoAuthEnabled, sessionUser: req.session.user || null,
+      readNotificationIds: req.session.readNotificationIds || [], userState: {}, redemptionQueue: []
+    });
+  });
+  app.post("/api/notifications/read", (req, res) => {
+    if (!req.session.user) return res.status(403).json({ error: "Choose a demo account first." });
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(id => typeof id === "string").slice(0, 500) : [];
+    const readIds = Array.from(new Set([...(req.session.readNotificationIds || []), ...ids]));
+    if (readIds.length > 500 || readIds.some(id => id.length > 200)) {
+      return res.status(400).json({ error: "Too many notification IDs for the preview session." });
+    }
+    req.session.readNotificationIds = readIds;
+    res.status(204).end();
   });
   app.get("/api/staff/patients", (req, res) => {
     if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });

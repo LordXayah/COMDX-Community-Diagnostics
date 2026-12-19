@@ -92,6 +92,13 @@
     .card-summary { display: block; width: 100%; min-width: 0; text-align: left; }
     .card-summary:focus-visible { outline: 2px solid #0d9488; outline-offset: 3px; border-radius: .5rem; }
     .card-detail-hint { display: block; margin-top: .5rem; color: #0f766e; font-size: .75rem; font-weight: 700; }
+    .notification-summary { display: flex; align-items: center; gap: .75rem; width: 100%; height: 4.5rem; padding: .6rem .75rem; text-align: left; touch-action: manipulation; }
+    .notification-summary-content { flex: 1; min-width: 0; }
+    .notification-summary-title, .notification-summary-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .notification-summary-title { font-size: .8125rem; font-weight: 700; }
+    .notification-summary-preview, .notification-summary-meta { color: #64748b; font-size: .6875rem; }
+    .notification-summary:focus-visible { outline: 2px solid #0d9488; outline-offset: -2px; }
+    .notification-details { max-height: 15rem; overflow-y: auto; overflow-wrap: anywhere; padding: .75rem; border-top: 1px solid #e2e8f0; }
     #cardDetailDialog { width: min(32rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); padding: 0; border: 0; border-radius: 1rem; color: #1e293b; overflow: auto; }
     #cardDetailDialog::backdrop { background: rgb(15 23 42 / .65); }
     #cardDetailDialog .detail-body { padding: 1rem; overflow-wrap: anywhere; }
@@ -553,6 +560,7 @@
                   <label for="loginPassword" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="passwordLabel">Password</label>
                   <input type="password" id="loginPassword" autocomplete="current-password" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="Enter your password" />
                 </div>
+                <button type="button" onclick="AuthController.openForgotPassword()" class="text-xs font-semibold text-medical-700 underline">Forgot password?</button>
 
                 <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm shadow-lg shadow-medical-600/25 transition flex items-center justify-center gap-2">
                   <i data-lucide="log-in" class="w-4 h-4"></i>
@@ -562,6 +570,18 @@
                 <p id="previewLoginHelp" class="hidden pt-3 border-t border-slate-100 text-xs text-slate-600">
                   Preview only: use patient@example.test, staff@example.test, or admin@example.test with password <strong>preview-only</strong>. Registration requires the full app. Do not enter real patient information.
                 </p>
+              </form>
+
+              <form id="forgotPasswordForm" onsubmit="AuthController.handleForgotPassword(event)" class="hidden space-y-4">
+                <h3 class="font-display font-bold text-slate-900">Reset your password</h3>
+                <p class="text-xs text-slate-600">Enter your account email. If an account exists, we will send a reset link.</p>
+                <div>
+                  <label for="resetRequestEmail" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Email address</label>
+                  <input type="email" id="resetRequestEmail" autocomplete="email" maxlength="254" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none" />
+                </div>
+                <p id="resetRequestStatus" role="status" aria-live="polite" class="text-xs text-slate-600"></p>
+                <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm">Send reset link</button>
+                <button type="button" onclick="AuthController.switchAuthTab('login')" class="text-xs font-semibold text-medical-700 underline">Back to sign in</button>
               </form>
 
               <div id="loginRoles" class="hidden mt-4 border-t border-slate-100 pt-4">
@@ -2002,7 +2022,7 @@
       managedUsers: [],
       renewalHistory: [],
 
-      notifications: [
+      notificationDefaults: [
         {
           id: "notif-ann-1",
           title: "[Clinic Announcement] December Holiday Clinic Hours & Free Check-up Slots",
@@ -2025,6 +2045,7 @@
           read: false
         }
       ],
+      notifications: [],
       directNotifications: [],
       broadcastNotifications: [],
 
@@ -2046,6 +2067,8 @@
 
       applyServerBootstrap(data) {
         this.publicDemo = Boolean(data.publicDemo);
+        this.directNotifications = [];
+        this.broadcastNotifications = [];
         document.getElementById("previewNotice").classList.toggle("hidden", !data.preview);
         document.getElementById("previewNotice").textContent = data.publicDemo
           ? "Public demo: fictional data only. Do not enter personal or patient information. Messages cannot be sent."
@@ -2101,6 +2124,7 @@
         const user = data.sessionUser;
         if (!user) {
           this.session = { role: null, user: null };
+          this.notifications = [];
           return;
         }
 
@@ -2150,14 +2174,16 @@
           }];
           if (Array.isArray(data.directNotifications)) this.directNotifications = data.directNotifications;
           if (Array.isArray(data.broadcastNotifications)) this.broadcastNotifications = data.broadcastNotifications;
-          if (Array.isArray(data.notifications)) {
-            this.notifications = data.notifications.map(notification => ({
-              ...notification,
-              date: notification.date || (notification.createdAt ? new Date(notification.createdAt).toLocaleString() : ""),
-              read: Boolean(notification.readAt)
-            }));
-          }
         }
+        const readIds = new Set(Array.isArray(data.readNotificationIds) ? data.readNotificationIds : []);
+        const withReadStatus = notification => ({
+          ...notification,
+          date: notification.date || (notification.createdAt ? new Date(notification.createdAt).toLocaleString() : ""),
+          read: readIds.has(notification.id) || Boolean(notification.readAt)
+        });
+        this.directNotifications = this.directNotifications.map(withReadStatus);
+        this.broadcastNotifications = this.broadcastNotifications.map(withReadStatus);
+        this.notifications = (Array.isArray(data.notifications) ? data.notifications : this.notificationDefaults).map(withReadStatus);
         if (user.role === "staff" && Array.isArray(data.redemptionQueue)) {
           this.redemptionQueue = data.redemptionQueue;
         }
@@ -2314,6 +2340,8 @@
         const tabLoginBtn = document.getElementById("tabLoginBtn");
         const tabRegisterBtn = document.getElementById("tabRegisterBtn");
         if (!loginForm || !registerForm) return;
+        document.getElementById("forgotPasswordForm").classList.add("hidden");
+        document.getElementById("resetRequestStatus").textContent = "";
 
         if (tab === "login") {
           loginForm.classList.remove("hidden");
@@ -2325,6 +2353,32 @@
           registerForm.classList.remove("hidden");
           tabRegisterBtn.className = "py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-xs transition";
           tabLoginBtn.className = "py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition";
+        }
+      },
+
+      openForgotPassword() {
+        this.switchAuthTab("login");
+        document.getElementById("loginForm").classList.add("hidden");
+        document.getElementById("forgotPasswordForm").classList.remove("hidden");
+        const email = document.getElementById("resetRequestEmail");
+        email.value = document.getElementById("loginEmail").value.trim();
+        email.focus();
+      },
+
+      async handleForgotPassword(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const button = form.querySelector('button[type="submit"]');
+        const status = document.getElementById("resetRequestStatus");
+        button.disabled = true;
+        status.textContent = "Sending request...";
+        try {
+          const result = await window.ComdxApi.forgotPassword(document.getElementById("resetRequestEmail").value);
+          status.textContent = result.message;
+        } catch (error) {
+          status.textContent = error.message || "Password reset is unavailable. Please try again.";
+        } finally {
+          button.disabled = false;
         }
       },
 
@@ -4643,84 +4697,68 @@
           return;
         }
 
-        const currentEmail = AppState.session.user?.email?.toLowerCase();
-        const directNotifications = AppState.session.role === "user"
-          ? AppState.directNotifications.filter(notification =>
-              notification.recipientEmail?.toLowerCase() === currentEmail
-            )
-          : [];
-        const broadcastNotifications = this.getVisibleBroadcastNotifications();
+        const expanded = new Set(Array.from(container.querySelectorAll('[data-notification-summary][aria-expanded="true"]'),
+          button => button.closest("[data-notification-kind]").dataset.notificationKey));
+        const rows = Object.entries(this.getNotificationGroups()).flatMap(([kind, notifications]) =>
+          notifications.map((notification, index) => {
+            const key = `${kind}:${notification.id}`;
+            const open = expanded.has(key);
+            const detailsId = `notification-details-${kind}-${index}`;
+            const styles = {
+              direct: ["bg-indigo-50/60 border-indigo-200", "bg-indigo-600"],
+              broadcast: ["bg-emerald-50/60 border-emerald-200", "bg-emerald-600"],
+              general: ["bg-medical-50/60 border-medical-200", "bg-medical-600"]
+            };
+            const icon = { direct: "mail", broadcast: "megaphone", general: "bell" }[kind];
+            const attachment = notification.attachment;
+            const download = typeof attachment?.dataUrl === "string" && /^data:[^,]*;base64,/i.test(attachment.dataUrl)
+              ? `<a href="${this.escapeHTML(attachment.dataUrl)}" download="${this.escapeHTML(attachment.name)}" class="inline-block mt-2 text-xs font-semibold text-medical-700 underline">Download ${this.escapeHTML(attachment.name)}</a>`
+              : attachment ? '<p class="mt-2 text-xs text-rose-700">Attachment unavailable.</p>' : "";
+            return `
+              <article class="rounded-xl border ${notification.read ? "bg-white border-slate-200" : styles[kind][0]} overflow-hidden"
+                data-notification-kind="${kind}" data-notification-index="${index}" data-notification-key="${this.escapeHTML(key)}">
+                <button type="button" class="notification-summary" data-notification-summary aria-expanded="${open}" aria-controls="${detailsId}">
+                  <span class="w-8 h-8 rounded-lg ${notification.read ? "bg-slate-100 text-slate-500" : `${styles[kind][1]} text-white`} flex items-center justify-center shrink-0">
+                    <i data-lucide="${icon}" class="w-4 h-4"></i>
+                  </span>
+                  <span class="notification-summary-content">
+                    <span class="notification-summary-title block">${this.escapeHTML(notification.title)}</span>
+                    <span class="notification-summary-preview block">${this.escapeHTML(notification.message)}</span>
+                    <span class="notification-summary-meta block">${this.escapeHTML(notification.date)} · ${notification.read ? "Read" : "Unread"}</span>
+                  </span>
+                </button>
+                <div id="${detailsId}" class="notification-details" ${open ? "" : "hidden"}>
+                  <p class="text-xs text-slate-600 whitespace-pre-wrap">${this.escapeHTML(notification.message)}</p>
+                  ${download}
+                  ${notification.read ? "" : '<button type="button" data-notification-mark class="block mt-2 text-xs font-semibold text-medical-700 underline">Mark as read</button>'}
+                </div>
+              </article>`;
+          }));
         container.innerHTML = `
           <div class="max-w-3xl mx-auto space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="font-display text-xl font-bold text-slate-900">Notifications &amp; Clinic Advisories</h2>
-                <p class="text-xs text-slate-500">Updates on subscription perks, COMDX Pharmacy redemptions, and clinic schedules.</p>
+                <p class="text-xs text-slate-500">Tap to expand. Double tap to mark as read.</p>
               </div>
               <button onclick="UIRenderer.markAllNotificationsRead()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition">
                 Mark all as read
               </button>
             </div>
-
-            <div class="space-y-3">
-              ${directNotifications.map(notification => `
-                <div class="p-4 rounded-2xl border ${notification.read ? "bg-white border-slate-200" : "bg-indigo-50/60 border-indigo-200"} shadow-xs flex items-start gap-3.5">
-                  <div class="w-10 h-10 rounded-xl ${notification.read ? "bg-slate-100 text-slate-500" : "bg-indigo-600 text-white"} flex items-center justify-center shrink-0">
-                    <i data-lucide="mail" class="w-4 h-4"></i>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-center justify-between gap-2">
-                      <h4 class="font-bold text-sm text-slate-900">${this.escapeHTML(notification.title)}</h4>
-                      <span class="text-[11px] text-slate-400 shrink-0">${this.escapeHTML(notification.date)}</span>
-                    </div>
-                    <p class="text-xs text-slate-600 mt-1 leading-relaxed whitespace-pre-wrap">${this.escapeHTML(notification.message)}</p>
-                    ${notification.attachment && notification.attachment.dataUrl ? `
-                      <a href="${this.escapeHTML(notification.attachment.dataUrl)}" download="${this.escapeHTML(notification.attachment.name)}" class="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-semibold hover:bg-indigo-50">
-                        <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>${this.escapeHTML(notification.attachment.name)}
-                      </a>
-                    ` : ""}
-                  </div>
-                </div>
-              `).join("")}
-              ${broadcastNotifications.map(notification => `
-                <div class="p-4 rounded-2xl border ${notification.read ? "bg-white border-slate-200" : "bg-emerald-50/60 border-emerald-200"} shadow-xs flex items-start gap-3.5">
-                  <div class="w-10 h-10 rounded-xl ${notification.read ? "bg-slate-100 text-slate-500" : "bg-emerald-600 text-white"} flex items-center justify-center shrink-0">
-                    <i data-lucide="megaphone" class="w-4 h-4"></i>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-center justify-between gap-2">
-                      <h4 class="font-bold text-sm text-slate-900">${this.escapeHTML(notification.title)}</h4>
-                      <span class="text-[11px] text-slate-400 shrink-0">${this.escapeHTML(notification.date)}</span>
-                    </div>
-                    <p class="text-xs text-slate-600 mt-1 leading-relaxed whitespace-pre-wrap">${this.escapeHTML(notification.message)}</p>
-                    ${notification.attachment && notification.attachment.dataUrl ? `
-                      <a href="${this.escapeHTML(notification.attachment.dataUrl)}" download="${this.escapeHTML(notification.attachment.name)}" class="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-50">
-                        <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>${this.escapeHTML(notification.attachment.name)}
-                      </a>
-                    ` : ""}
-                  </div>
-                </div>
-              `).join("")}
-              ${AppState.notifications.map(n => `
-                <div class="p-4 rounded-2xl border ${n.read ? 'bg-white border-slate-200' : 'bg-medical-50/60 border-medical-200'} shadow-xs flex items-start gap-3.5">
-                  <div class="w-10 h-10 rounded-xl ${n.read ? 'bg-slate-100 text-slate-500' : 'bg-medical-600 text-white'} flex items-center justify-center shrink-0">
-                    <i data-lucide="bell" class="w-4 h-4"></i>
-                  </div>
-                  <div class="flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <h4 class="font-bold text-sm text-slate-900">${this.escapeHTML(n.title)}</h4>
-                      <span class="text-[11px] text-slate-400 shrink-0">${this.escapeHTML(n.date)}</span>
-                    </div>
-                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">${this.escapeHTML(n.message)}</p>
-                  </div>
-                </div>
-              `).join("")}
-              ${directNotifications.length === 0 && broadcastNotifications.length === 0 && AppState.notifications.length === 0 ? `
-                <div class="p-8 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500">You have no notifications yet.</div>
-              ` : ""}
-            </div>
+            <div class="space-y-3">${rows.join("") || '<div class="p-8 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500">You have no notifications yet.</div>'}</div>
           </div>
         `;
+      },
+
+      getNotificationGroups() {
+        const email = AppState.session.user?.email?.toLowerCase();
+        return {
+          direct: AppState.session.role === "user"
+            ? AppState.directNotifications.filter(notification => notification.recipientEmail?.toLowerCase() === email)
+            : [],
+          broadcast: this.getVisibleBroadcastNotifications(),
+          general: AppState.notifications
+        };
       },
 
       renderStaffQueue() {
@@ -5630,35 +5668,48 @@
         `;
       },
 
-      async markAllNotificationsRead() {
-        const role = AppState.session.role;
-        if (!role) return;
-        const currentEmail = AppState.session.user?.email?.toLowerCase();
-        const directNotifications = role === "user"
-          ? AppState.directNotifications.filter(notification =>
-              notification.recipientEmail?.toLowerCase() === currentEmail)
-          : [];
-        const broadcastNotifications = this.getVisibleBroadcastNotifications();
-        if (role === "user") {
-          const ids = [
-            ...AppState.notifications.map(notification => notification.id),
-            ...directNotifications.map(notification => notification.id),
-            ...broadcastNotifications.map(notification => notification.id)
-          ];
+      async markNotificationsRead(notifications) {
+        const userId = AppState.session.user?.id;
+        if (!userId) return false;
+        const unread = notifications.filter(notification => !notification.read);
+        for (let offset = 0; offset < unread.length; offset += 500) {
+          const batch = unread.slice(offset, offset + 500);
           try {
-            await window.ComdxApi.markNotificationsRead(ids);
+            await window.ComdxApi.markNotificationsRead(batch.map(notification => notification.id));
           } catch (error) {
             console.error("Could not save notification read status:", error);
             this.showToast(error.message || "Notifications could not be marked as read.", "error");
-            return;
+            return false;
+          }
+          if (AppState.session.user?.id !== userId) return false;
+          batch.forEach(notification => { notification.read = true; });
+          const focusedKey = document.activeElement?.closest("[data-notification-kind]")?.dataset.notificationKey;
+          this.renderNotifications();
+          this.renderHeaderSession();
+          if (window.lucide) lucide.createIcons();
+          if (focusedKey) {
+            const row = Array.from(document.querySelectorAll("[data-notification-kind]"))
+              .find(item => item.dataset.notificationKey === focusedKey);
+            row?.querySelector("[data-notification-summary]")?.focus();
           }
         }
-        AppState.notifications.forEach(notification => notification.read = true);
-        directNotifications.forEach(notification => notification.read = true);
-        broadcastNotifications.forEach(notification => notification.read = true);
-        if (role === "admin" && !await AppState.saveAdminData()) return;
-        this.renderAll();
-        this.showToast("All notifications marked as read.", "info");
+        return true;
+      },
+
+      markNotificationRead(row) {
+        const notification = this.getNotificationGroups()[row.dataset.notificationKind]?.[Number(row.dataset.notificationIndex)];
+        if (!notification) {
+          this.showToast("This notification is no longer available.", "error");
+          return;
+        }
+        void this.markNotificationsRead([notification]);
+      },
+
+      async markAllNotificationsRead() {
+        if (!AppState.session.role) return;
+        if (await this.markNotificationsRead(Object.values(this.getNotificationGroups()).flat())) {
+          this.showToast("All notifications marked as read.", "info");
+        }
       },
 
       buildAccountRequiredPreviewCard(title, description) {
@@ -5718,6 +5769,10 @@
     };
 
     window.addEventListener("DOMContentLoaded", async () => {
+      let touchStart = null;
+      let lastNotificationTap = null;
+      let suppressedTouchClick = null;
+      let lastTouchOpen = -Infinity;
       document.getElementById("cardDetailDialog").addEventListener("keydown", event => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -5730,12 +5785,61 @@
           AuthController.quickDemoLogin(demoButton.dataset.demoRole);
           return;
         }
+        const summary = event.target.closest("[data-notification-summary]");
+        if (summary) {
+          if (summary === suppressedTouchClick) {
+            suppressedTouchClick = null;
+            return;
+          }
+          if (event.detail > 1) return;
+          const open = summary.getAttribute("aria-expanded") !== "true";
+          summary.setAttribute("aria-expanded", String(open));
+          document.getElementById(summary.getAttribute("aria-controls")).hidden = !open;
+          return;
+        }
+        const markButton = event.target.closest("[data-notification-mark]");
+        if (markButton) {
+          UIRenderer.markNotificationRead(markButton.closest("[data-notification-kind]"));
+          return;
+        }
         const card = event.target.closest(".detail-card");
         if (!card) return;
         const control = event.target.closest("button, a, input, select, textarea");
         if (control && !control.classList.contains("card-summary")) return;
         UIRenderer.openCardDetails(card.dataset.cardKind, card.dataset.cardId);
       });
+      document.addEventListener("dblclick", event => {
+        const summary = event.target.closest("[data-notification-summary]");
+        if (!summary || event.timeStamp - lastTouchOpen < 700) return;
+        UIRenderer.markNotificationRead(summary.closest("[data-notification-kind]"));
+      });
+      document.addEventListener("pointerdown", event => {
+        const summary = event.pointerType === "touch" && event.target.closest("[data-notification-summary]");
+        touchStart = summary ? { summary, x: event.clientX, y: event.clientY } : null;
+      });
+      document.addEventListener("pointerup", event => {
+        const summary = event.pointerType === "touch" && event.target.closest("[data-notification-summary]");
+        if (!summary || !touchStart || summary !== touchStart.summary ||
+            Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y) > 20) {
+          touchStart = null;
+          lastNotificationTap = null;
+          return;
+        }
+        touchStart = null;
+        if (lastNotificationTap?.summary === summary && event.timeStamp - lastNotificationTap.time <= 500 &&
+            Math.hypot(event.clientX - lastNotificationTap.x, event.clientY - lastNotificationTap.y) <= 30) {
+          lastTouchOpen = event.timeStamp;
+          suppressedTouchClick = summary;
+          setTimeout(() => {
+            if (suppressedTouchClick === summary) suppressedTouchClick = null;
+          }, 750);
+          lastNotificationTap = null;
+          UIRenderer.markNotificationRead(summary.closest("[data-notification-kind]"));
+        } else {
+          lastNotificationTap = { summary, time: event.timeStamp, x: event.clientX, y: event.clientY };
+        }
+      });
+      document.addEventListener("pointercancel", () => { touchStart = null; lastNotificationTap = null; });
       AppState.init();
       UIRenderer.renderAll();
       try {

@@ -39,7 +39,8 @@ router.get("/bootstrap", async (req, res) => {
     req.session.user = {
       id: bootstrap.sessionUser.id,
       role: bootstrap.sessionUser.role,
-      name: bootstrap.sessionUser.name
+      name: bootstrap.sessionUser.name,
+      authVersion: req.session.user.authVersion
     };
   }
   res.json({ ...bootstrap, demoAuthEnabled: demoAuthEnabled() });
@@ -59,7 +60,7 @@ router.put("/state/me", requireRole("user"), async (req, res) => {
   await savePatientProfile(req.session.user.id, req.body);
   const result = await pool.query("SELECT id, email, username, name, age, phone, role, branch_id FROM users WHERE id = $1", [req.session.user.id]);
   const user = result.rows[0];
-  req.session.user = { id: user.id, role: user.role };
+  req.session.user = { ...req.session.user, id: user.id, role: user.role };
   res.json({ user });
 });
 
@@ -203,7 +204,7 @@ router.delete("/admin/medicines/:id", requireRole("admin"), async (req, res) => 
   }
 });
 
-router.post("/notifications/read", requireRole("user"), async (req, res) => {
+router.post("/notifications/read", requireAuth, async (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(id => typeof id === "string").slice(0, 500) : [];
   const client = await pool.connect();
   try {

@@ -37,7 +37,7 @@ function startSession(req, user) {
   return new Promise((resolve, reject) => {
     req.session.regenerate(error => {
       if (error) return reject(error);
-      req.session.user = { id: user.id, role: user.role, name: user.name };
+      req.session.user = { id: user.id, role: user.role, name: user.name, authVersion: user.auth_version };
       req.session.save(saveError => saveError ? reject(saveError) : resolve());
     });
   });

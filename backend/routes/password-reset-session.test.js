@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import bcrypt from "bcryptjs";
+import connectPgSimple from "connect-pg-simple";
+import express from "express";
+import session from "express-session";
+import pg from "pg";
+import { passwordResetRoutes } from "./password-reset.js";
+import { requireCurrentSession } from "../middleware/session-version.js";
+
+test("login, profile changes, bootstrap, and reset preserve session security", {
+  skip: !process.env.TEST_DATABASE_URL
+}, async t => {
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  assert.ok(["postgres:", "postgresql:"].includes(url.protocol) &&
+    ["127.0.0.1", "[::1]"].includes(url.hostname) && url.pathname === "/comdx_reset_test" && !url.search && !url.hash,
+    "Integration tests require a numeric loopback URL for comdx_reset_test without connection options.");
+  const schema = `reset_test_${randomUUID().replaceAll("-", "")}`;
+  const admin = new pg.Pool({ connectionString: url.href });
+  await admin.query(`CREATE SCHEMA "${schema}"`);
+  process.env.DATABASE_URL = url.href;
+  process.env.PG_SCHEMA = schema;
+  const { pool } = await import("../db/pool.js");
+  let server;
+  t.after(async () => {
+    if (server) await new Promise(resolve => server.close(resolve));
+    await pool.end();
+    await admin.query(`DROP SCHEMA "${schema}" CASCADE`);
+    await admin.end();
+  });
+  const { default: authRoutes } = await import("./auth.js");
+  const { default: apiRoutes } = await import("./api.js");
+  await pool.query(await readFile(new URL("../../database/migrations/001_initial_schema.sql", import.meta.url), "utf8"));
+  await pool.query(await readFile(new URL("../../database/migrations/003_password_reset.sql", import.meta.url), "utf8"));
+  await pool.query(`
+    INSERT INTO users (id, email, username, password_hash, name, role, referral_code)
+    VALUES ($1, 'patient@example.test', 'patient', $2, 'Patient', 'user', 'PATIENT')
+  `, [randomUUID(), await bcrypt.hash("old-password", 12)]);
+
+  const sent = [];
+  const app = express();
+  app.use(express.json());
+  const PgSessionStore = connectPgSimple(session);
+  app.use(session({
+    name: "comdx.sid",
+    store: new PgSessionStore({ pool, tableName: "user_sessions", createTableIfMissing: true, pruneSessionInterval: false }),
+    secret: "test-only-session-secret-long-enough", resave: false, saveUninitialized: false, rolling: true
+  }));
+  app.use("/api/auth", passwordResetRoutes({
+    pool, secret: "test-only-session-secret-long-enough", mailer: { async sendReset(_email, token) { sent.push(token); } }
+  }));
+  app.use("/api/auth", authRoutes);
+  app.use("/api", requireCurrentSession(pool));
+  app.use("/api", apiRoutes);
+  server = app.listen(0, "127.0.0.1");
+  await new Promise(resolve => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  let cookie;
+  const request = async (path, method = "GET", body) => {
+    const response = await fetch(`${base}${path}`, {
+      method,
+      headers: { ...(body ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    if (response.headers.get("set-cookie")) cookie = response.headers.get("set-cookie").split(";")[0];
+    return response;
+  };
+  assert.equal((await request("/auth/login", "POST", { email: "patient@example.test", password: "old-password" })).status, 200);
+  assert.equal((await request("/auth/forgot-password", "POST", { email: "patient@example.test" })).status, 202);
+  const previousLink = sent[0];
+  const profile = { name: "Patient", username: "patient", email: "new@example.test", age: null };
+  assert.equal((await request("/state/me", "PUT", { user: profile })).status, 200);
+  profile.email = "patient@example.test";
+  assert.equal((await request("/state/me", "PUT", { user: profile })).status, 200);
+  assert.equal((await request("/auth/reset-password", "POST", { token: previousLink, password: "new-password" })).status, 400);
+  assert.equal((await request("/bootstrap")).status, 200);
+  assert.equal((await request("/me")).status, 200);
+  assert.equal((await request("/auth/forgot-password", "POST", { email: profile.email })).status, 202);
+  assert.equal((await request("/auth/reset-password", "POST", { token: sent[1], password: "new-password" })).status, 200);
+  assert.equal((await pool.query("SELECT count(*)::int AS count FROM user_sessions")).rows[0].count, 0);
+  assert.equal((await request("/me")).status, 401);
+  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "old-password" })).status, 401);
+  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "new-password" })).status, 200);
+  assert.equal((await request("/me")).status, 200);
+});

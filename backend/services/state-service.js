@@ -181,6 +181,7 @@ export async function savePatientProfile(userId, body) {
   try {
     await client.query("BEGIN");
     const existing = await client.query("SELECT state FROM user_state WHERE user_id = $1 FOR UPDATE", [userId]);
+    const currentUser = await client.query("SELECT email FROM users WHERE id = $1 AND role = 'user' FOR UPDATE", [userId]);
     const previousState = existing.rows[0]?.state || {};
     const safeState = {
       ...previousState,
@@ -192,6 +193,9 @@ export async function savePatientProfile(userId, body) {
         branch_id = COALESCE($7, branch_id), preferred_language = $8, updated_at = now()
       WHERE id = $1 AND role = 'user'
     `, [userId, name, username, email, age, phone.slice(0, 40), branchId, preferredLanguage.slice(0, 16)]);
+    if (currentUser.rows[0] && currentUser.rows[0].email.toLowerCase() !== email) {
+      await client.query("UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL", [userId]);
+    }
     await client.query(`
       INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)
       ON CONFLICT (user_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()
@@ -260,9 +264,11 @@ export async function getBootstrap(sessionUser) {
   `, [sessionUser.id]);
   if (!userResult.rows.length) return response;
   response.sessionUser = userResult.rows[0];
+  const stateResult = await pool.query("SELECT state FROM user_state WHERE user_id = $1", [sessionUser.id]);
+  const storedState = stateResult.rows[0]?.state || {};
+  response.readNotificationIds = Array.isArray(storedState.readNotificationIds) ? storedState.readNotificationIds : [];
   if (sessionUser.role === "user") {
-    const stateResult = await pool.query("SELECT state FROM user_state WHERE user_id = $1", [sessionUser.id]);
-    response.userState = stateResult.rows[0]?.state || {};
+    response.userState = storedState;
     const userReferrals = await pool.query(
       "SELECT referred_name AS name, created_at AS date FROM referrals WHERE referrer_user_id = $1 ORDER BY created_at",
       [sessionUser.id]

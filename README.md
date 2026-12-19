@@ -14,6 +14,8 @@ The shared UI presents the COMDX-1774 Community Healthcare Network System brandi
 
 Sign in or register before accessing the portal. The sidebar stays visible and fixed as the page scrolls, including on mobile screens. Choose Explore, My care, Community & learning, or Help & support to expand its compact tabs; opening another category closes the previous one. Cards and appointment forms adapt to the available content width. Select a home benefit, service, package, pharmacy item, or calendar card to see its available details; booking and redemption actions remain on the cards. The calendar currently contains illustrative events, not confirmed schedules; the genealogy view shows only direct referrals currently available to the patient account. No Discord server is connected.
 
+In Notifications, tap an update to expand it and double tap it to mark it as read. The expanded view also includes a Mark as read button. Read status is saved per account in the full app and per session in the preview.
+
 ## View the interface
 
 To preview the interface without PostgreSQL, run:
@@ -50,6 +52,21 @@ The seed command creates demo patient, staff, and admin accounts using `SEED_DEM
 For local testing only, set `ENABLE_DEMO_AUTH=true` in `.env` to show the role-switch buttons for seeded accounts. This allows anyone with access to the server to switch roles without a password; never expose it publicly. The shortcuts and endpoint are disabled when `NODE_ENV=production` regardless of this setting.
 
 Payment methods in the current UI are recorded as subscription transactions for demonstration only. No payment gateway or real charge is connected.
+
+## Password recovery
+
+Patients, staff, and administrators can select **Forgot password?** on the sign-in screen and enter their account email. If an account exists, the email link allows them to choose a new password; passwords cannot be viewed or recovered. Links expire after 15 minutes, can be used once, and are invalidated when the account email changes or another reset succeeds. A successful reset signs out existing sessions. Requests are rate-limited and give the same response for existing and nonexistent accounts.
+
+To enable recovery in the **full database-backed app**:
+
+1. Back up the target database and run `npm.cmd run db:migrate`. Migration 003 adds reset tables, an `auth_version` column, and the session table if missing, in the configured schema. Existing sessions will need to sign in again once after this update.
+2. Set `APP_BASE_URL` to the full app's public HTTPS origin, for example `https://your-service.onrender.com` (no path, query, or trailing content). For local development only, `http://localhost:3000` is permitted.
+3. Configure `SMTP_HOST`, `SMTP_PORT` (`465` for TLS or `587` for STARTTLS), `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` using a mail provider and a sender address approved by that provider. Keep credentials in the ignored `.env` file locally or in the full Render service's Environment settings; never commit them.
+4. Restart or redeploy the app. In Render, the full service's start command applies pending migrations automatically. Test with an account whose mailbox you control; check spam and contact the mail provider if delivery fails.
+
+The configured email address is the recovery destination. The app does not verify ownership when an email address is registered or changed, so verify account addresses through a trusted process before relying on recovery, especially for staff and administrators. If someone cannot access their email, clinic staff must verify their identity and arrange a trusted account-recovery process; do not ask for or disclose passwords.
+
+The isolated preview has no database or email service and cannot reset passwords. Missing or failed SMTP configuration is reported as unavailable; no email is sent until the full app is configured. Do not enter real patient information until the system has undergone appropriate security, privacy, and regulatory review.
 
 ## Staff operations and messages
 
@@ -88,4 +105,4 @@ Render generates `SESSION_SECRET`. Share the Render service URL, not a GitHub Pa
 
 ## Verification
 
-Run the automated checks with `npm.cmd test`. The server also exposes `GET /api/health` to verify its PostgreSQL connection.
+Run the automated checks with `npm.cmd test`. PostgreSQL integration tests are skipped unless `TEST_DATABASE_URL` points to a dedicated database named `comdx_reset_test` using a numeric loopback address (`127.0.0.1` or `::1`) and no connection options; they create and remove temporary schemas in that database. The server also exposes `GET /api/health` to verify its PostgreSQL connection.

@@ -9,6 +9,9 @@ import { pool } from "./db/pool.js";
 import authRoutes from "./routes/auth.js";
 import apiRoutes from "./routes/api.js";
 import { clinicRoutes } from "./routes/clinic.js";
+import { passwordResetRoutes } from "./routes/password-reset.js";
+import { requireCurrentSession } from "./middleware/session-version.js";
+import { createResetMailer } from "./services/reset-mailer.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const frontendDirectory = path.resolve(currentDirectory, "../frontend");
@@ -46,10 +49,23 @@ app.use(session({
   }
 }));
 
+const resetMailer = createResetMailer();
+if (!resetMailer) console.warn("Password reset is unavailable until APP_BASE_URL and SMTP settings are configured.");
+app.use("/api/auth", passwordResetRoutes({ pool, mailer: resetMailer, secret: sessionSecret }));
 app.use("/api/auth", authRoutes);
+app.use("/api", requireCurrentSession(pool));
 app.use("/api", clinicRoutes(pool));
 app.use("/api", apiRoutes);
 app.use("/js", express.static(path.join(frontendDirectory, "js"), { fallthrough: false }));
+app.get("/reset-password.html", (_req, res) => {
+  res.set({
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "X-Robots-Tag": "noindex, nofollow"
+  });
+  res.sendFile(path.join(frontendDirectory, "reset-password.html"));
+});
 app.use(express.static(frontendDirectory, { index: false }));
 app.get("/", (_req, res) => res.sendFile(path.join(frontendDirectory, "COMDX.html")));
 app.get("/COMDX.html", (_req, res) => res.sendFile(path.join(frontendDirectory, "COMDX.html")));
