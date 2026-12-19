@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COMDX: Community Diagnostics | Accessible Care, Empowered Communities</title>
+  <title>COMDX-1774 Community Healthcare Network System</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -44,6 +44,124 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
     .fade-in { animation: fadeIn 0.22s ease-out forwards; }
+    :root { --sidebar-width: clamp(150px, 38vw, 256px); }
+    #appSidebar { width: var(--sidebar-width); }
+    #mainContentWrapper { min-width: 0; padding-left: var(--sidebar-width); container-type: inline-size; }
+    .sidebar-nav-btn {
+      display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 44px;
+      padding: .6rem .75rem; border-radius: .75rem; text-align: left;
+      color: #475569; font-size: .875rem; font-weight: 500;
+    }
+    .sidebar-nav-btn:hover { background: #f1f5f9; }
+    .sidebar-nav-btn.hidden { display: none; }
+    .sidebar-nav-btn[aria-current="page"] { background: #f0fdfa; color: #115e59; font-weight: 700; }
+    .sidebar-nav-btn svg { flex: 0 0 1rem; }
+    .sidebar-nav-btn span { min-width: 0; }
+    #sidebarNavArea { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; padding: .25rem .5rem; }
+    #sidebarNav { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; }
+    .sidebar-group { display: contents; }
+    .sidebar-group.hidden { display: none; }
+    .sidebar-group-content { display: contents; }
+    .sidebar-group-content[hidden] { display: none; }
+    .sidebar-group-toggle {
+      display: flex; align-items: center; justify-content: space-between; gap: .25rem;
+      flex: 0 0 min(2rem, 5.5vh); width: 100%; padding: 0 .5rem; border-radius: .35rem;
+      color: #334155; font-size: clamp(.625rem, 1.5vw, .8rem); font-weight: 700; text-align: left;
+    }
+    .sidebar-group-toggle:hover, .sidebar-group-toggle[aria-expanded="true"] { background: #f0fdfa; color: #115e59; }
+    .sidebar-group-toggle svg { width: .875rem; height: .875rem; flex-shrink: 0; transition: transform .15s ease; }
+    .sidebar-group-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+    #sidebarNav .sidebar-nav-btn { flex: 1 1 0; max-height: 1.9rem; min-height: 0; gap: clamp(.25rem, 1vw, .5rem); padding: 0 clamp(.25rem, 1vw, .5rem); font-size: min(clamp(.5rem, 2vw, .8rem), 2vh); line-height: 1.1; border-radius: .35rem; }
+    #sidebarNav .sidebar-nav-btn svg { width: min(1rem, 3vh); height: min(1rem, 3vh); flex-basis: min(1rem, 3vh); }
+    #sidebarNav .sidebar-nav-btn span { white-space: nowrap; }
+    #sidebarRoles { flex: 0 0 auto; padding: .4rem .5rem; }
+    #sidebarRoles > p { margin-bottom: .25rem; }
+    #sidebarRoles .role-buttons { display: grid; gap: .2rem; }
+    #sidebarRoles button { min-height: 1.5rem; padding: .2rem .4rem; }
+    #mainContentWrapper.auth-layout { padding-left: 0; }
+    #view-services .service-card { min-width: 0; padding: .8rem; overflow-wrap: anywhere; }
+    #view-services .service-card h4 { margin-top: .5rem; font-size: .875rem; line-height: 1.3; }
+    #view-services .service-card p { font-size: .6875rem; line-height: 1.4; }
+    #view-services .service-card .service-details { margin-top: .5rem; }
+    #view-services .service-icon { width: 2rem; height: 2rem; }
+    #view-services .service-icon svg { width: 1rem; height: 1rem; }
+    #view-services .service-price { font-size: 1rem; line-height: 1.2; }
+    #view-services .service-card .service-action { margin-top: .75rem; padding: .5rem; font-size: .6875rem; line-height: 1.3; }
+    .detail-card { min-width: 0; cursor: pointer; overflow-wrap: anywhere; }
+    .detail-card:hover { border-color: #5eead4; }
+    .card-summary { display: block; width: 100%; min-width: 0; text-align: left; }
+    .card-summary:focus-visible { outline: 2px solid #0d9488; outline-offset: 3px; border-radius: .5rem; }
+    .card-detail-hint { display: block; margin-top: .5rem; color: #0f766e; font-size: .75rem; font-weight: 700; }
+    #cardDetailDialog { width: min(32rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); padding: 0; border: 0; border-radius: 1rem; color: #1e293b; overflow: auto; }
+    #cardDetailDialog::backdrop { background: rgb(15 23 42 / .65); }
+    #cardDetailDialog .detail-body { padding: 1rem; overflow-wrap: anywhere; }
+    #cardDetailDialog .detail-body p, #cardDetailDialog .detail-body li { font-size: .875rem; line-height: 1.5; }
+    #cardDetailDialog .detail-body p + p, #cardDetailDialog .detail-body ul, #cardDetailDialog .detail-body h4 { margin-top: .75rem; }
+    #cardDetailDialog .detail-body ul { list-style: disc; padding-left: 1.25rem; }
+    #cardDetailDialog .detail-action { min-height: 44px; width: 100%; margin-top: 1rem; padding: .65rem 1rem; border-radius: .75rem; background: #0d9488; color: white; font-size: .875rem; font-weight: 700; }
+    @container (max-width: 360px) {
+      main .sm\:grid-cols-2, main .sm\:grid-cols-3, main .md\:grid-cols-2, main .md\:grid-cols-3 { grid-template-columns: minmax(0, 1fr); }
+      main :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+      #clinicAppointments form label { display: block; width: 100%; }
+      #clinicAppointments form :is(input, select) { width: 100%; }
+    }
+    @container (min-width: 361px) and (max-width: 520px) {
+      main .sm\:grid-cols-3, main .md\:grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      main { min-width: 0; padding: .75rem; overflow-wrap: anywhere; }
+      main h1 { font-size: 1.2rem !important; line-height: 1.25 !important; }
+      main h2 { font-size: 1.1rem !important; line-height: 1.3 !important; }
+      main h3 { font-size: .95rem !important; line-height: 1.3 !important; }
+      main :is([class~="p-5"], [class~="p-6"], [class~="p-8"], [class~="sm:p-6"], [class~="sm:p-8"], [class~="sm:p-9"], [class~="sm:p-10"]) { padding: .75rem; }
+      main .grid { min-width: 0; gap: .75rem; }
+      main .grid > * { min-width: 0; }
+      main .text-3xl, main .sm\:text-3xl { font-size: 1.25rem; line-height: 1.25; }
+      main .text-2xl, main .sm\:text-2xl { font-size: 1.1rem; line-height: 1.3; }
+      .detail-card { padding: .75rem; }
+    }
+    @media (max-width: 600px) {
+      :root { --sidebar-width: clamp(120px, 30vw, 150px); }
+      #sidebarBrand { padding-left: .4rem; padding-right: .4rem; }
+      #sidebarBrandIcon { width: 1.5rem; height: 1.5rem; }
+      #sidebarBrandName { font-size: .75rem; }
+      #sidebarBrandSubtitle { font-size: .5rem; }
+      #sidebarNavArea { padding-left: .2rem; padding-right: .2rem; }
+      #sidebarNav .sidebar-nav-btn span { white-space: normal; }
+      #sidebarRoles { padding: .25rem; }
+      #sidebarRoles button { min-height: 1.25rem; padding: .1rem .25rem; font-size: .625rem; }
+      #appHeader { height: auto; min-height: 3rem; flex-wrap: wrap; padding: .4rem; }
+      #appHeader > div:last-child { margin-left: 0; flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
+      #headerUserArea > div > div:first-child { padding: .25rem; }
+      #headerUserArea > div > button { padding: .3rem; }
+      #previewNotice { padding: .4rem .6rem; font-size: .6875rem; line-height: 1.35; }
+      #view-services .service-hero { padding: .7rem; }
+      #view-services .service-hero > div > span { flex-wrap: wrap; }
+      #view-services .service-hero .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: .5rem; }
+      #view-services .service-hero h2 { font-size: 1.125rem; line-height: 1.25; }
+      #view-services .service-hero p { font-size: .6875rem; line-height: 1.4; }
+      #view-services h3 { font-size: .875rem; line-height: 1.3; }
+      #view-services .service-card { padding: .6rem; }
+      #clinicAnnouncementBanner > div, #clinicAnnouncementBanner > div > div { flex-wrap: wrap; }
+      #view-dashboard .flex, #view-referrals .flex, #view-calendar .flex { flex-wrap: wrap; }
+    }
+    @media (max-width: 420px) {
+      #branchSelector { max-width: 75px; }
+      #headerUserArea button[data-i18n="signInNow"] { padding: .4rem; font-size: .625rem; }
+      main { overflow-wrap: anywhere; }
+      #view-services .flex, #view-referrals .flex, #view-calendar .flex { flex-wrap: wrap; }
+    }
+    @media (max-width: 600px), (max-height: 500px) {
+      #serviceBookingModal, #paymentModal, #accountRequiredModal, #adminCrudModal { align-items: flex-start; overflow-y: auto; padding: .75rem; }
+      #serviceBookingModal > div, #paymentModal > div, #accountRequiredModal > div, #adminCrudModal > div { margin-block: auto; }
+    }
+    @media (max-height: 500px) {
+      #sidebarBrand { height: 2.4rem; }
+      #sidebarRoles { padding: .15rem .25rem; }
+      #sidebarRoles > p { margin-bottom: .1rem; font-size: .55rem; }
+      #sidebarRoles .role-buttons { gap: .1rem; }
+      #sidebarRoles button { min-height: 1rem; padding: 0 .25rem; line-height: 1; }
+    }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -58,144 +176,111 @@
   <div id="appShell" class="flex-1 flex min-h-screen">
 
     <!-- =================================================================== -->
-    <!-- ALWAYS-FIXED LEFT SIDEBAR (Compact w-16 Rail on Mobile, w-64 on lg) -->
+    <!-- SIDEBAR: fixed and visible at every screen size -->
     <!-- =================================================================== -->
-    <aside id="appSidebar" class="fixed inset-y-0 left-0 z-40 w-16 lg:w-64 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 shrink-0 shadow-xs">
+    <aside id="appSidebar" aria-label="Main navigation" class="hidden fixed inset-y-0 left-0 z-50 bg-white border-r border-slate-200 flex flex-col shrink-0 shadow-xs">
       <!-- Clinic Brand Header inside Sidebar -->
-      <div class="h-16 px-2 lg:px-5 border-b border-slate-200 flex items-center justify-center lg:justify-between shrink-0">
-        <div onclick="UIRenderer.navigateTo('landing')" class="flex items-center gap-3 cursor-pointer">
-          <div class="w-10 h-10 lg:w-9 lg:h-9 rounded-xl bg-gradient-to-br from-medical-600 to-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+      <div id="sidebarBrand" class="h-16 px-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div onclick="UIRenderer.navigateTo('landing')" class="flex items-center gap-1 sm:gap-3 cursor-pointer">
+          <div id="sidebarBrandIcon" class="w-10 h-10 lg:w-9 lg:h-9 rounded-xl bg-gradient-to-br from-medical-600 to-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
             <i data-lucide="heart-pulse" class="w-5 h-5"></i>
           </div>
-          <div class="hidden lg:block">
+          <div>
             <div class="flex items-center gap-1.5">
-              <span class="font-display font-extrabold text-lg tracking-tight text-slate-900">COMDX</span>
-              <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-medical-50 text-medical-700 border border-medical-200">Clinic</span>
+              <span id="sidebarBrandName" class="font-display font-extrabold text-lg tracking-tight text-slate-900">COMDX-1774</span>
             </div>
-            <p class="text-[11px] text-slate-500 leading-tight" data-i18n="brandSubtitle">Community Diagnostics</p>
+            <p id="sidebarBrandSubtitle" class="text-[11px] text-slate-500 leading-tight" data-i18n="brandSubtitle">Community Healthcare Network System</p>
           </div>
         </div>
-        <button id="sidebarExpandBtn" onclick="UIRenderer.toggleMobileSidebarExpand()" class="hidden sm:flex lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-medical-700 hover:bg-slate-100" title="Expand Labels">
-          <i data-lucide="chevrons-right" class="w-4 h-4"></i>
-        </button>
       </div>
 
-      <!-- Vertical One-Tab-Per-Row Navigation List -->
-      <div class="flex-1 overflow-y-auto px-1.5 lg:px-3 py-3 lg:py-4 space-y-4">
-        <!-- Patient & Clinic Features Section -->
-        <div>
-          <div class="hidden lg:block px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400" data-i18n="sidebarClinicSection">
-            Clinic &amp; Patient Portal
-          </div>
-          <nav class="space-y-1.5 lg:space-y-1">
-            <button onclick="UIRenderer.navigateTo('landing')" data-nav="landing" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight" data-i18n="navHome">Home</span>
-            </button>
-            <button onclick="UIRenderer.navigateTo('services')" data-nav="services" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <i data-lucide="stethoscope" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight">Services</span>
-            </button>
-            <button onclick="UIRenderer.navigateTo('packages')" data-nav="packages" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight" data-i18n="navPackages">Packages</span>
-            </button>
-            <button onclick="UIRenderer.navigateTo('profile')" data-nav="profile" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <i data-lucide="user-round" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight">Profile</span>
-            </button>
-            <button onclick="UIRenderer.navigateTo('dashboard')" data-nav="dashboard" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <i data-lucide="id-card" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight" data-i18n="navDashboard">Pass</span>
-            </button>
-            <button onclick="UIRenderer.navigateTo('medical')" data-nav="medical" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight" data-i18n="navMedical">Medical</span>
-            </button>
-            <button onclick="UIRenderer.navigateTo('transactions')" data-nav="transactions" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight" data-i18n="navTransactions">History</span>
-            </button>
-            <button onclick="UIRenderer.navigateTo('referrals')" data-nav="referrals" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <i data-lucide="pill" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight" data-i18n="navRewards">Pharmacy</span>
-            </button>
-            <button id="messagesNav" onclick="UIRenderer.navigateTo('messages')" data-nav="messages" class="hidden sidebar-nav-btn w-full flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-3 py-2 rounded-xl text-sm text-slate-600">
-              <i data-lucide="messages-square" class="w-4 h-4"></i><span>Messages</span>
-            </button>
-          </nav>
-        </div>
-
-        <!-- Staff Verification Section (Visible to Staff & Admin) -->
-        <div id="sidebarStaffSection" class="hidden pt-2.5 border-t border-slate-100">
-          <div class="hidden lg:block px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-amber-600">
-            Clinic Staff Operations
-          </div>
-          <nav class="space-y-1">
-            <button onclick="UIRenderer.navigateTo('clinic-operations')" data-nav="clinic-operations" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center gap-1 lg:gap-3 px-3 py-2 rounded-xl text-sm text-slate-600">
+      <!-- Navigation remains within the fixed sidebar. -->
+      <div id="sidebarNavArea">
+          <nav id="sidebarNav" aria-label="Explore COMDX">
+            <div class="sidebar-group is-active" data-group="explore">
+            <button type="button" class="sidebar-group-toggle" aria-expanded="true" aria-controls="sidebar-group-explore" onclick="UIRenderer.toggleSidebarGroup('explore')"><span>Explore</span><i data-lucide="chevron-down"></i></button>
+            <div class="sidebar-group-content" id="sidebar-group-explore">
+            <button type="button" class="sidebar-nav-btn" data-nav="landing" onclick="UIRenderer.navigateTo('landing')"><i data-lucide="home" class="w-4 h-4"></i><span>Home</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="about" onclick="UIRenderer.navigateTo('about')"><i data-lucide="info" class="w-4 h-4"></i><span>About Us</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="services" onclick="UIRenderer.navigateTo('services')"><i data-lucide="stethoscope" class="w-4 h-4"></i><span>Services</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="products" onclick="UIRenderer.navigateTo('products')"><i data-lucide="shopping-bag" class="w-4 h-4"></i><span>Products</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="service" onclick="UIRenderer.navigateTo('service')"><i data-lucide="hand-heart" class="w-4 h-4"></i><span>Service</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="partners" onclick="UIRenderer.navigateTo('partners')"><i data-lucide="handshake" class="w-4 h-4"></i><span>Partners and Providers</span></button>
+            </div>
+            </div>
+            <div class="sidebar-group" data-group="care">
+            <button type="button" class="sidebar-group-toggle" aria-expanded="false" aria-controls="sidebar-group-care" onclick="UIRenderer.toggleSidebarGroup('care')"><span>My care</span><i data-lucide="chevron-down"></i></button>
+            <div class="sidebar-group-content" id="sidebar-group-care" hidden>
+            <button type="button" class="sidebar-nav-btn" data-nav="profile" onclick="UIRenderer.navigateTo('profile')"><i data-lucide="user-round" class="w-4 h-4"></i><span>Profile</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="dashboard" onclick="UIRenderer.navigateTo('dashboard')"><i data-lucide="id-card" class="w-4 h-4"></i><span>Health Pass</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="medical" onclick="UIRenderer.navigateTo('medical')"><i data-lucide="file-text" class="w-4 h-4"></i><span>Medical History</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="transactions" onclick="UIRenderer.navigateTo('transactions')"><i data-lucide="receipt" class="w-4 h-4"></i><span>Transactions</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="referrals" onclick="UIRenderer.navigateTo('referrals')"><i data-lucide="gift" class="w-4 h-4"></i><span>Rewards</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="genealogy" onclick="UIRenderer.navigateTo('genealogy')"><i data-lucide="network" class="w-4 h-4"></i><span>Genealogy</span></button>
+            <button type="button" id="messagesNav" class="hidden sidebar-nav-btn" data-nav="messages" onclick="UIRenderer.navigateTo('messages')"><i data-lucide="messages-square" class="w-4 h-4"></i><span>Messages</span></button>
+            </div>
+            </div>
+            <div class="sidebar-group" data-group="community">
+            <button type="button" class="sidebar-group-toggle" aria-expanded="false" aria-controls="sidebar-group-community" onclick="UIRenderer.toggleSidebarGroup('community')"><span>Community &amp; learning</span><i data-lucide="chevron-down"></i></button>
+            <div class="sidebar-group-content" id="sidebar-group-community" hidden>
+            <button type="button" class="sidebar-nav-btn" data-nav="jobs" onclick="UIRenderer.navigateTo('jobs')"><i data-lucide="briefcase" class="w-4 h-4"></i><span>Job Opportunity</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="business" onclick="UIRenderer.navigateTo('business')"><i data-lucide="building-2" class="w-4 h-4"></i><span>Business Opportunity</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="infomercials" onclick="UIRenderer.navigateTo('infomercials')"><i data-lucide="clapperboard" class="w-4 h-4"></i><span>Infomercials</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="academy" onclick="UIRenderer.navigateTo('academy')"><i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Health Academy</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="gallery" onclick="UIRenderer.navigateTo('gallery')"><i data-lucide="images" class="w-4 h-4"></i><span>Gallery</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="certificates" onclick="UIRenderer.navigateTo('certificates')"><i data-lucide="award" class="w-4 h-4"></i><span>Certificates</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="calendar" onclick="UIRenderer.navigateTo('calendar')"><i data-lucide="calendar-days" class="w-4 h-4"></i><span>Calendar</span></button>
+            </div>
+            </div>
+            <div class="sidebar-group" data-group="help">
+            <button type="button" class="sidebar-group-toggle" aria-expanded="false" aria-controls="sidebar-group-help" onclick="UIRenderer.toggleSidebarGroup('help')"><span>Help &amp; support</span><i data-lucide="chevron-down"></i></button>
+            <div class="sidebar-group-content" id="sidebar-group-help" hidden>
+            <button type="button" class="sidebar-nav-btn" data-nav="faqs" onclick="UIRenderer.navigateTo('faqs')"><i data-lucide="circle-help" class="w-4 h-4"></i><span>FAQs</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="customer-care" onclick="UIRenderer.navigateTo('customer-care')"><i data-lucide="headset" class="w-4 h-4"></i><span>Customer Care</span></button>
+            </div>
+            </div>
+        <div id="sidebarStaffSection" class="sidebar-group hidden" data-group="staff">
+            <button onclick="UIRenderer.navigateTo('clinic-operations')" data-nav="clinic-operations" class="sidebar-nav-btn">
               <i data-lucide="users" class="w-4 h-4"></i><span>Patients &amp; appointments</span>
             </button>
-            <button onclick="UIRenderer.navigateTo('staff-queue')" data-nav="staff-queue" class="sidebar-nav-btn relative w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 lg:gap-2 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
-              <span class="flex flex-col lg:flex-row items-center gap-1 lg:gap-3">
-                <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
-                <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight">Verify</span>
-              </span>
-              <span id="sidebarPendingBadge" class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">0</span>
+            <button onclick="UIRenderer.navigateTo('staff-queue')" data-nav="staff-queue" class="sidebar-nav-btn">
+              <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+              <span>Verify</span>
+              <span id="sidebarPendingBadge" class="ml-auto px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">0</span>
             </button>
-          </nav>
         </div>
 
-        <!-- Admin Management Section (Visible to Admin Only) -->
-        <div id="sidebarAdminSection" class="hidden pt-2.5 border-t border-slate-100">
-          <div class="hidden lg:block px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-indigo-600">
-            Clinic Administration
-          </div>
-          <nav class="space-y-1.5 lg:space-y-1">
-            <button onclick="UIRenderer.navigateTo('admin-analytics')" data-nav="admin-analytics" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
+        <div id="sidebarAdminSection" class="sidebar-group hidden" data-group="admin">
+            <button onclick="UIRenderer.navigateTo('admin-analytics')" data-nav="admin-analytics" class="sidebar-nav-btn">
               <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight">Analytics</span>
+              <span>Analytics</span>
             </button>
-            <button onclick="UIRenderer.navigateTo('admin-crud')" data-nav="admin-crud" class="sidebar-nav-btn w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left">
+            <button onclick="UIRenderer.navigateTo('admin-crud')" data-nav="admin-crud" class="sidebar-nav-btn">
               <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label truncate max-w-[54px] lg:max-w-none leading-tight">Admin</span>
+              <span>Admin</span>
             </button>
-          </nav>
         </div>
+          </nav>
       </div>
 
-      <!-- Sidebar Bottom Quick Role Switcher (Compact on Mobile, Grid on Desktop) -->
-      <div class="p-1.5 lg:p-3 border-t border-slate-200 bg-slate-50/90">
-        <div class="hidden lg:block text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5">Quick Role Switch</div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-1 lg:gap-1.5">
-          <button onclick="AuthController.quickDemoLogin('subscriber')" class="px-1 lg:px-2 py-1.5 rounded-lg bg-white hover:bg-medical-50 border border-slate-200 text-[10px] lg:text-[11px] font-semibold text-slate-700 transition text-center" title="Switch to Patient">
-            Patient
-          </button>
-          <button onclick="AuthController.quickDemoLogin('staff')" class="px-1 lg:px-2 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 text-[10px] lg:text-[11px] font-semibold text-amber-800 transition text-center" title="Switch to Clinic Staff">
-            Clinic Staff
-          </button>
-          <button onclick="AuthController.quickDemoLogin('admin')" class="px-1 lg:px-2 py-1.5 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 text-[10px] lg:text-[11px] font-semibold text-indigo-800 transition text-center" title="Switch to Admin">
-            Admin
-          </button>
+      <div id="sidebarRoles" class="hidden border-t border-slate-200 bg-slate-50">
+        <p class="text-[10px] font-bold uppercase text-slate-500">Test role switch</p>
+        <div class="role-buttons">
+          <button type="button" data-demo-role="subscriber" class="rounded-lg border border-slate-200 bg-white text-xs font-semibold">Patient</button>
+          <button type="button" data-demo-role="staff" class="rounded-lg border border-slate-200 bg-white text-xs font-semibold">Clinic Staff</button>
+          <button type="button" data-demo-role="admin" class="rounded-lg border border-slate-200 bg-white text-xs font-semibold">Admin</button>
         </div>
       </div>
     </aside>
 
     <!-- =================================================================== -->
-    <!-- RIGHT CONTENT COLUMN (Offset pl-16 on Mobile, lg:pl-64 on Desktop)  -->
+    <!-- RIGHT CONTENT COLUMN -->
     <!-- =================================================================== -->
-    <div id="mainContentWrapper" class="flex-1 flex flex-col min-w-0 pl-16 lg:pl-64 transition-all duration-200">
+    <div id="mainContentWrapper" class="flex-1 flex flex-col min-w-0">
 
-      <!-- TOP HEADER BAR: Clinic Title on Left, Controls on Top Right -->
+      <!-- TOP HEADER BAR -->
       <header id="appHeader" class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2">
-        <!-- Left: Current Page Breadcrumb -->
-        <div class="flex items-center gap-2 text-xs text-slate-500 min-w-0">
-          <span class="font-display font-extrabold text-slate-900 text-sm lg:hidden">COMDX</span>
-          <span class="hidden sm:inline font-semibold text-slate-800">COMDX: Community Diagnostics</span>
-          <span class="hidden sm:inline">/</span>
-          <span id="headerCurrentSection" class="text-medical-700 font-semibold capitalize truncate">Home</span>
-        </div>
-
-        <!-- TOP RIGHT: Language & Dialect Selector, Notifications Bell, User Profile -->
+        <!-- Branch selector, notifications, and user profile -->
         <div class="flex items-center gap-1.5 sm:gap-2.5 ml-auto shrink-0">
           <!-- Branch Selector -->
           <div class="flex items-center bg-slate-100 hover:bg-slate-200/70 transition rounded-xl px-2 sm:px-2.5 py-1.5 border border-slate-200">
@@ -203,10 +288,10 @@
             <label for="branchSelector" class="sr-only">Clinic branch</label>
             <select id="branchSelector" onchange="BranchController.setBranch(this.value)" class="bg-transparent text-[11px] sm:text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer max-w-[105px] sm:max-w-[165px]">
               <option value="baguio">Baguio City</option>
-              <option value="la-trinidad">La Trinidad</option>
-              <option value="cavite">Cavite</option>
-              <option value="la-union">La Union</option>
-              <option value="pampanga">Pampanga</option>
+              <option value="la-trinidad">La Trinidad / Benguet</option>
+              <option value="cavite">Imus City / Cavite</option>
+              <option value="la-union">San Fernando City / La Union</option>
+              <option value="pampanga">Porac / Pampanga</option>
             </select>
           </div>
 
@@ -259,7 +344,7 @@
                 </div>
 
                 <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                  COMDX: <span class="text-emerald-300" data-i18n="brandSubtitle">Community Diagnostics</span>
+                  COMDX-1774: <span class="text-emerald-300" data-i18n="brandSubtitle">Community Healthcare Network System</span>
                 </h1>
 
                 <p class="text-xs sm:text-base text-medical-100 leading-relaxed" data-i18n="landingIntro">
@@ -280,7 +365,7 @@
 
               <!-- Right Highlight Card -->
               <div class="lg:col-span-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-5 sm:p-6 space-y-4">
-                <div class="flex items-center justify-between border-b border-white/15 pb-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
                   <div>
                     <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold" data-i18n="annualPassLabel">Annual Community Care Pass</span>
                     <div class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">₱999 <span class="text-xs sm:text-sm font-normal text-medical-200" data-i18n="perYear">/ year</span></div>
@@ -301,7 +386,7 @@
                   </li>
                   <li class="flex items-start gap-2.5">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
-                    <span data-i18n="perkPoints">+150 Medicine Points per friend referred, redeemable at COMDX Pharmacy</span>
+                    <span data-i18n="perkPoints">+600 CD Points for a direct referral; +300 for an indirect referral</span>
                   </li>
                   <li class="flex items-start gap-2.5">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
@@ -321,35 +406,44 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-              <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+              <article class="detail-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs" data-card-kind="feature" data-card-id="1">
+                <button type="button" class="card-summary space-y-3">
                 <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <i data-lucide="stethoscope" class="w-5 h-5"></i>
                 </div>
                 <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar1Title">12 Free Annual Check-ups</h3>
-                <p class="text-xs text-slate-600 leading-relaxed" data-i18n="pillar1Desc">
+                <span class="card-detail-hint">View details</span>
+                </button>
+                <p hidden data-i18n="pillar1Desc">
                   Regular monitoring prevents serious illness. Your ₱999 subscription covers 12 full physician consultations every year with zero consultation fees.
                 </p>
-              </div>
+              </article>
 
-              <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+              <article class="detail-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs" data-card-kind="feature" data-card-id="2">
+                <button type="button" class="card-summary space-y-3">
                 <div class="w-11 h-11 rounded-xl bg-medical-50 text-medical-600 flex items-center justify-center">
                   <i data-lucide="percent" class="w-5 h-5"></i>
                 </div>
                 <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar2Title">Up to 50% Service Discounts</h3>
-                <p class="text-xs text-slate-600 leading-relaxed" data-i18n="pillar2Desc">
+                <span class="card-detail-hint">View details</span>
+                </button>
+                <p hidden data-i18n="pillar2Desc">
                   Active subscribers automatically unlock up to 50% off on specialized diagnostic bundles, ECGs, ultrasounds, and blood chemistry panels.
                 </p>
-              </div>
+              </article>
 
-              <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+              <article class="detail-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs" data-card-kind="feature" data-card-id="3">
+                <button type="button" class="card-summary space-y-3">
                 <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                   <i data-lucide="pill" class="w-5 h-5"></i>
                 </div>
                 <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar3Title">COMDX Pharmacy Rewards</h3>
-                <p class="text-xs text-slate-600 leading-relaxed" data-i18n="pillar3Desc">
+                <span class="card-detail-hint">View details</span>
+                </button>
+                <p hidden data-i18n="pillar3Desc">
                   Refer friends and family to earn points redeemable for medicines exclusively at COMDX Clinic Pharmacy, verified by our licensed staff.
                 </p>
-              </div>
+              </article>
             </div>
           </div>
         </section>
@@ -358,11 +452,11 @@
         <!-- VIEW: BRANCH SERVICES & APPOINTMENT BOOKING                     -->
         <!-- =============================================================== -->
         <section id="view-services" class="hidden fade-in space-y-6 sm:space-y-8">
-          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 text-white p-6 sm:p-9 shadow-xl">
+          <div class="service-hero relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 text-white p-6 sm:p-9 shadow-xl">
             <div class="relative z-10 max-w-3xl space-y-3">
               <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-emerald-200">
                 <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
-                <span id="servicesBranchName">Baguio City</span> Branch
+                <span id="servicesBranchName">Baguio City</span><span class="whitespace-nowrap">Branch</span>
               </span>
               <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Clinic Services</h2>
               <p class="text-sm leading-relaxed text-medical-100">Explore diagnostic and consultation services available at your selected COMDX branch. Choose a service to see its details and request an appointment.</p>
@@ -388,15 +482,45 @@
         </section>
 
         <!-- =============================================================== -->
+        <!-- VIEW: COMMUNITY INFORMATION, OPPORTUNITIES & CALENDAR           -->
+        <!-- =============================================================== -->
+        <section id="view-info" class="hidden fade-in space-y-6">
+          <div id="infoContent"></div>
+        </section>
+        <section id="view-calendar" class="hidden fade-in space-y-6 sm:space-y-8">
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-medical-900 to-emerald-900 text-white p-6 sm:p-9 shadow-xl">
+            <div class="relative z-10 max-w-3xl space-y-3">
+              <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-emerald-200">
+                <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i> COMDX-1774 COMMUNITY NETWORK
+              </span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Community calendar</h2>
+              <p class="text-sm leading-relaxed text-medical-100">Search the sample calendar by activity, branch, date, or topic.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-5">
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-display text-lg font-bold text-slate-900">Community calendar</h3>
+                  <p class="text-xs text-slate-500">Illustrative entries from 2027; these are not confirmed events.</p>
+                </div>
+                <i data-lucide="calendar-days" class="w-5 h-5 text-medical-700"></i>
+              </div>
+              <label for="communityCalendarSearch" class="sr-only">Search community calendar</label>
+              <input id="communityCalendarSearch" oninput="UIRenderer.filterCommunityCalendar(this.value)" placeholder="Search events, branch, or topic" class="mt-4 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-medical-500">
+              <div id="communityCalendarList" class="mt-4 space-y-3"></div>
+            </section>
+
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
         <!-- VIEW 1: AUTHENTICATION PORTAL (Standalone — No Sidebar/Footer)  -->
         <!-- =============================================================== -->
         <section id="view-auth" class="hidden fade-in">
           <div class="max-w-md mx-auto py-4 sm:py-8">
-            <div class="mb-4 flex items-center justify-between">
-              <button type="button" onclick="UIRenderer.navigateTo('landing')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-medical-700 transition">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                <span data-i18n="backToHome">Back to Home</span>
-              </button>
+            <div class="mb-4 flex items-center justify-center">
               <span class="text-[11px] font-bold text-medical-700 tracking-wide">COMDX CLINIC PORTAL</span>
             </div>
 
@@ -422,11 +546,11 @@
               <!-- Login Form -->
               <form id="loginForm" onsubmit="AuthController.handleLogin(event)" class="space-y-4">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="emailLabel">Email or Mobile Number</label>
+                  <label for="loginEmail" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Email address</label>
                   <input type="text" id="loginEmail" autocomplete="username" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="name@example.com" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="passwordLabel">Password</label>
+                  <label for="loginPassword" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="passwordLabel">Password</label>
                   <input type="password" id="loginPassword" autocomplete="current-password" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="Enter your password" />
                 </div>
 
@@ -435,22 +559,19 @@
                   <span data-i18n="signInBtn">Sign In to Portal</span>
                 </button>
 
-                <!-- Role-Based Instant Demo Logins -->
-                <div class="pt-4 border-t border-slate-100 space-y-2">
-                  <p class="text-[11px] font-semibold text-slate-500 text-center">Instant Role-Based Demo Access:</p>
-                  <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="AuthController.quickDemoLogin('subscriber')" class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                      <i data-lucide="award" class="w-3.5 h-3.5"></i> Patient
-                    </button>
-                    <button type="button" onclick="AuthController.quickDemoLogin('staff')" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                      <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Clinic Staff
-                    </button>
-                    <button type="button" onclick="AuthController.quickDemoLogin('admin')" class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                      <i data-lucide="shield" class="w-3.5 h-3.5"></i> Admin
-                    </button>
-                  </div>
-                </div>
+                <p id="previewLoginHelp" class="hidden pt-3 border-t border-slate-100 text-xs text-slate-600">
+                  Local preview only: use patient@example.test, staff@example.test, or admin@example.test with password <strong>preview-only</strong>. Registration requires the full app. Do not enter real patient information.
+                </p>
               </form>
+
+              <div id="loginRoles" class="hidden mt-4 border-t border-slate-100 pt-4">
+                <p class="mb-2 text-center text-xs font-semibold text-slate-500">Test role switch (testing only)</p>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" data-demo-role="subscriber" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-semibold">Patient</button>
+                  <button type="button" data-demo-role="staff" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-semibold">Clinic Staff</button>
+                  <button type="button" data-demo-role="admin" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-semibold">Admin</button>
+                </div>
+              </div>
 
               <!-- Register Form -->
               <form id="registerForm" onsubmit="AuthController.handleRegister(event)" class="hidden space-y-4">
@@ -519,7 +640,7 @@
                 <ul class="space-y-1.5 text-xs text-medical-100">
                   <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet1">12 General Physician Consultations (₱0 fee)</span></li>
                   <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet2">Up to 50% Off All Lab &amp; Diagnostic Services</span></li>
-                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet3">+150 Medicine Points per Friend Referred</span></li>
+                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet3">+600 CD Points for direct referrals (+300 indirect)</span></li>
                 </ul>
               </div>
             </div>
@@ -646,6 +767,14 @@
     </div>
   </div>
 
+  <dialog id="cardDetailDialog" aria-labelledby="cardDetailTitle">
+    <div class="bg-slate-900 text-white px-4 py-3 flex items-start justify-between gap-3">
+      <h3 id="cardDetailTitle" class="font-display font-bold text-base"></h3>
+      <button type="button" class="shrink-0 rounded p-1 text-white" aria-label="Close details" onclick="document.getElementById('cardDetailDialog').close()">&#10005;</button>
+    </div>
+    <div id="cardDetailBody" class="detail-body"></div>
+  </dialog>
+
   <!-- SERVICE APPOINTMENT REQUEST MODAL -->
   <div id="serviceBookingModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="serviceBookingTitle">
     <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
@@ -752,6 +881,14 @@
   <!-- MODULAR JAVASCRIPT CONTROLLERS                                        -->
   <!-- ===================================================================== -->
   <script>
+    const CommunityCalendar = [
+      { date: "2027-01-15", title: "Community Health Screening Day", branch: "Baguio City", topic: "Preventive care and basic diagnostics" },
+      { date: "2027-02-06", title: "Family Wellness Learning Session", branch: "La Trinidad / Benguet", topic: "Nutrition, blood pressure, and wellness" },
+      { date: "2027-03-20", title: "Women and Children's Health Forum", branch: "Imus City / Cavite", topic: "Maternal and child health" },
+      { date: "2027-04-17", title: "Healthy Heart Community Talk", branch: "San Fernando City / La Union", topic: "Cardiac risk awareness" },
+      { date: "2027-05-22", title: "Community Diagnostics Open House", branch: "Porac / Pampanga", topic: "Services, partners, and customer care" }
+    ];
+
     /**
      * =========================================================================
      * MODULE 1: i18nTranslations (12 Philippine Languages & Regional Dialects)
@@ -759,7 +896,7 @@
      */
     const i18nTranslations = {
       en: {
-        brandSubtitle: "Community Diagnostics",
+        brandSubtitle: "Community Healthcare Network System",
         mottoBadge: "Accessible Care, Empowered Communities",
         sidebarClinicSection: "Clinic & Patient Portal",
         navHome: "Home",
@@ -779,7 +916,7 @@
         perYear: "/ year",
         perk12Checkups: "12 FREE Doctor Check-ups per year (₱0 consultation fee)",
         perkDiscount: "Up to 50% Subscriber Discount on all diagnostic packages & lab tests",
-        perkPoints: "+150 Medicine Points per friend referred, redeemable at COMDX Pharmacy",
+        perkPoints: "+600 CD Points for a direct referral; +300 for an indirect referral",
         perkRecords: "Digital Medical & Transaction History accessible 24/7 in 12 PH dialects",
         aboutComdxTag: "About COMDX Clinic",
         whyComdxTitle: "Why Families Trust COMDX: Community Diagnostics",
@@ -806,7 +943,7 @@
         twelveCheckupsTitle: "12 Free Check-ups / Year",
         bullet1: "12 General Physician Consultations (₱0 fee)",
         bullet2: "Up to 50% Off All Lab & Diagnostic Services",
-        bullet3: "+150 Medicine Points per Friend Referred",
+        bullet3: "+600 CD Points for direct referrals (+300 indirect)",
         packagesSectionTitle: "Diagnostic Packages & Subscription Bundles",
         packagesSectionSub: "Subscribe to the ₱999 Annual Pass to unlock 12 free check-ups and up to 50% subscriber discounts below.",
         catAll: "All Packages",
@@ -822,7 +959,7 @@
         keepBrowsingBtn: "Continue Viewing",
         medHistoryTitle: "Patient Medical History & Clinical Records",
         medHistorySub: "Complete log of your check-ups, vital signs, physician diagnoses, and laboratory findings.",
-        txHistoryTitle: "Transaction History & Official Receipts",
+        txHistoryTitle: "Transaction History & Invoice Receipts",
         txHistorySub: "Track all your subscription payments, discounted lab services, and COMDX Pharmacy point redemptions."
       },
       tl: {
@@ -1728,7 +1865,7 @@
         ]
       },
       "la-trinidad": {
-        name: "La Trinidad",
+        name: "La Trinidad / Benguet",
         address: "Pico Road, La Trinidad, Benguet",
         hours: "Monday–Saturday, 7:00 AM–5:00 PM",
         packageIds: ["pkg-annual-999", "pkg-maternal-1500", "pkg-diag-2400"],
@@ -1739,8 +1876,8 @@
         ]
       },
       cavite: {
-        name: "Cavite",
-        address: "Aguinaldo Highway, Dasmariñas, Cavite",
+        name: "Imus City / Cavite",
+        address: "Imus City, Cavite",
         hours: "Monday–Saturday, 7:00 AM–6:00 PM",
         packageIds: ["pkg-annual-999", "pkg-maternal-1500", "pkg-family-3000"],
         services: [
@@ -1750,7 +1887,7 @@
         ]
       },
       "la-union": {
-        name: "La Union",
+        name: "San Fernando City / La Union",
         address: "MacArthur Highway, San Fernando, La Union",
         hours: "Monday–Saturday, 7:00 AM–5:00 PM",
         packageIds: ["pkg-annual-999", "pkg-senior-1800", "pkg-family-3000"],
@@ -1761,8 +1898,8 @@
         ]
       },
       pampanga: {
-        name: "Pampanga",
-        address: "MacArthur Highway, San Fernando, Pampanga",
+        name: "Porac / Pampanga",
+        address: "Porac, Pampanga",
         hours: "Monday–Saturday, 7:00 AM–6:00 PM",
         packageIds: ["pkg-annual-999", "pkg-diag-2400", "pkg-family-3000"],
         services: [
@@ -1780,7 +1917,7 @@
      */
     const AppState = {
       lang: "en",
-      currentView: "landing",
+      currentView: "auth",
       selectedCategory: "all",
       selectedBranch: "baguio",
       adminSalesPeriod: "monthly", // daily | weekly | monthly | total
@@ -1908,6 +2045,11 @@
 
       applyServerBootstrap(data) {
         document.getElementById("previewNotice").classList.toggle("hidden", !data.preview);
+        document.getElementById("previewLoginHelp").classList.toggle("hidden", !data.preview);
+        document.getElementById("loginRoles").classList.toggle("hidden", !data.demoAuthEnabled);
+        document.getElementById("sidebarRoles").classList.toggle("hidden", !data.demoAuthEnabled);
+        document.getElementById("tabRegisterBtn").disabled = Boolean(data.preview);
+        document.getElementById("tabRegisterBtn").title = data.preview ? "Registration requires the full app." : "";
         const applyCatalog = source => {
           if (!source) return;
           if (Array.isArray(source.packages)) {
@@ -2186,13 +2328,13 @@
         const email = document.getElementById("loginEmail").value.trim().toLowerCase();
         const password = document.getElementById("loginPassword").value;
         try {
-          await window.ComdxApi.login({ email, password });
+          const login = await window.ComdxApi.login({ email, password });
           const bootstrap = await window.ComdxApi.bootstrap();
           AppState.applyServerBootstrap(bootstrap);
-          if (AppState.session.role === "admin" && !bootstrap.adminState) {
+          if (AppState.session.role === "admin" && !bootstrap.preview && !bootstrap.adminState) {
             await AppState.saveAdminData();
           }
-          UIRenderer.navigateTo(
+          UIRenderer.navigateTo(login.preview ? "messages" :
             AppState.session.role === "admin" ? "admin-analytics" :
               AppState.session.role === "staff" ? "staff-queue" :
                 AppState.session.user?.isSubscribed ? "dashboard" : "packages"
@@ -2234,21 +2376,23 @@
       },
 
       async quickDemoLogin(profileType) {
+        const buttons = document.querySelectorAll("[data-demo-role]");
+        buttons.forEach(button => { button.disabled = true; });
         try {
           const login = await window.ComdxApi.loginDemo(profileType);
+          AppState.session = { role: null, user: null };
+          UIRenderer.navigateTo("auth");
           const bootstrap = await window.ComdxApi.bootstrap();
           AppState.applyServerBootstrap(bootstrap);
-          if (AppState.session.role === "admin" && !bootstrap.adminState) {
-            await AppState.saveAdminData();
-          }
           UIRenderer.navigateTo(login.preview ? "messages" :
             AppState.session.role === "admin" ? "admin-analytics" :
               AppState.session.role === "staff" ? "staff-queue" :
-                AppState.session.user?.isSubscribed ? "dashboard" : "packages"
-          );
-          UIRenderer.showToast(`Signed in as ${AppState.session.user.name}.`, "success");
+                AppState.session.user?.isSubscribed ? "dashboard" : "packages");
+          UIRenderer.showToast(`Testing as ${AppState.session.user.name}.`, "success");
         } catch (error) {
-          UIRenderer.showToast(error.message || "Demo sign-in failed.", "error");
+          UIRenderer.showToast(error.message || "Testing role switch failed.", "error");
+        } finally {
+          buttons.forEach(button => { button.disabled = false; });
         }
       },
 
@@ -2261,7 +2405,8 @@
           return;
         }
         AppState.session = { role: null, user: null };
-        UIRenderer.navigateTo("landing");
+        document.getElementById("loginForm").reset();
+        this.openAuthModal("login");
         UIRenderer.showToast("Signed out of COMDX Portal.", "info");
       }
     };
@@ -2619,7 +2764,7 @@
         });
 
         UIRenderer.renderAll();
-        UIRenderer.showToast("+150 Medicine Points credited from friend referral!", "success");
+        UIRenderer.showToast("+600 CD Points credited from direct referral!", "success");
       },
 
       async redeemMedicine(medId) {
@@ -3369,23 +3514,99 @@
      * =========================================================================
      */
     const UIRenderer = {
-      mobileSidebarExpanded: false,
+      openCardDetails(kind, id) {
+        const branch = BranchData[AppState.selectedBranch];
+        const dialog = document.getElementById("cardDetailDialog");
+        const title = document.getElementById("cardDetailTitle");
+        const body = document.getElementById("cardDetailBody");
+        let item;
+        let content;
+        let action;
+        let actionLabel;
+        const escape = value => this.escapeHTML(value);
 
-      toggleMobileSidebarExpand() {
-        this.mobileSidebarExpanded = !this.mobileSidebarExpanded;
-        const sidebar = document.getElementById("appSidebar");
-        const wrapper = document.getElementById("mainContentWrapper");
-        if (this.mobileSidebarExpanded) {
-          sidebar.classList.remove("w-16");
-          sidebar.classList.add("w-48");
-          wrapper.classList.remove("pl-16");
-          wrapper.classList.add("pl-48");
-        } else {
-          sidebar.classList.remove("w-48");
-          sidebar.classList.add("w-16");
-          wrapper.classList.remove("pl-48");
-          wrapper.classList.add("pl-16");
+        if (kind === "feature" && /^[123]$/.test(id)) {
+          const card = document.querySelector(`.detail-card[data-card-kind="feature"][data-card-id="${id}"]`);
+          if (card) {
+            item = { name: card.querySelector("h3").textContent };
+            content = `<p>${escape(card.querySelector("p").textContent.trim())}</p>`;
+          }
+        } else if (kind === "service") {
+          item = branch.services.find(service => service.id === id);
+          if (item) {
+            content = `<p>${escape(item.description)}</p><p><strong>Details:</strong> ${escape(item.details)}</p>
+              <p><strong>Branch:</strong> ${escape(branch.name)}<br>${escape(branch.address)} · ${escape(branch.hours)}</p>
+              <p><strong>Sample price:</strong> ₱${item.price.toLocaleString()}. Staff will confirm availability and final charges.</p>`;
+            actionLabel = "Book an appointment";
+            action = () => ServiceController.openBooking(item.id);
+          }
+        } else if (kind === "package") {
+          item = CatalogData.packages.find(pkg => pkg.id === id && branch.packageIds.includes(pkg.id));
+          if (item) {
+            const user = AppState.session.role === "user" ? AppState.session.user : null;
+            const pricing = CatalogData.getEffectivePrice(item, Boolean(user?.isSubscribed));
+            const active = user?.subscription?.packageId === item.id;
+            content = `<p>${escape(item.description)}</p>
+              <p><strong>Price:</strong> ₱${pricing.finalPrice.toLocaleString()} ${escape(item.billing)}</p>
+              ${item.subscriberDiscountPct ? `<p>Regular price: ₱${item.regularPrice.toLocaleString()}. Subscribers save ${item.subscriberDiscountPct}%.</p>` : ""}
+              <p><strong>Branch:</strong> ${escape(branch.name)}</p>
+              <h4 class="font-bold">Package inclusions</h4>
+              <ul>${item.inclusions.map(inclusion => `<li>${escape(inclusion)}</li>`).join("")}</ul>`;
+            actionLabel = active ? "View active pass" : "Subscribe to this package";
+            action = active ? () => this.navigateTo("dashboard") : () => PaymentController.initiateCheckout(item.id);
+          }
+        } else if (kind === "medicine") {
+          item = CatalogData.medicines.find(med => med.id === id && (!Array.isArray(med.branchIds) || med.branchIds.includes(AppState.selectedBranch)));
+          if (item) {
+            content = `<p><strong>Category:</strong> ${escape(item.category)}</p>
+              <p><strong>Branch:</strong> ${escape(branch.name)}</p>
+              <p><strong>Availability:</strong> ${item.stock > 0 ? `In stock (${escape(item.stock)} units available)` : "Out of stock"}</p>
+              <p><strong>Exchange cost:</strong> ${escape(item.pointsCost)} points</p>
+              <p>${item.exclusivity ? `${escape(item.exclusivity)}. ` : ""}Claims require staff verification.</p>`;
+            actionLabel = AppState.session.role === "user" ? "Request redemption" : "Patient only";
+            action = () => PharmacyController.redeemMedicine(item.id);
+          }
+        } else if (kind === "event") {
+          item = CommunityCalendar[Number(id)];
+          if (item) {
+            const date = new Date(`${item.date}T00:00:00`).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" });
+            content = `<p><strong>Date:</strong> ${escape(date)}</p><p><strong>Branch:</strong> ${escape(item.branch)}</p>
+              <p><strong>Topic:</strong> ${escape(item.topic)}</p><p>This is an illustrative calendar entry, not a confirmed event.</p>`;
+          }
         }
+
+        if (!item) {
+          this.showToast("Details are no longer available for the selected item.", "error");
+          return;
+        }
+        title.textContent = item.name || item.title;
+        body.innerHTML = content;
+        if (action) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "detail-action";
+          button.textContent = actionLabel;
+          button.addEventListener("click", () => {
+            dialog.close();
+            action();
+          });
+          body.appendChild(button);
+        }
+        dialog.showModal();
+      },
+
+      setSidebarGroup(group) {
+        document.querySelectorAll(".sidebar-group-toggle").forEach(button => {
+          const panel = document.getElementById(button.getAttribute("aria-controls"));
+          const expanded = panel.id === `sidebar-group-${group}`;
+          button.setAttribute("aria-expanded", String(expanded));
+          panel.hidden = !expanded;
+        });
+      },
+
+      toggleSidebarGroup(group) {
+        const panel = document.getElementById(`sidebar-group-${group}`);
+        this.setSidebarGroup(panel.hidden ? group : null);
       },
 
       dismissAnnouncementBanner() {
@@ -3395,7 +3616,11 @@
       },
 
       navigateTo(viewName) {
+        if (!AppState.session.role && viewName !== "auth") viewName = "auth";
         AppState.currentView = viewName;
+        const navItem = document.querySelector(`.sidebar-nav-btn[data-nav="${viewName}"]`);
+        const group = navItem?.closest(".sidebar-group-content")?.parentElement?.dataset.group;
+        if (group) this.setSidebarGroup(group);
         if (viewName === "admin-analytics") AppState.adminAnalyticsCache = null;
         this.renderAll();
         if (viewName === "messages" || viewName === "clinic-operations") ClinicController.open(viewName);
@@ -3426,6 +3651,8 @@
         this.renderHeaderSession();
         this.renderNavigationState();
         this.renderServices();
+        this.renderCommunity();
+        this.renderInfo();
         this.renderPackages();
         this.renderProfile();
         this.renderDashboard();
@@ -3443,27 +3670,8 @@
       renderHeaderSession() {
         const area = document.getElementById("headerUserArea");
         const badge = document.getElementById("notifBadge");
-        const sectionLabel = document.getElementById("headerCurrentSection");
         const branchSelector = document.getElementById("branchSelector");
         if (branchSelector) branchSelector.value = AppState.selectedBranch;
-
-        const sectionNames = {
-          landing: "Home",
-          services: "Clinic Services",
-          packages: "Packages & Bundles",
-          profile: "My Profile",
-          dashboard: "Health Pass (12 Free Check-ups)",
-          medical: "Medical History",
-          transactions: "Transactions & Receipts",
-          referrals: "Refer & COMDX Pharmacy",
-          notifications: "Notifications",
-          messages: "Messages",
-          "clinic-operations": "Patients & Appointments",
-          "staff-queue": "Staff Verification Queue",
-          "admin-analytics": "Admin Analytics & Sales",
-          "admin-crud": "Admin Catalog & User CRUD"
-        };
-        if (sectionLabel) sectionLabel.textContent = sectionNames[AppState.currentView] || "Home";
 
         const signedInEmail = AppState.session.user?.email?.toLowerCase();
         const directUnreadCount = AppState.session.role === "user"
@@ -3531,27 +3739,21 @@
 
       renderNavigationState() {
         const isAuthView = AppState.currentView === "auth";
-        const appSidebar = document.getElementById("appSidebar");
+        document.getElementById("appSidebar").classList.toggle("hidden", isAuthView);
+        document.getElementById("mainContentWrapper").classList.toggle("auth-layout", isAuthView);
         const appHeader = document.getElementById("appHeader");
         const appFooter = document.getElementById("appFooter");
         const annBanner = document.getElementById("clinicAnnouncementBanner");
         const annBannerText = document.getElementById("clinicAnnouncementBannerText");
-        const mainWrapper = document.getElementById("mainContentWrapper");
 
-        // Hide Sidebar, Top Header, Banners, and Footer when on Login/Register screen
+        // Hide the header, banners, and footer when on the login/register screen.
         if (isAuthView) {
-          appSidebar.classList.add("hidden");
           appHeader.classList.add("hidden");
           appFooter.classList.add("hidden");
           if (annBanner) annBanner.classList.add("hidden");
-          if (mainWrapper) mainWrapper.classList.remove("pl-16", "pl-48", "lg:pl-64");
         } else {
-          appSidebar.classList.remove("hidden");
           appHeader.classList.remove("hidden");
           appFooter.classList.remove("hidden");
-          if (mainWrapper) {
-            mainWrapper.classList.add(this.mobileSidebarExpanded ? "pl-48" : "pl-16", "lg:pl-64");
-          }
           // Show latest clinic broadcast announcement banner if not dismissed
           if (annBanner && annBannerText && AppState.announcements.length > 0 && !AppState.bannerDismissed) {
             const latest = AppState.announcements[0];
@@ -3583,12 +3785,14 @@
         const views = [
           "landing", "auth", "services", "packages", "profile", "dashboard", "medical",
           "transactions", "referrals", "notifications", "messages", "clinic-operations",
-          "staff-queue", "admin-analytics", "admin-crud"
+          "staff-queue", "admin-analytics", "admin-crud", "calendar", "info"
         ];
+        const infoViews = ["about", "products", "service", "partners", "genealogy", "jobs", "business",
+          "infomercials", "academy", "gallery", "certificates", "faqs", "customer-care"];
         views.forEach(v => {
           const el = document.getElementById(`view-${v}`);
           if (el) {
-            if (AppState.currentView === v) el.classList.remove("hidden");
+            if (AppState.currentView === v || (v === "info" && infoViews.includes(AppState.currentView))) el.classList.remove("hidden");
             else el.classList.add("hidden");
           }
         });
@@ -3596,9 +3800,9 @@
         document.querySelectorAll(".sidebar-nav-btn").forEach(btn => {
           const target = btn.getAttribute("data-nav");
           if (target === AppState.currentView) {
-            btn.className = "sidebar-nav-btn relative w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-bold bg-medical-50 text-medical-800 border border-medical-200/80 transition text-center lg:text-left";
+            btn.setAttribute("aria-current", "page");
           } else {
-            btn.className = "sidebar-nav-btn relative w-full flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-1 lg:gap-3 px-1 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-[10px] lg:text-sm font-medium text-slate-600 hover:bg-slate-100 transition text-center lg:text-left";
+            btn.removeAttribute("aria-current");
           }
         });
         document.getElementById("messagesNav").classList.toggle("hidden", !AppState.session.role);
@@ -3658,17 +3862,18 @@
         if (branchDetails) branchDetails.textContent = `${branch.address} · ${branch.hours}`;
 
         servicesGrid.innerHTML = branch.services.map(service => `
-          <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col">
-            <div class="flex items-start justify-between gap-3">
-              <div class="w-10 h-10 rounded-xl bg-medical-50 text-medical-700 flex items-center justify-center shrink-0">
-                <i data-lucide="${service.icon}" class="w-5 h-5"></i>
+          <article class="detail-card service-card bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col" data-card-kind="service" data-card-id="${this.escapeHTML(service.id)}">
+            <button type="button" class="card-summary">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="service-icon w-10 h-10 rounded-xl bg-medical-50 text-medical-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="${service.icon}" class="w-5 h-5"></i>
+                </div>
+                <span class="service-price font-display text-xl font-extrabold text-slate-900">₱${service.price.toLocaleString()}</span>
               </div>
-              <span class="font-display text-xl font-extrabold text-slate-900">₱${service.price.toLocaleString()}</span>
-            </div>
-            <h4 class="mt-4 font-display font-bold text-slate-900">${service.name}</h4>
-            <p class="mt-1 text-xs leading-relaxed text-slate-600">${service.description}</p>
-            <p class="mt-3 text-[11px] text-slate-500">${service.details}</p>
-            <button type="button" onclick="ServiceController.openBooking('${service.id}')" class="mt-5 w-full py-2.5 px-4 rounded-xl bg-medical-600 hover:bg-medical-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+              <h4 class="mt-4 font-display font-bold text-slate-900">${this.escapeHTML(service.name)}</h4>
+              <span class="card-detail-hint">View details</span>
+            </button>
+            <button type="button" onclick="ServiceController.openBooking('${service.id}')" class="service-action mt-5 w-full py-2.5 px-4 rounded-xl bg-medical-600 hover:bg-medical-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
               <i data-lucide="calendar-plus" class="w-4 h-4"></i>
               Book an appointment
             </button>
@@ -3684,28 +3889,108 @@
           const pricing = CatalogData.getEffectivePrice(pkg, isSubscribed);
           const activePlan = activePackageId === pkg.id;
           return `
-            <article class="bg-white rounded-2xl border ${pkg.highlight ? "border-medical-400 ring-1 ring-medical-200" : "border-slate-200"} p-5 shadow-xs flex flex-col">
-              <div class="flex items-start justify-between gap-3">
-                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${pkg.badgeColor}">${pkg.badge}</span>
-                ${activePlan ? '<span class="shrink-0 px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ACTIVE</span>' : ""}
-              </div>
-              <h4 class="mt-4 font-display font-bold text-slate-900">${pkg.name}</h4>
-              <p class="mt-1 text-xs leading-relaxed text-slate-600">${pkg.description}</p>
-              <div class="mt-4 flex items-baseline gap-2">
-                <span class="font-display text-2xl font-extrabold text-medical-800">₱${pricing.finalPrice.toLocaleString()}</span>
-                <span class="text-xs text-slate-500">${pkg.billing}</span>
-                ${isSubscribed && pricing.discountPct ? `<span class="text-[11px] text-slate-400 line-through">₱${pkg.regularPrice.toLocaleString()}</span>` : ""}
-              </div>
-              ${!isSubscribed && pkg.subscriberDiscountPct ? `<p class="mt-1 text-[11px] font-semibold text-medical-700">Save ${pkg.subscriberDiscountPct}% with an active subscription</p>` : ""}
-              <ul class="mt-4 space-y-2 border-t border-slate-100 pt-3">
-                ${pkg.inclusions.slice(0, 3).map(item => `<li class="flex items-start gap-2 text-[11px] text-slate-600"><i data-lucide="check" class="w-3.5 h-3.5 text-medical-600 mt-0.5 shrink-0"></i><span>${item}</span></li>`).join("")}
-              </ul>
-              <button type="button" onclick="${activePlan ? "UIRenderer.navigateTo('dashboard')" : `PaymentController.initiateCheckout('${pkg.id}')`}" class="mt-5 w-full py-2.5 px-4 rounded-xl ${activePlan ? "bg-emerald-50 border border-emerald-200 text-emerald-800" : "bg-slate-900 hover:bg-slate-800 text-white"} text-xs font-semibold transition">
+            <article class="detail-card service-card bg-white rounded-2xl border ${pkg.highlight ? "border-medical-400 ring-1 ring-medical-200" : "border-slate-200"} p-5 shadow-xs flex flex-col" data-card-kind="package" data-card-id="${this.escapeHTML(pkg.id)}">
+              <button type="button" class="card-summary">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${pkg.badgeColor}">${this.escapeHTML(pkg.badge)}</span>
+                  ${activePlan ? '<span class="shrink-0 px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ACTIVE</span>' : ""}
+                </div>
+                <h4 class="mt-4 font-display font-bold text-slate-900">${this.escapeHTML(pkg.name)}</h4>
+                <div class="mt-2 flex flex-wrap items-baseline gap-2">
+                  <span class="service-price font-display text-2xl font-extrabold text-medical-800">₱${pricing.finalPrice.toLocaleString()}</span>
+                  <span class="text-xs text-slate-500">${this.escapeHTML(pkg.billing)}</span>
+                </div>
+                <span class="card-detail-hint">View details</span>
+              </button>
+              <button type="button" onclick="${activePlan ? "UIRenderer.navigateTo('dashboard')" : `PaymentController.initiateCheckout('${pkg.id}')`}" class="service-action mt-5 w-full py-2.5 px-4 rounded-xl ${activePlan ? "bg-emerald-50 border border-emerald-200 text-emerald-800" : "bg-slate-900 hover:bg-slate-800 text-white"} text-xs font-semibold transition">
                 ${activePlan ? "View active pass" : "Subscribe to this package"}
               </button>
             </article>
           `;
         }).join("");
+      },
+
+      renderInfo() {
+        const container = document.getElementById("infoContent");
+        const pages = {
+          about: ["About Us", "COMDX-1774 Community Healthcare Network System connects communities with clinic services and patient care.", "Choose a branch to explore its available services and packages."],
+          products: ["Products", "Explore available products from the COMDX network.", "Product information is not yet available. Browse Rewards for the current pharmacy catalog."],
+          service: ["Service", "Find the care and support available through COMDX.", "Explore branch services or browse the available care packages."],
+          partners: ["Partners and Providers", "Meet the organizations and providers supporting our community.", "The partner and provider directory is not yet available."],
+          jobs: ["Job Opportunity", "Explore career opportunities within the network.", "Job listings are not yet available."],
+          business: ["Business Opportunity", "Explore opportunities to work with the COMDX network.", "Business opportunity details are not yet available."],
+          infomercials: ["Infomercials", "Watch updates and information from the COMDX community.", "Videos are not yet available."],
+          academy: ["Health Academy", "Learn more about health and preventive care.", "Learning resources are not yet available."],
+          gallery: ["Gallery", "See moments from our community and branches.", "Photos are not yet available."],
+          certificates: ["Certificates", "View certificates shared by the COMDX network.", "Certificates are not yet available."],
+          genealogy: ["Genealogy", "View the direct referrals associated with your account.", ""],
+          faqs: ["FAQs", "Find answers to common questions about the portal.", ""],
+          "customer-care": ["Customer Care", "Get help with your account and clinic services.", "Contact details and the community server link have not yet been provided."]
+        };
+        const page = pages[AppState.currentView];
+        if (!container || !page) return;
+
+        let detail = `<p class="text-sm leading-relaxed text-slate-600">${this.escapeHTML(page[2])}</p>`;
+        if (AppState.currentView === "genealogy") {
+          if (AppState.session.role !== "user") {
+            detail = `<p class="text-sm text-slate-600">Sign in as a patient to see your direct referrals.</p>
+              <button type="button" onclick="AuthController.openAuthModal('login')" class="mt-4 rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in / Register</button>`;
+          } else {
+            const referrals = AppState.session.user?.referrals || [];
+            detail = referrals.length
+              ? `<p class="text-sm text-slate-600">Direct referrals recorded on your account:</p><ul class="mt-3 divide-y divide-slate-100">${referrals.map(referral => `<li class="py-3 text-sm text-slate-700">${this.escapeHTML(referral.name)} <span class="text-xs text-slate-500">${this.formatAuditDate(referral.date)}</span></li>`).join("")}</ul><p class="mt-3 text-xs text-slate-500">Indirect referral details are not yet available.</p>`
+              : `<p class="text-sm text-slate-600">No direct referrals are recorded yet. Indirect referral details are not yet available.</p>`;
+          }
+        } else if (AppState.currentView === "faqs") {
+          detail = `<div class="space-y-3">
+            <details class="rounded-xl bg-slate-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-900">How do I use my Health Pass?</summary><p class="mt-2 text-sm text-slate-600">Sign in and open Health Pass to view your subscription and check-up credits.</p></details>
+            <details class="rounded-xl bg-slate-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-900">How do I request a reward?</summary><p class="mt-2 text-sm text-slate-600">Open Rewards to see the selected branch's pharmacy catalog. Requests require staff verification.</p></details>
+            <details class="rounded-xl bg-slate-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-900">Where can I find branch services?</summary><p class="mt-2 text-sm text-slate-600">Select a branch at the top of the page, then open Services.</p></details>
+          </div>`;
+        }
+        const actions = {
+          about: `<button type="button" onclick="UIRenderer.navigateTo('services')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Explore services</button>`,
+          products: `<button type="button" onclick="UIRenderer.navigateTo('referrals')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">View rewards catalog</button>`,
+          service: `<button type="button" onclick="UIRenderer.navigateTo('services')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Branch services</button><button type="button" onclick="UIRenderer.navigateTo('packages')" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Care packages</button>`,
+          "customer-care": AppState.session.role
+            ? `<button type="button" onclick="UIRenderer.navigateTo('messages')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Message the clinic</button>`
+            : `<button type="button" onclick="AuthController.openAuthModal('login')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in to message the clinic</button>`
+        };
+        container.innerHTML = `<div class="space-y-5">
+          <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 p-6 sm:p-9 text-white">
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-200">COMDX-1774</p>
+            <h2 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold">${this.escapeHTML(page[0])}</h2>
+            <p class="mt-3 max-w-2xl text-sm text-medical-100">${this.escapeHTML(page[1])}</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">${detail}
+            ${actions[AppState.currentView] ? `<div class="mt-5 flex flex-wrap gap-3">${actions[AppState.currentView]}</div>` : ""}
+          </div>
+        </div>`;
+      },
+
+      renderCommunity() {
+        const list = document.getElementById("communityCalendarList");
+        if (!list) return;
+        this.filterCommunityCalendar(document.getElementById("communityCalendarSearch")?.value || "");
+      },
+
+      filterCommunityCalendar(query) {
+        const list = document.getElementById("communityCalendarList");
+        if (!list) return;
+        const normalized = String(query || "").trim().toLowerCase();
+        const events = CommunityCalendar.filter(event =>
+          !normalized || `${event.date} ${event.title} ${event.branch} ${event.topic}`.toLowerCase().includes(normalized)
+        );
+        list.innerHTML = events.length
+          ? events.map(event => `
+            <article class="detail-card rounded-xl border border-slate-200 bg-slate-50 p-3" data-card-kind="event" data-card-id="${CommunityCalendar.indexOf(event)}">
+              <button type="button" class="card-summary flex flex-wrap items-start justify-between gap-3">
+                <span><span class="block text-sm font-bold text-slate-900">${this.escapeHTML(event.title)}</span><span class="card-detail-hint">View details</span></span>
+                <time datetime="${event.date}" class="shrink-0 rounded-lg bg-medical-100 px-2 py-1 text-[11px] font-bold text-medical-800">${new Date(`${event.date}T00:00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}</time>
+              </button>
+            </article>
+          `).join("")
+          : `<p class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No matching community events yet.</p>`;
       },
 
       renderProfile() {
@@ -3823,62 +4108,29 @@
           return;
         }
 
-        const isPatient = AppState.session.role === "user";
         const isSubscribed = Boolean(AppState.session.user?.isSubscribed);
         const activePkgId = AppState.session.user?.subscription?.packageId;
 
         grid.innerHTML = filtered.map(pkg => {
           const isCurrentPlan = activePkgId === pkg.id;
           const pricing = CatalogData.getEffectivePrice(pkg, isSubscribed);
-          const hasDiscount = pkg.subscriberDiscountPct > 0;
-
           return `
-            <div class="bg-white rounded-3xl border ${pkg.highlight ? 'border-medical-500 ring-2 ring-medical-500/20' : 'border-slate-200'} p-6 flex flex-col justify-between shadow-xs hover:shadow-md transition">
-              <div class="space-y-4">
-                <div class="flex items-center justify-between gap-2">
+            <article class="detail-card bg-white rounded-3xl border ${pkg.highlight ? 'border-medical-500 ring-2 ring-medical-500/20' : 'border-slate-200'} p-6 flex flex-col justify-between shadow-xs hover:shadow-md transition" data-card-kind="package" data-card-id="${this.escapeHTML(pkg.id)}">
+              <button type="button" class="card-summary">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${pkg.badgeColor}">
-                    ${pkg.badge}
+                    ${this.escapeHTML(pkg.badge)}
                   </span>
                   ${isCurrentPlan ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">ACTIVE PASS</span>' : ''}
-                  ${!isCurrentPlan && hasDiscount ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">${pkg.subscriberDiscountPct}% SUBSCRIBER OFF</span>` : ''}
                 </div>
-
-                <div>
-                  <h4 class="font-display text-lg font-bold text-slate-900">${pkg.name}</h4>
-                  <div class="mt-2 flex items-baseline gap-2">
-                    ${isSubscribed && hasDiscount ? `
-                      <span class="font-display text-3xl font-extrabold text-emerald-700">₱${pricing.finalPrice.toLocaleString()}</span>
-                      <span class="text-sm line-through text-slate-400">₱${pkg.regularPrice.toLocaleString()}</span>
-                    ` : `
-                      <span class="font-display text-3xl font-extrabold text-slate-900">₱${pkg.regularPrice.toLocaleString()}</span>
-                    `}
-                    <span class="text-xs font-medium text-slate-500">${pkg.billing}</span>
-                  </div>
-                  ${!isSubscribed && hasDiscount ? `
-                    <p class="text-[11px] font-semibold text-medical-700 mt-1">
-                      Subscriber Price: ₱${Math.round(pkg.regularPrice * (1 - pkg.subscriberDiscountPct / 100)).toLocaleString()} (${pkg.subscriberDiscountPct}% OFF)
-                    </p>
-                  ` : ''}
+                <h4 class="mt-3 font-display text-base font-bold text-slate-900">${this.escapeHTML(pkg.name)}</h4>
+                <div class="mt-2 flex flex-wrap items-baseline gap-2">
+                  <span class="font-display text-xl font-extrabold text-medical-800">₱${pricing.finalPrice.toLocaleString()}</span>
+                  <span class="text-xs font-medium text-slate-500">${this.escapeHTML(pkg.billing)}</span>
                 </div>
-
-                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold w-full">
-                  <i data-lucide="stethoscope" class="w-3.5 h-3.5 text-emerald-600"></i>
-                  <span>${i18nController.t("freeCheckupTag")}</span>
-                </div>
-
-                <p class="text-xs text-slate-600 leading-relaxed">${pkg.description}</p>
-
-                <ul class="space-y-2 pt-2 border-t border-slate-100">
-                  ${pkg.inclusions.map(item => `
-                    <li class="flex items-start gap-2 text-xs text-slate-700">
-                      <i data-lucide="check" class="w-3.5 h-3.5 text-medical-600 mt-0.5 shrink-0"></i>
-                      <span>${item}</span>
-                    </li>
-                  `).join("")}
-                </ul>
-              </div>
-
-              <div class="pt-6 mt-4">
+                <span class="card-detail-hint">View details</span>
+              </button>
+              <div class="pt-3">
                 ${isCurrentPlan ? `
                   <button onclick="UIRenderer.navigateTo('dashboard')" class="w-full py-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-2">
                     <i data-lucide="id-card" class="w-4 h-4"></i> View Active Health Pass
@@ -3886,12 +4138,12 @@
                 ` : `
                   <button onclick="PaymentController.initiateCheckout('${pkg.id}')"
                     class="w-full py-3 rounded-xl ${pkg.highlight ? 'bg-medical-600 hover:bg-medical-700 text-white shadow-sm' : 'bg-slate-900 hover:bg-slate-800 text-white'} font-semibold text-xs transition flex items-center justify-center gap-2">
-                    <i data-lucide="${isPatient ? 'shopping-cart' : 'lock'}" class="w-3.5 h-3.5"></i>
+                    <i data-lucide="${AppState.session.role === 'user' ? 'shopping-cart' : 'lock'}" class="w-3.5 h-3.5"></i>
                     <span>${i18nController.t("selectPackageBtn")}</span>
                   </button>
                 `}
               </div>
-            </div>
+            </article>
           `;
         }).join("");
       },
@@ -4245,7 +4497,7 @@
                 </span>
                 <h2 class="font-display text-2xl font-bold text-slate-900">Refer Friends &amp; Redeem at ${this.escapeHTML(selectedBranch.name)} Pharmacy</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
-                  Active COMDX subscribers earn <strong>+150 Medicine Points</strong> per friend referred. Points can be redeemed for medicines <strong>exclusively at COMDX Clinic Pharmacy</strong>, subject to Staff verification and approval.
+                  Active COMDX subscribers earn <strong>+600 CD Points</strong> for a direct referral and <strong>+300 CD Points</strong> for an indirect referral. Points can be redeemed for medicines <strong>exclusively at COMDX Clinic Pharmacy</strong>, subject to Staff verification and approval.
                 </p>
               </div>
 
@@ -4274,7 +4526,7 @@
                     </button>
                   </div>
                   <button onclick="PharmacyController.simulateReferralSuccess()" class="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Simulate Friend Referral (+150 pts)
+                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Simulate Direct Referral (+600 pts)
                   </button>
                 `}
               </div>
@@ -4300,19 +4552,20 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               ${availableMedicines.map(med => `
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between shadow-xs">
-                  <div class="space-y-2.5">
-                    <div class="flex items-center justify-between">
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${med.category}</span>
+                <article class="detail-card bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between shadow-xs" data-card-kind="medicine" data-card-id="${this.escapeHTML(med.id)}">
+                  <button type="button" class="card-summary space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${this.escapeHTML(med.category)}</span>
                       <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">COMDX Only</span>
                     </div>
-                    <h4 class="font-bold text-sm text-slate-900">${med.name}</h4>
+                    <h4 class="font-bold text-sm text-slate-900">${this.escapeHTML(med.name)}</h4>
                     <div class="text-[11px] font-medium ${med.stock > 0 ? 'text-emerald-600' : 'text-rose-600'}">
                       ${med.stock > 0 ? `In Stock (${med.stock} units available)` : 'Out of Stock'}
                     </div>
-                  </div>
+                    <span class="card-detail-hint">View details</span>
+                  </button>
 
-                  <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                  <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-2 items-center justify-between">
                     <div>
                       <span class="text-[10px] text-slate-400 block">Exchange Cost</span>
                       <span class="font-display font-extrabold text-base text-medical-700">${med.pointsCost} pts</span>
@@ -4322,7 +4575,7 @@
                       ${!isPatient ? 'Patient Only' : 'Request Redemption'}
                     </button>
                   </div>
-                </div>
+                </article>
               `).join("")}
               ${availableMedicines.length === 0 ? `
                 <div class="sm:col-span-2 lg:col-span-3 p-8 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500">No redeemable pharmacy items are currently listed at this branch.</div>
@@ -4338,9 +4591,6 @@
                   <h4 class="font-display font-bold text-base text-slate-900">Your COMDX Pharmacy Redemption Claims</h4>
                   <p class="text-xs text-slate-500">Present each approved claim at the branch shown on its record.</p>
                 </div>
-                <button onclick="AuthController.quickDemoLogin('staff')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition">
-                  Switch to Staff to Approve &rarr;
-                </button>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 ${userClaims.map(c => {
@@ -4579,6 +4829,7 @@
           return;
         }
 
+        if (AppState.currentView !== "admin-analytics") return;
         const selectedBranchId = AppState.selectedBranch;
         const selectedBranchName = BranchData[selectedBranchId].name;
         const activePeriod = AppState.adminSalesPeriod;
@@ -5462,11 +5713,36 @@
     };
 
     window.addEventListener("DOMContentLoaded", async () => {
+      document.getElementById("cardDetailDialog").addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.currentTarget.close();
+        }
+      });
+      document.addEventListener("click", event => {
+        const demoButton = event.target.closest("[data-demo-role]");
+        if (demoButton) {
+          AuthController.quickDemoLogin(demoButton.dataset.demoRole);
+          return;
+        }
+        const card = event.target.closest(".detail-card");
+        if (!card) return;
+        const control = event.target.closest("button, a, input, select, textarea");
+        if (control && !control.classList.contains("card-summary")) return;
+        UIRenderer.openCardDetails(card.dataset.cardKind, card.dataset.cardId);
+      });
       AppState.init();
       UIRenderer.renderAll();
       try {
         const bootstrap = await window.ComdxApi.bootstrap();
         AppState.applyServerBootstrap(bootstrap);
+        if (AppState.session.role) {
+          UIRenderer.navigateTo(bootstrap.preview ? "messages" :
+            AppState.session.role === "admin" ? "admin-analytics" :
+              AppState.session.role === "staff" ? "staff-queue" :
+                AppState.session.user?.isSubscribed ? "dashboard" : "packages");
+          return;
+        }
         UIRenderer.renderAll();
       } catch (error) {
         console.error("Could not load clinic data from PostgreSQL:", error);

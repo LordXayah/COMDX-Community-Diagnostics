@@ -5,10 +5,10 @@ import { pool } from "./pool.js";
 
 const branches = [
   ["baguio", "Baguio City", "Session Road, Baguio City", "Monday–Saturday, 7:00 AM–5:00 PM"],
-  ["la-trinidad", "La Trinidad", "Pico Road, La Trinidad, Benguet", "Monday–Saturday, 7:00 AM–5:00 PM"],
-  ["cavite", "Cavite", "Aguinaldo Highway, Dasmariñas, Cavite", "Monday–Saturday, 7:00 AM–6:00 PM"],
-  ["la-union", "La Union", "MacArthur Highway, San Fernando, La Union", "Monday–Saturday, 7:00 AM–5:00 PM"],
-  ["pampanga", "Pampanga", "MacArthur Highway, San Fernando, Pampanga", "Monday–Saturday, 7:00 AM–6:00 PM"]
+  ["la-trinidad", "La Trinidad / Benguet", "Pico Road, La Trinidad, Benguet", "Monday–Saturday, 7:00 AM–5:00 PM"],
+  ["cavite", "Imus City / Cavite", "Imus City, Cavite", "Monday–Saturday, 7:00 AM–6:00 PM"],
+  ["la-union", "San Fernando City / La Union", "MacArthur Highway, San Fernando, La Union", "Monday–Saturday, 7:00 AM–5:00 PM"],
+  ["pampanga", "Porac / Pampanga", "Porac, Pampanga", "Monday–Saturday, 7:00 AM–6:00 PM"]
 ];
 
 const packages = [

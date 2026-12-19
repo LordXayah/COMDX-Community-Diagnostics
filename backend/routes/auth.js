@@ -2,15 +2,10 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
+import { demoAccounts, demoAuthEnabled } from "../demo-auth.js";
 
 const router = Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const demoAccounts = {
-  subscriber: "juan.delacruz@comdx.ph",
-  unsubscribed: "clarissa.m@comdx.ph",
-  staff: "clara.staff@comdx.ph",
-  admin: "admin@comdx.ph"
-};
 const branches = new Set(["baguio", "la-trinidad", "cavite", "la-union", "pampanga"]);
 
 function publicUser(record) {
@@ -64,15 +59,13 @@ router.post("/login", async (req, res) => {
 });
 
 router.post("/demo", async (req, res) => {
-  if (process.env.ENABLE_DEMO_AUTH !== "true") {
-    return res.status(403).json({ error: "Demo sign-in is disabled. Use your account credentials." });
-  }
-  const role = String(req.body?.profileType || "");
-  const email = demoAccounts[role];
-  if (!email) return res.status(400).json({ error: "Unknown demo account." });
+  if (!demoAuthEnabled()) return res.status(403).json({ error: "Testing role switching is disabled." });
+  const profileType = String(req.body?.profileType || "");
+  const email = Object.hasOwn(demoAccounts, profileType) ? demoAccounts[profileType] : null;
+  if (!email) return res.status(400).json({ error: "Unknown testing account." });
   const result = await pool.query("SELECT * FROM users WHERE lower(email) = $1", [email]);
   const user = result.rows[0];
-  if (!user) return res.status(503).json({ error: "Demo accounts are not seeded. Run npm run db:seed." });
+  if (!user) return res.status(503).json({ error: "Testing accounts are not seeded. Run npm run db:seed." });
   await startSession(req, user);
   res.json({ user: publicUser(user) });
 });
@@ -116,7 +109,7 @@ router.post("/register", async (req, res) => {
         [randomUUID(), referrer.id, id, name]
       );
       const pointsResult = await client.query(
-        "UPDATE users SET points = points + 150 WHERE id = $1 RETURNING points",
+        "UPDATE users SET points = points + 600 WHERE id = $1 RETURNING points",
         [referrer.id]
       );
       const referrerStateResult = await client.query(

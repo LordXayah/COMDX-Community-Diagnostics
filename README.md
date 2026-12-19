@@ -10,6 +10,10 @@ The main UI is `frontend/COMDX.html`. The Node.js/Express API persists accounts,
 - `backend/` — Express server, authentication, API routes, and PostgreSQL services
 - `database/migrations/` — versioned PostgreSQL schema migrations
 
+The shared UI presents the COMDX-1774 Community Healthcare Network System branding, the five amendment branches, branch services, and separate navigation for Health Academy content, opportunities, media placeholders, FAQs, Customer Care, and a searchable calendar. Content marked as coming soon is intentionally shown as pending until the corresponding external assets or partner data are supplied.
+
+Sign in or register before accessing the portal. The sidebar stays visible and fixed as the page scrolls, including on mobile screens. Choose Explore, My care, Community & learning, or Help & support to expand its compact tabs; opening another category closes the previous one. Cards and appointment forms adapt to the available content width. Select a home benefit, service, package, pharmacy item, or calendar card to see its available details; booking and redemption actions remain on the cards. The calendar currently contains illustrative events, not confirmed schedules; the genealogy view shows only direct referrals currently available to the patient account. No Discord server is connected.
+
 ## View the interface
 
 To preview the interface without PostgreSQL, run:
@@ -18,7 +22,7 @@ To preview the interface without PostgreSQL, run:
 npm.cmd run preview
 ```
 
-Then open `http://localhost:4173`. Use the **Patient** and **Clinic Staff** quick role buttons to try their shared fictional conversation. Choose the patient in the staff inbox, and use **Refresh** to see messages sent from another session. The preview stores messages only in memory and erases them when stopped; never enter real patient information. Other sign-in, database-backed records, and actions require the full app below.
+Then open `http://localhost:4173`. Use the **Test role switch** buttons on the sign-in screen or sidebar to switch among fictional Patient, Clinic Staff, and Admin accounts. Alternatively, sign in with `patient@example.test`, `staff@example.test`, or `admin@example.test` and the fictional preview password `preview-only`. Choose the patient in the staff inbox, and use **Refresh** to see messages sent from another session. The preview stores messages only in memory and erases them when stopped; never enter real patient information. Registration, real accounts, database-backed records, and administrative actions require the full app below.
 
 ## Local setup
 
@@ -41,7 +45,9 @@ Then open `http://localhost:4173`. Use the **Patient** and **Clinic Staff** quic
 
    Visit `http://localhost:3000`. Use this URL rather than opening an HTML file with `file://`.
 
-The seed command creates demo patient, staff, and admin accounts using `SEED_DEMO_PASSWORD`. To use the demo sign-in buttons locally, explicitly set `ENABLE_DEMO_AUTH=true` in `.env`; keep it disabled in production.
+The seed command creates demo patient, staff, and admin accounts using `SEED_DEMO_PASSWORD`. Sign in with the seeded account's email and that password.
+
+For local testing only, set `ENABLE_DEMO_AUTH=true` in `.env` to show the role-switch buttons for seeded accounts. This allows anyone with access to the server to switch roles without a password; never expose it publicly. The shortcuts and endpoint are disabled when `NODE_ENV=production` regardless of this setting.
 
 Payment methods in the current UI are recorded as subscription transactions for demonstration only. No payment gateway or real charge is connected.
 
@@ -62,7 +68,7 @@ node --env-file=.env.supabase backend/db/migrate.js
 node --env-file=.env.supabase backend/db/seed.js
 ```
 
-To run the local web app against Supabase, use `node --env-file=.env.supabase backend/server.js`. Keep `ENABLE_DEMO_AUTH=false` on any publicly reachable deployment; the demo sign-in endpoint lets anyone choose a role.
+To run the local web app against Supabase, use `node --env-file=.env.supabase backend/server.js`.
 
 ## Deploy the app on Render
 
@@ -70,7 +76,7 @@ The root `render.yaml` defines a free Node web service in Singapore. Push this r
 
 After the service is created, open **Environment → Secret Files**, add a file named `supabase-ca.crt`, and paste in the contents of the Supabase root certificate. The service reads it from `/etc/secrets/supabase-ca.crt`. Save the change and redeploy. The start command applies pending migrations in the isolated `comdx` schema before starting the app; it does not seed additional demo records.
 
-Render generates `SESSION_SECRET`; `ENABLE_DEMO_AUTH` remains disabled. Share the Render service URL, not a GitHub Pages URL, to let people use the full app. This demo contains health-related features: use synthetic data only until privacy, security, and regulatory requirements for real patient data have been addressed.
+Render generates `SESSION_SECRET`. Share the Render service URL, not a GitHub Pages URL, to let people use the full app. This demo contains health-related features: use synthetic data only until privacy, security, and regulatory requirements for real patient data have been addressed.
 
 ## Verification
 

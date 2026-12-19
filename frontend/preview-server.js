@@ -14,6 +14,11 @@ const staff = {
   id: "22222222-2222-4222-8222-222222222222",
   name: "Sam Staff", email: "staff@example.test", username: "staff", role: "staff", branchId: "baguio"
 };
+const admin = {
+  id: "33333333-3333-4333-8333-333333333333",
+  name: "Alex Admin", email: "admin@example.test", username: "admin", role: "admin", branchId: "baguio"
+};
+const demoAccounts = { subscriber: patient, staff, admin };
 
 export function createPreviewApp() {
   const app = express();
@@ -29,37 +34,53 @@ export function createPreviewApp() {
     saveUninitialized: false,
     cookie: { httpOnly: true, sameSite: "lax" }
   }));
-  app.post("/api/auth/demo", (req, res) => {
-    const user = req.body?.profileType === "subscriber" ? patient : req.body?.profileType === "staff" ? staff : null;
-    if (!user) return res.status(400).json({ error: "Preview supports only the Patient and Clinic Staff demo accounts." });
-    req.session.user = user;
-    res.json({ user, preview: true });
+  function signIn(req, res, next, user) {
+    req.session.regenerate(error => {
+      if (error) return next(error);
+      req.session.user = user;
+      req.session.save(saveError => saveError ? next(saveError) : res.json({ user, preview: true }));
+    });
+  }
+  app.post("/api/auth/login", (req, res, next) => {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const user = [patient, staff, admin].find(account => account.email === email);
+    if (!user || req.body?.password !== "preview-only") {
+      return res.status(401).json({ error: "Email or password is incorrect." });
+    }
+    signIn(req, res, next, user);
+  });
+  app.post("/api/auth/demo", (req, res, next) => {
+    if (process.env.NODE_ENV === "production") return res.status(403).json({ error: "Testing role switching is disabled." });
+    const profileType = req.body?.profileType;
+    const user = Object.hasOwn(demoAccounts, profileType) ? demoAccounts[profileType] : null;
+    if (!user) return res.status(400).json({ error: "Unknown testing account." });
+    signIn(req, res, next, user);
   });
   app.post("/api/auth/logout", (req, res, next) => {
     req.session.destroy(error => error ? next(error) : res.status(204).end());
   });
   app.get("/api/bootstrap", (req, res) => {
-    res.json({ preview: true, sessionUser: req.session.user || null, userState: {}, redemptionQueue: [] });
+    res.json({ preview: true, demoAuthEnabled: process.env.NODE_ENV !== "production", sessionUser: req.session.user || null, userState: {}, redemptionQueue: [] });
   });
   app.get("/api/staff/patients", (req, res) => {
-    if (req.session.user?.role !== "staff") return res.status(403).json({ error: "Staff access required." });
+    if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
     const search = String(req.query.search || "").trim().toLowerCase();
     res.json({ patients: patient.name.toLowerCase().includes(search) ? [{
       id: patient.id, name: patient.name, isSubscribed: patient.isSubscribed, packageName: patient.packageName
     }] : [] });
   });
   app.get("/api/staff/conversations", (req, res) => {
-    if (req.session.user?.role !== "staff") return res.status(403).json({ error: "Staff access required." });
+    if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
     res.json({ conversations: [{ id: patient.id, name: patient.name }] });
   });
   app.get("/api/staff/appointments", (req, res) => {
-    if (req.session.user?.role !== "staff") return res.status(403).json({ error: "Staff access required." });
+    if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
     res.json({ appointments: [] });
   });
   app.route("/api/messages")
     .all((req, res, next) => {
       if (!req.session.user) return res.status(403).json({ error: "Choose a demo account first." });
-      if (req.session.user.role === "staff" && (req.query.patientId || req.body?.patientId) !== patient.id) {
+      if (["staff", "admin"].includes(req.session.user.role) && (req.query.patientId || req.body?.patientId) !== patient.id) {
         return res.status(404).json({ error: "Demo patient not found." });
       }
       next();
@@ -68,7 +89,7 @@ export function createPreviewApp() {
     .post((req, res) => {
       const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
       if (!body || body.length > 2000) return res.status(400).json({ error: "Enter a message of up to 2000 characters." });
-      const message = { id: randomUUID(), senderRole: req.session.user.role, body, createdAt: new Date().toISOString() };
+      const message = { id: randomUUID(), senderRole: req.session.user.role === "user" ? "user" : "staff", body, createdAt: new Date().toISOString() };
       messages.push(message);
       res.status(201).json({ message });
     });

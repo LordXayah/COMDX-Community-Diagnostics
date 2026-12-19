@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { getBootstrap, saveAdminSnapshot, savePatientProfile } from "../services/state-service.js";
+import { demoAuthEnabled } from "../demo-auth.js";
 
 const router = Router();
 const branchIds = new Set(["baguio", "la-trinidad", "cavite", "la-union", "pampanga"]);
@@ -41,7 +42,7 @@ router.get("/bootstrap", async (req, res) => {
       name: bootstrap.sessionUser.name
     };
   }
-  res.json(bootstrap);
+  res.json({ ...bootstrap, demoAuthEnabled: demoAuthEnabled() });
 });
 
 router.get("/me", requireAuth, async (req, res) => {
@@ -495,7 +496,7 @@ router.post("/pharmacy/referrals", requireRole("user"), async (req, res) => {
       [req.session.user.id]
     );
     const referral = { name: `Referred patient ${referralCount.rows[0].count + 1}`, date: new Date().toISOString() };
-    const points = Number(user.points) + 150;
+    const points = Number(user.points) + 600;
     await client.query("INSERT INTO referrals (id, referrer_user_id, referred_name) VALUES ($1, $2, $3)", [
       randomUUID(), req.session.user.id, referral.name
     ]);

@@ -14,7 +14,7 @@
     } catch (error) {
       if (!(error instanceof TypeError)) throw error;
       const message = window.location.port === "4173"
-        ? "The COMDX preview server is not running. Start it with npm.cmd run preview. Preview mode does not support sign-in; use the full app with PostgreSQL."
+        ? "The COMDX preview server is not running. Start it with npm.cmd run preview."
         : "The COMDX server could not be reached. Start it with npm.cmd start and make sure PostgreSQL is running.";
       throw new Error(message);
     }
