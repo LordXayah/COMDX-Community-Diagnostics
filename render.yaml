@@ -22,3 +22,15 @@ services:
         value: "5"
       - key: SESSION_SECRET
         generateValue: true
+  - type: web
+    name: comdx-public-demo
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm run preview
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PUBLIC_DEMO
+        value: "true"

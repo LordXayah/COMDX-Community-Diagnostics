@@ -70,9 +70,17 @@ node --env-file=.env.supabase backend/db/seed.js
 
 To run the local web app against Supabase, use `node --env-file=.env.supabase backend/server.js`.
 
-## Deploy the app on Render
+## Deploy a separate public demo on Render
 
-The root `render.yaml` defines a free Node web service in Singapore. Push this repository to GitHub, then create a Blueprint in the Render Dashboard and select the repository. When prompted, provide `DATABASE_URL` using the Supabase PostgreSQL session-pooler URI.
+The public demo is a separate preview server with fictional data and password-free Patient, Clinic Staff, and Admin switches. It does not use PostgreSQL, cannot perform database-backed actions, and disables message sending. Sessions disappear on restart. Never enter real personal or patient information.
+
+To deploy only the public demo, push the code to GitHub, create a **Web Service** in the Render Dashboard, and connect this repository. Choose Node, set the build command to `npm ci` and the start command to `npm run preview`. Set `NODE_ENV=production` and `PUBLIC_DEMO=true` in the service's environment. Do **not** add `DATABASE_URL` or connect the service to a database. Render supplies `PORT` and HTTPS; the public demo requires HTTPS for session cookies. Deploy and share this service's Render URL.
+
+Alternatively, the root `render.yaml` includes `comdx-public-demo` alongside the database-backed service for a Render Blueprint. Review Blueprint changes before applying them: it also defines the full service described below. The preview refuses to start if `DATABASE_URL` is present. The database-backed application's role-switch endpoint remains disabled in production, even when `PUBLIC_DEMO` is set.
+
+## Deploy the full app on Render
+
+The root `render.yaml` also defines a free database-backed Node web service in Singapore. When using a Blueprint, provide `DATABASE_URL` using the Supabase PostgreSQL session-pooler URI for `comdx-community-diagnostics` only.
 
 After the service is created, open **Environment → Secret Files**, add a file named `supabase-ca.crt`, and paste in the contents of the Supabase root certificate. The service reads it from `/etc/secrets/supabase-ca.crt`. Save the change and redeploy. The start command applies pending migrations in the isolated `comdx` schema before starting the app; it does not seed additional demo records.
 

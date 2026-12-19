@@ -70,11 +70,11 @@ const ClinicController = {
               <p class="whitespace-pre-wrap">${this.escape(message.body)}</p>
             </div>`).join("") || '<p class="text-sm text-slate-500">No messages yet.</p>'}
           </div>
-          <form id="clinicMessageForm" class="space-y-2">
+          ${AppState.publicDemo ? '<p class="text-sm text-slate-500">Sending messages is disabled in the public demo.</p>' : `<form id="clinicMessageForm" class="space-y-2">
             <label for="clinicMessageBody" class="sr-only">Message</label>
             <textarea id="clinicMessageBody" maxlength="2000" required rows="3" placeholder="Write a message" class="w-full rounded-xl border border-slate-300 p-3"></textarea>
             <button class="rounded-xl bg-medical-600 px-4 py-2 text-white">Send message</button>
-          </form>
+          </form>`}
         </div>` : ""}
       </div>`;
     } catch (error) {

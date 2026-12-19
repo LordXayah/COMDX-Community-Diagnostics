@@ -22,6 +22,12 @@ const demoAccounts = { subscriber: patient, staff, admin };
 
 export function createPreviewApp() {
   const app = express();
+  const publicDemo = process.env.PUBLIC_DEMO === "true";
+  const demoAuthEnabled = process.env.NODE_ENV !== "production" || publicDemo;
+  if (publicDemo && process.env.DATABASE_URL) {
+    throw new Error("The public demo must not have a database connection.");
+  }
+  if (publicDemo) app.set("trust proxy", 1);
   const messages = [
     { id: randomUUID(), senderRole: "user", body: "Hello! Is the clinic open tomorrow?", createdAt: new Date().toISOString() },
     { id: randomUUID(), senderRole: "staff", body: "Hello! Yes, please contact the clinic for its opening hours.", createdAt: new Date().toISOString() }
@@ -32,7 +38,7 @@ export function createPreviewApp() {
     secret: randomBytes(32).toString("hex"),
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: "lax" }
+    cookie: { httpOnly: true, sameSite: "lax", secure: publicDemo, maxAge: 60 * 60 * 1000 }
   }));
   function signIn(req, res, next, user) {
     req.session.regenerate(error => {
@@ -50,7 +56,7 @@ export function createPreviewApp() {
     signIn(req, res, next, user);
   });
   app.post("/api/auth/demo", (req, res, next) => {
-    if (process.env.NODE_ENV === "production") return res.status(403).json({ error: "Testing role switching is disabled." });
+    if (!demoAuthEnabled) return res.status(403).json({ error: "Testing role switching is disabled." });
     const profileType = req.body?.profileType;
     const user = Object.hasOwn(demoAccounts, profileType) ? demoAccounts[profileType] : null;
     if (!user) return res.status(400).json({ error: "Unknown testing account." });
@@ -60,7 +66,7 @@ export function createPreviewApp() {
     req.session.destroy(error => error ? next(error) : res.status(204).end());
   });
   app.get("/api/bootstrap", (req, res) => {
-    res.json({ preview: true, demoAuthEnabled: process.env.NODE_ENV !== "production", sessionUser: req.session.user || null, userState: {}, redemptionQueue: [] });
+    res.json({ preview: true, publicDemo, demoAuthEnabled, sessionUser: req.session.user || null, userState: {}, redemptionQueue: [] });
   });
   app.get("/api/staff/patients", (req, res) => {
     if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
@@ -87,6 +93,7 @@ export function createPreviewApp() {
     })
     .get((_req, res) => res.json({ messages: messages.slice(-200) }))
     .post((req, res) => {
+      if (publicDemo) return res.status(403).json({ error: "Sending messages is disabled in the public demo." });
       const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
       if (!body || body.length > 2000) return res.status(400).json({ error: "Enter a message of up to 2000 characters." });
       const message = { id: randomUUID(), senderRole: req.session.user.role === "user" ? "user" : "staff", body, createdAt: new Date().toISOString() };
@@ -104,8 +111,10 @@ export function createPreviewApp() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const port = Number(process.env.PREVIEW_PORT || 4173);
-  createPreviewApp().listen(port, "127.0.0.1", () => {
-    console.log(`COMDX preview available at http://localhost:${port}`);
+  const publicDemo = process.env.PUBLIC_DEMO === "true";
+  const port = Number(publicDemo ? (process.env.PORT || 4173) : (process.env.PREVIEW_PORT || 4173));
+  const host = publicDemo ? "0.0.0.0" : "127.0.0.1";
+  createPreviewApp().listen(port, host, () => {
+    console.log(`COMDX ${publicDemo ? "public demo" : "preview"} listening on ${host}:${port}`);
   });
 }

@@ -1917,6 +1917,7 @@
      */
     const AppState = {
       lang: "en",
+      publicDemo: false,
       currentView: "auth",
       selectedCategory: "all",
       selectedBranch: "baguio",
@@ -2044,7 +2045,11 @@
       },
 
       applyServerBootstrap(data) {
+        this.publicDemo = Boolean(data.publicDemo);
         document.getElementById("previewNotice").classList.toggle("hidden", !data.preview);
+        document.getElementById("previewNotice").textContent = data.publicDemo
+          ? "Public demo: fictional data only. Do not enter personal or patient information. Messages cannot be sent."
+          : "Messaging prototype: fictional accounts only. Messages are shared in this preview and erased when it stops. Do not enter real patient information.";
         document.getElementById("previewLoginHelp").classList.toggle("hidden", !data.preview);
         document.getElementById("loginRoles").classList.toggle("hidden", !data.demoAuthEnabled);
         document.getElementById("sidebarRoles").classList.toggle("hidden", !data.demoAuthEnabled);

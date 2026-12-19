@@ -111,6 +111,96 @@ test("full-app role switching is opt-in and unavailable in production", () => {
   }
 });
 
+test("production preview does not enable shortcuts without public demo opt-in", async t => {
+  const previousEnvironment = process.env.NODE_ENV;
+  const previousDemo = process.env.PUBLIC_DEMO;
+  process.env.NODE_ENV = "production";
+  delete process.env.PUBLIC_DEMO;
+  const app = createPreviewApp();
+  if (previousEnvironment === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = previousEnvironment;
+  if (previousDemo === undefined) delete process.env.PUBLIC_DEMO;
+  else process.env.PUBLIC_DEMO = previousDemo;
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  assert.equal((await (await fetch(`${base}/api/bootstrap`)).json()).demoAuthEnabled, false);
+  assert.equal((await fetch(`${base}/api/auth/demo`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ profileType: "admin" })
+  })).status, 403);
+});
+
+test("public demo message interface explains that sending is disabled", async () => {
+  const clinic = readFileSync(new URL("./js/clinic.js", import.meta.url), "utf8");
+  const container = { textContent: "", innerHTML: "" };
+  const context = vm.createContext({
+    document: { getElementById: () => container, addEventListener() {} },
+    AppState: { publicDemo: true, currentView: "messages", session: { role: "user", user: { id: "patient" } } },
+    ComdxApi: { messages: async () => ({ messages: [] }) },
+    UIRenderer: { escapeHTML: value => value }
+  });
+  vm.runInContext(clinic, context);
+  await vm.runInContext("ClinicController.loadMessages()", context);
+  assert.match(container.innerHTML, /Sending messages is disabled/);
+  assert.doesNotMatch(container.innerHTML, /clinicMessageForm/);
+  vm.runInContext("AppState.publicDemo = false", context);
+  await vm.runInContext("ClinicController.loadMessages()", context);
+  assert.match(container.innerHTML, /clinicMessageForm/);
+});
+
+test("public demo is isolated, permits role switching, and rejects message writes", async t => {
+  const previous = {
+    nodeEnv: process.env.NODE_ENV,
+    publicDemo: process.env.PUBLIC_DEMO,
+    databaseUrl: process.env.DATABASE_URL
+  };
+  process.env.NODE_ENV = "production";
+  process.env.PUBLIC_DEMO = "true";
+  delete process.env.DATABASE_URL;
+  t.after(() => {
+    for (const [key, value] of Object.entries({
+      NODE_ENV: previous.nodeEnv, PUBLIC_DEMO: previous.publicDemo, DATABASE_URL: previous.databaseUrl
+    })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  process.env.DATABASE_URL = "postgresql://example.invalid/test";
+  assert.throws(() => createPreviewApp(), /must not have a database connection/);
+  delete process.env.DATABASE_URL;
+  const server = createPreviewApp().listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const request = (route, options = {}) => fetch(`${base}${route}`, {
+    ...options,
+    headers: { "content-type": "application/json", "x-forwarded-proto": "https", ...options.headers }
+  });
+  const bootstrap = await (await request("/api/bootstrap")).json();
+  assert.equal(bootstrap.publicDemo, true);
+  assert.equal(bootstrap.demoAuthEnabled, true);
+  let cookie;
+  for (const [profileType, role] of [["subscriber", "user"], ["staff", "staff"], ["admin", "admin"]]) {
+    const login = await request("/api/auth/demo", { method: "POST", body: JSON.stringify({ profileType }) });
+    assert.equal(login.status, 200);
+    assert.equal((await login.json()).user.role, role);
+    cookie = login.headers.get("set-cookie");
+    assert.match(cookie, /;\s*Secure/i);
+    const session = await (await request("/api/bootstrap", { headers: { cookie: cookie.split(";")[0] } })).json();
+    assert.equal(session.sessionUser.role, role);
+  }
+  const response = await request("/api/messages", {
+    method: "POST", headers: { cookie: cookie.split(";")[0] },
+    body: JSON.stringify({ patientId: "11111111-1111-4111-8111-111111111111", body: "test message" })
+  });
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /disabled/);
+  assert.equal((await request("/api/appointments", {
+    method: "POST", headers: { cookie: cookie.split(";")[0] }, body: "{}"
+  })).status, 503);
+});
+
 test("preview requires credentials and patient and staff can exchange messages", async t => {
   const server = createPreviewApp().listen(0, "127.0.0.1");
   t.after(() => server.close());
@@ -120,17 +210,6 @@ test("preview requires credentials and patient and staff can exchange messages",
     ...options,
     headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }
   });
-  const previousEnvironment = process.env.NODE_ENV;
-  try {
-    process.env.NODE_ENV = "production";
-    assert.equal((await request("/api/auth/demo", null, {
-      method: "POST", body: JSON.stringify({ profileType: "admin" })
-    })).status, 403);
-    assert.equal((await (await request("/api/bootstrap")).json()).demoAuthEnabled, false);
-  } finally {
-    if (previousEnvironment === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = previousEnvironment;
-  }
   const login = async email => {
     const response = await request("/api/auth/login", null, {
       method: "POST", body: JSON.stringify({ email, password: "preview-only" })
