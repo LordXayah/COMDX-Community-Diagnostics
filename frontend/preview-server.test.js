@@ -92,34 +92,84 @@ test("navigation requires a signed-in session", () => {
   assert.equal(vm.runInContext("AppState.currentView", context), "services");
 });
 
-test("Health Pass fits its desktop layout to the available width and restores it on desktop", () => {
+test("display zoom restores, adjusts, clamps, and saves the browser preference", () => {
   const { context } = createCardDetailContext();
-  const layout = {
-    classList: { toggle(_name, enabled) { this.fitted = enabled; } },
-    style: { zoom: "" }
+  const values = new Map([["comdx_display_zoom", "75"]]);
+  const buttons = Object.fromEntries(["out", "reset", "in"].map(name => [
+    name, { disabled: false, textContent: "", setAttribute(_name, value) { this.label = value; } }
+  ]));
+  const group = { querySelector(selector) { return buttons[selector.match(/"(\w+)"/)[1]]; } };
+  context.document.documentElement = {
+    style: { zoom: "", setProperty(name, value) { this[name] = value; } }
   };
-  const view = { width: 240, querySelector: () => layout, getBoundingClientRect() { return { width: this.width }; } };
-  context.document.documentElement = { style: { zoom: "" } };
-  context.document.getElementById = () => view;
-  vm.runInContext("UIRenderer.fitDashboardLayout()", context);
-  assert.equal(layout.classList.fitted, true);
-  assert.equal(Number(layout.style.zoom), 0.3);
-  view.width = 1000;
-  vm.runInContext("UIRenderer.fitDashboardLayout()", context);
-  assert.equal(layout.classList.fitted, false);
-  assert.equal(layout.style.zoom, "");
-  view.width = 240;
-  context.document.documentElement.style = {};
-  vm.runInContext("UIRenderer.fitDashboardLayout()", context);
-  assert.equal(layout.classList.fitted, false);
-  assert.equal(layout.style.zoom, "");
+  context.document.querySelectorAll = () => [group];
+  context.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+
+  vm.runInContext("DisplayZoom.init()", context);
+  assert.equal(context.document.documentElement.style.zoom, "0.75");
+  assert.equal(buttons.reset.textContent, "75%");
+  vm.runInContext("DisplayZoom.change('out')", context);
+  assert.equal(values.get("comdx_display_zoom"), "70");
+  vm.runInContext("DisplayZoom.change('reset')", context);
+  assert.equal(context.document.documentElement.style.zoom, "1");
+  vm.runInContext("DisplayZoom.change('in')", context);
+  assert.equal(buttons.reset.textContent, "100%");
+  assert.equal(buttons.in.disabled, true);
+  vm.runInContext("for (let i = 0; i < 20; i++) DisplayZoom.change('out')", context);
+  assert.equal(buttons.reset.textContent, "25%");
+  assert.equal(buttons.out.disabled, true);
+  assert.equal(context.document.documentElement.style["--zoom-control-scale"], "4");
+});
+
+test("display zoom migrates a previously saved value above the new maximum", () => {
+  const { context } = createCardDetailContext();
+  const values = new Map([["comdx_display_zoom", "150"]]);
+  context.document.documentElement = { style: { zoom: "", setProperty() {} } };
+  context.document.querySelectorAll = () => [];
+  context.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  vm.runInContext("DisplayZoom.init()", context);
+  assert.equal(context.document.documentElement.style.zoom, "1");
+  assert.equal(values.get("comdx_display_zoom"), "100");
+});
+
+test("display zoom disables controls when the browser lacks zoom support", () => {
+  const { context } = createCardDetailContext();
+  const buttons = Object.fromEntries(["out", "reset", "in"].map(name => [
+    name, { setAttribute() {} }
+  ]));
+  const group = { querySelector(selector) { return buttons[selector.match(/"(\w+)"/)[1]]; } };
+  context.document.documentElement = { style: {} };
+  context.document.querySelectorAll = () => [group];
+  vm.runInContext("DisplayZoom.init()", context);
+  assert.ok(Object.values(buttons).every(button => button.disabled));
+  assert.equal(buttons.reset.textContent, "Browser zoom");
+  assert.match(group.title, /browser's zoom controls/);
+});
+
+test("display zoom remains usable when browser storage is unavailable", () => {
+  const { context } = createCardDetailContext();
+  const warnings = [];
+  context.console = { warn: message => warnings.push(message) };
+  context.document.documentElement = {
+    style: { zoom: "", setProperty() {} }
+  };
+  context.document.querySelectorAll = () => [];
+  context.localStorage = {
+    getItem() { throw new Error("Storage blocked"); },
+    setItem() { throw new Error("Storage blocked"); }
+  };
+  vm.runInContext("DisplayZoom.init(); DisplayZoom.change('out')", context);
+  assert.equal(context.document.documentElement.style.zoom, "0.95");
+  assert.deepEqual(warnings, ["Could not load display zoom:", "Could not save display zoom:"]);
 });
 
 test("header retains account details and role-specific navigation", () => {
   const { context } = createCardDetailContext();
   const area = { innerHTML: "" };
   const badge = { classList: { add() {}, remove() {} } };
-  context.document.getElementById = id => ({ headerUserArea: area, notifBadge: badge })[id];
+  const branch = { selectedOptions: [{ textContent: "Baguio City" }] };
+  const branchName = { textContent: "" };
+  context.document.getElementById = id => ({ headerUserArea: area, notifBadge: badge, branchSelector: branch, branchCurrentName: branchName })[id];
   vm.runInContext("UIRenderer.getVisibleBroadcastNotifications = () => []", context);
 
   for (const [role, label, destination] of [
@@ -138,6 +188,24 @@ test("header retains account details and role-specific navigation", () => {
     assert.match(area.innerHTML, /header-user-name[^>]*>Alex</);
     assert.ok(area.innerHTML.includes(label));
     assert.ok(area.innerHTML.includes(`navigateTo('${destination}')`));
+    assert.equal(branchName.textContent, "Baguio City");
+  }
+});
+
+test("staff and admin can view their account information in profile", () => {
+  const { context } = createCardDetailContext();
+  const profile = { innerHTML: "" };
+  context.document.getElementById = id => id === "profileContent" ? profile : null;
+  for (const [role, label] of [["staff", "Clinic Staff"], ["admin", "Admin"]]) {
+    context.role = role;
+    vm.runInContext(`
+      AppState.session = { role, user: { name: "<Name>", email: "worker@example.test" } };
+      UIRenderer.renderProfile();
+    `, context);
+    assert.match(profile.innerHTML, /&lt;Name&gt;/);
+    assert.match(profile.innerHTML, /worker@example\.test/);
+    assert.ok(profile.innerHTML.includes(label));
+    assert.doesNotMatch(profile.innerHTML, /Patient account required/);
   }
 });
 
