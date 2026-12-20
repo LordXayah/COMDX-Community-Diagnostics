@@ -77,20 +77,39 @@ router.post("/register", async (req, res) => {
   const username = String(req.body?.username || email.split("@")[0]).trim();
   const branchId = branches.has(req.body?.branchId) ? req.body.branchId : "baguio";
   const preferredLanguage = String(req.body?.preferredLanguage || "en").slice(0, 16);
-  const referralCode = String(req.body?.referralCode || "").trim().toUpperCase();
+  const referralCode = typeof req.body?.referralCode === "string" ? req.body.referralCode.trim().toUpperCase() : "";
 
   if (name.length < 2 || name.length > 160 || !emailPattern.test(email) ||
       password.length < 8 || password.length > 200 || username.length < 2 || username.length > 80) {
     return res.status(400).json({ error: "Enter a valid name, email, username, and password (at least 8 characters)." });
+  }
+  if ((req.body?.referralCode != null && typeof req.body.referralCode !== "string") ||
+      (referralCode && !/^COMDX-[A-Z0-9]{1,40}$/.test(referralCode))) {
+    return res.status(400).json({ error: "Enter a valid referral code beginning with COMDX-." });
   }
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const referrerResult = referralCode
-      ? await client.query("SELECT id, points FROM users WHERE referral_code = $1 AND role = 'user' FOR UPDATE", [referralCode])
+      ? await client.query("SELECT id, referred_by_user_id FROM users WHERE referral_code = $1 AND role = 'user'", [referralCode])
       : { rows: [] };
     const referrer = referrerResult.rows[0];
+    if (referralCode && !referrer) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Referral code not found. Check the code or leave it blank." });
+    }
+    const recipients = referrer ? [referrer.id, referrer.referred_by_user_id].filter(Boolean) : [];
+    const lockedRecipients = recipients.length
+      ? await client.query(`
+          SELECT id, (is_subscribed AND subscription_expires_at > now()) AS eligible
+          FROM users WHERE id = ANY($1::uuid[]) AND role = 'user' ORDER BY id FOR UPDATE
+        `, [recipients])
+      : { rows: [] };
+    if (referrer && !lockedRecipients.rows.some(row => row.id === referrer.id)) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Referral code is no longer available." });
+    }
     const id = randomUUID();
     const passwordHash = await bcrypt.hash(password, 12);
     const generatedReferralCode = `COMDX-${id.replace(/-/g, "").slice(0, 10).toUpperCase()}`;
@@ -98,7 +117,7 @@ router.post("/register", async (req, res) => {
       INSERT INTO users (id, email, username, password_hash, name, role, branch_id, preferred_language, referral_code, referred_by_user_id, points)
       VALUES ($1, $2, $3, $4, $5, 'user', $6, $7, $8, $9, $10)
       RETURNING *
-    `, [id, email, username, passwordHash, name, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, referrer ? 100 : 0]);
+    `, [id, email, username, passwordHash, name, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0]);
     await client.query("INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)", [
       id,
       JSON.stringify({ referrals: [], appointments: [], medicalHistory: [], transactions: [], preferredLanguage })
@@ -108,20 +127,19 @@ router.post("/register", async (req, res) => {
         "INSERT INTO referrals (id, referrer_user_id, referred_user_id, referred_name) VALUES ($1, $2, $3, $4)",
         [randomUUID(), referrer.id, id, name]
       );
-      const pointsResult = await client.query(
-        "UPDATE users SET points = points + 600 WHERE id = $1 RETURNING points",
-        [referrer.id]
-      );
-      const referrerStateResult = await client.query(
-        "SELECT state FROM user_state WHERE user_id = $1 FOR UPDATE",
-        [referrer.id]
-      );
-      const referrerState = referrerStateResult.rows[0]?.state || {};
-      referrerState.points = pointsResult.rows[0].points;
-      await client.query(
-        "INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb) ON CONFLICT (user_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()",
-        [referrer.id, JSON.stringify(referrerState)]
-      );
+      for (const recipient of lockedRecipients.rows) {
+        if (!recipient.eligible) continue;
+        const bonus = recipient.id === referrer.id ? 600 : 300;
+        const pointsResult = await client.query(
+          "UPDATE users SET points = points + $2, updated_at = now() WHERE id = $1 RETURNING points",
+          [recipient.id, bonus]
+        );
+        await client.query(`
+          INSERT INTO user_state (user_id, state) VALUES ($1, jsonb_build_object('points', $2::integer))
+          ON CONFLICT (user_id) DO UPDATE SET
+            state = jsonb_set(user_state.state, '{points}', to_jsonb($2::integer), true), updated_at = now()
+        `, [recipient.id, pointsResult.rows[0].points]);
+      }
     }
     await client.query("COMMIT");
     const user = result.rows[0];

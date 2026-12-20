@@ -3,6 +3,7 @@ import session from "express-session";
 import { randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { rewardServices } from "../backend/services/reward-catalog.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const patient = {
@@ -71,7 +72,7 @@ export function createPreviewApp() {
   app.get("/api/bootstrap", (req, res) => {
     res.json({
       preview: true, publicDemo, demoAuthEnabled, sessionUser: req.session.user || null,
-      readNotificationIds: req.session.readNotificationIds || [], userState: {}, redemptionQueue: []
+      readNotificationIds: req.session.readNotificationIds || [], userState: {}, redemptionQueue: [], rewardServices
     });
   });
   app.post("/api/notifications/read", (req, res) => {

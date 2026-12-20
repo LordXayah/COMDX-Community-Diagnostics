@@ -58,6 +58,28 @@ test("provider catalog renders item names safely", () => {
   assert.doesNotMatch(info.innerHTML, /<script>unsafe<\/script>/);
 });
 
+test("rewards show service redemptions first and products as unavailable", () => {
+  const { context } = createCardDetailContext();
+  const container = { innerHTML: "" };
+  context.document.getElementById = id => id === "referralsContent" ? container : null;
+  vm.runInContext(`
+    AppState.session = { role: "user", user: { email: "patient@example.test", points: 200, referralCode: "COMDX-TEST" } };
+    AppState.rewardServices = [{ id: "test", name: "Blood test", pointsCost: 150 }];
+    AppState.rewardServicesLoaded = true;
+    AppState.redemptionQueue = [{ patientEmail: "old@example.test", claimCode: "SVC-TEST", status: "Pending", itemName: "Blood test", pointsCost: 150, branchName: "Baguio", remarks: "Pending" }];
+    UIRenderer.renderReferralsAndPharmacy();
+  `, context);
+  assert.match(container.innerHTML, /Blood test/);
+  assert.match(container.innerHTML, /150 CD points/);
+  assert.match(container.innerHTML, /SVC-TEST/);
+  assert.doesNotMatch(container.innerHTML, /Simulate Direct Referral/);
+  vm.runInContext(`UIRenderer.setRewardCategory("products");`, context);
+  assert.match(container.innerHTML, /Product rewards are not available yet/);
+  assert.doesNotMatch(container.innerHTML, /PharmacyController\.redeemService/);
+  vm.runInContext(`AppState.rewardServicesLoaded = false; UIRenderer.setRewardCategory("services");`, context);
+  assert.match(container.innerHTML, /Service rewards could not be loaded/);
+});
+
 test("service card details show the selected branch and retain the booking action", () => {
   const { context, window, dialog, title, body } = createCardDetailContext();
   vm.runInContext(`

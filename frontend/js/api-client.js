@@ -50,7 +50,7 @@
     updateAppointment: (id, appointment) => request(`/admin/appointments/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(appointment) }),
     deleteAppointment: id => request(`/admin/appointments/${encodeURIComponent(id)}`, { method: "DELETE" }),
     subscribe: checkout => request("/subscriptions", { method: "POST", body: JSON.stringify(checkout) }),
-    simulateReferral: () => request("/pharmacy/referrals", { method: "POST", body: "{}" }),
+    redeemService: redemption => request("/rewards/service-claims", { method: "POST", body: JSON.stringify(redemption) }),
     redeemMedicine: redemption => request("/pharmacy/claims", { method: "POST", body: JSON.stringify(redemption) }),
     processClaim: (claimCode, decision) => request(`/staff/claims/${encodeURIComponent(claimCode)}`, {
       method: "POST",

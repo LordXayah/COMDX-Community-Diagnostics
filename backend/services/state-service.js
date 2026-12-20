@@ -180,8 +180,8 @@ export async function savePatientProfile(userId, body) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const existing = await client.query("SELECT state FROM user_state WHERE user_id = $1 FOR UPDATE", [userId]);
     const currentUser = await client.query("SELECT email FROM users WHERE id = $1 AND role = 'user' FOR UPDATE", [userId]);
+    const existing = await client.query("SELECT state FROM user_state WHERE user_id = $1 FOR UPDATE", [userId]);
     const previousState = existing.rows[0]?.state || {};
     const safeState = {
       ...previousState,
@@ -274,6 +274,8 @@ export async function getBootstrap(sessionUser) {
       [sessionUser.id]
     );
     response.userState.referrals = userReferrals.rows;
+    const claimsResult = await pool.query("SELECT data FROM redemption_claims WHERE user_id = $1 ORDER BY created_at DESC", [sessionUser.id]);
+    response.redemptionQueue = claimsResult.rows.map(row => row.data);
     const adminResult = await pool.query("SELECT data FROM state_snapshots WHERE snapshot_key = 'admin'");
     const adminState = adminResult.rows[0]?.data;
     const email = response.sessionUser.email.toLowerCase();

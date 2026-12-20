@@ -5,6 +5,7 @@ import { pool } from "../db/pool.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { getBootstrap, saveAdminSnapshot, savePatientProfile } from "../services/state-service.js";
 import { demoAuthEnabled } from "../demo-auth.js";
+import { rewardServices } from "../services/reward-catalog.js";
 
 const router = Router();
 const branchIds = new Set(["baguio", "la-trinidad", "cavite", "la-union", "pampanga"]);
@@ -43,7 +44,7 @@ router.get("/bootstrap", async (req, res) => {
       authVersion: req.session.user.authVersion
     };
   }
-  res.json({ ...bootstrap, demoAuthEnabled: demoAuthEnabled() });
+  res.json({ ...bootstrap, rewardServices, demoAuthEnabled: demoAuthEnabled() });
 });
 
 router.get("/me", requireAuth, async (req, res) => {
@@ -481,104 +482,54 @@ router.post("/subscriptions", requireRole("user"), async (req, res) => {
   }
 });
 
-router.post("/pharmacy/referrals", requireRole("user"), async (req, res) => {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const userResult = await client.query("SELECT is_subscribed, subscription_expires_at, points FROM users WHERE id = $1 FOR UPDATE", [req.session.user.id]);
-    const user = userResult.rows[0];
-    if (!user || !user.is_subscribed || new Date(user.subscription_expires_at) <= new Date()) {
-      await client.query("ROLLBACK");
-      return res.status(403).json({ error: "An active subscription is required to earn referral points." });
-    }
-    const state = await loadUserState(client, req.session.user.id);
-    const referralCount = await client.query(
-      "SELECT count(*)::int AS count FROM referrals WHERE referrer_user_id = $1",
-      [req.session.user.id]
-    );
-    const referral = { name: `Referred patient ${referralCount.rows[0].count + 1}`, date: new Date().toISOString() };
-    const points = Number(user.points) + 600;
-    await client.query("INSERT INTO referrals (id, referrer_user_id, referred_name) VALUES ($1, $2, $3)", [
-      randomUUID(), req.session.user.id, referral.name
-    ]);
-    await client.query("UPDATE users SET points = $2, updated_at = now() WHERE id = $1", [req.session.user.id, points]);
-    state.referrals = [...(state.referrals || []), referral];
-    state.points = points;
-    await storeUserState(client, req.session.user.id, state);
-    await client.query("COMMIT");
-    res.status(201).json({ referral, points });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-});
-
-router.post("/pharmacy/claims", requireRole("user"), async (req, res) => {
-  const medicineId = String(req.body?.medicineId || "");
-  const branchId = String(req.body?.branchId || "");
-  if (!medicineId || !branchIds.has(branchId)) return res.status(400).json({ error: "Select a valid medicine and branch." });
+router.post("/rewards/service-claims", requireRole("user"), async (req, res) => {
+  const service = rewardServices.find(item => item.id === req.body?.serviceId);
+  const branchId = req.body?.branchId;
+  if (!service || !branchIds.has(branchId)) return res.status(400).json({ error: "Select a valid service and branch." });
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const userResult = await client.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [req.session.user.id]);
+    const userResult = await client.query(`
+      SELECT *, (is_subscribed AND subscription_expires_at > now()) AS active_subscription
+      FROM users WHERE id = $1 FOR UPDATE
+    `, [req.session.user.id]);
     const user = userResult.rows[0];
-    const medicineResult = await client.query(`
-      SELECT m.* FROM medicines m
-      JOIN branch_medicines bm ON bm.medicine_id = m.id
-      WHERE m.id = $1 AND bm.branch_id = $2
-      FOR UPDATE OF m
-    `, [medicineId, branchId]);
-    if (!user?.is_subscribed || new Date(user.subscription_expires_at) <= new Date()) {
+    if (!user?.active_subscription) {
       await client.query("ROLLBACK");
-      return res.status(403).json({ error: "An active subscription is required to redeem medicine points." });
+      return res.status(403).json({ error: "An active subscription is required to redeem services." });
     }
-    if (!medicineResult.rowCount || medicineResult.rows[0].stock <= 0) {
+    if (Number(user.points) < service.pointsCost) {
       await client.query("ROLLBACK");
-      return res.status(409).json({ error: "This medicine is unavailable at the selected branch." });
-    }
-    const medicine = medicineResult.rows[0];
-    if (Number(user.points) < medicine.points_cost) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({ error: "There are not enough points for this redemption." });
+      return res.status(409).json({ error: "There are not enough CD points for this service." });
     }
     const branchResult = await client.query("SELECT name FROM branches WHERE id = $1", [branchId]);
+    if (!branchResult.rows[0]) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "The selected branch is unavailable." });
+    }
     const branchName = branchResult.rows[0].name;
-    const claimCode = `RX-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
-    const points = Number(user.points) - Number(medicine.points_cost);
+    const claimCode = `SVC-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const points = Number(user.points) - service.pointsCost;
     const claim = {
-      claimCode,
-      patientName: user.name,
-      patientEmail: user.email,
+      claimCode, type: "service", serviceId: service.id, itemName: service.name,
+      patientName: user.name, patientEmail: user.email,
       memberId: `COMDX-${user.id.slice(0, 10).toUpperCase()}`,
-      medicineId: medicine.id,
-      itemName: medicine.name,
-      pointsCost: Number(medicine.points_cost),
-      branchId,
-      branchName,
-      source: `${branchName} Branch Pharmacy`,
-      requestedAt: new Date().toLocaleString(),
-      status: "Pending",
-      verifiedBy: null,
-      remarks: "Pending Staff approval & pharmacist verification"
+      pointsCost: service.pointsCost, branchId, branchName,
+      source: `${branchName} Branch`, requestedAt: new Date().toLocaleString(),
+      status: "Pending", verifiedBy: null,
+      remarks: "Pending staff verification of availability and eligibility"
     };
-    await client.query("UPDATE users SET points = $2 WHERE id = $1", [user.id, points]);
-    await client.query("UPDATE medicines SET stock = stock - 1 WHERE id = $1", [medicine.id]);
+    const transaction = {
+      ref: claimCode, date: new Date().toLocaleDateString("en-US"),
+      item: `Service reward: ${service.name}`, method: `CD Points (-${service.pointsCost} pts)`,
+      amount: `${service.pointsCost} pts`, discountSaved: branchName, status: "Pending Staff Verification"
+    };
+    await client.query("UPDATE users SET points = $2, updated_at = now() WHERE id = $1", [user.id, points]);
     await client.query(`
       INSERT INTO redemption_claims (claim_code, user_id, branch_id, status, data)
       VALUES ($1, $2, $3, 'Pending', $4::jsonb)
     `, [claimCode, user.id, branchId, JSON.stringify(claim)]);
-    const transaction = {
-      ref: claimCode,
-      date: new Date().toLocaleDateString("en-US"),
-      item: `COMDX Pharmacy Claim: ${medicine.name}`,
-      method: `Points Wallet (-${medicine.points_cost} pts)`,
-      amount: `${medicine.points_cost} pts`,
-      discountSaved: `${branchName} Branch Pharmacy`,
-      status: "Pending Staff Verification"
-    };
     await client.query(`
       INSERT INTO transactions (reference, user_id, branch_id, item, method, amount, status, data)
       VALUES ($1, $2, $3, $4, $5, 0, $6, $7::jsonb)
@@ -595,6 +546,10 @@ router.post("/pharmacy/claims", requireRole("user"), async (req, res) => {
   } finally {
     client.release();
   }
+});
+
+router.post("/pharmacy/claims", requireRole("user"), async (req, res) => {
+  res.status(503).json({ error: "Product rewards are not available yet." });
 });
 
 router.post("/staff/claims/:claimCode", requireRole("staff", "admin"), async (req, res) => {
@@ -617,28 +572,37 @@ router.post("/staff/claims/:claimCode", requireRole("staff", "admin"), async (re
     claim.status = decision;
     claim.verifiedBy = `${req.session.user.name || "Clinic Staff"} (${req.session.user.role})`;
     claim.remarks = decision === "Approved"
-      ? `Approved & verified for pickup at ${claim.branchName} Branch Pharmacy`
+      ? (claim.type === "service" ? `Approved at ${claim.branchName} Branch; contact the branch to schedule.` : `Approved & verified for pickup at ${claim.branchName} Branch Pharmacy`)
       : "Rejected by Staff — Points automatically refunded";
     await client.query(
       "UPDATE redemption_claims SET status = $2, data = $3::jsonb, updated_at = now() WHERE claim_code = $1",
       [row.claim_code, decision, JSON.stringify(claim)]
     );
-    if (decision === "Rejected" && row.user_id) {
-      await client.query("UPDATE users SET points = points + $2 WHERE id = $1", [row.user_id, claim.pointsCost]);
-      await client.query("UPDATE medicines SET stock = stock + 1 WHERE id = $1", [claim.medicineId]);
+    if (row.user_id) {
+      await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [row.user_id]);
+      let refundedPoints;
+      if (decision === "Rejected") {
+        const refund = await client.query("UPDATE users SET points = points + $2 WHERE id = $1 RETURNING points", [row.user_id, claim.pointsCost]);
+        refundedPoints = refund.rows[0].points;
+        if (claim.medicineId) await client.query("UPDATE medicines SET stock = stock + 1 WHERE id = $1", [claim.medicineId]);
+      }
       const state = await loadUserState(client, row.user_id);
-      state.points = Number(state.points || 0) + Number(claim.pointsCost);
+      if (refundedPoints !== undefined) state.points = refundedPoints;
+      state.transactions = (state.transactions || []).map(transaction =>
+        transaction.ref === row.claim_code ? { ...transaction, status: decision } : transaction
+      );
       await storeUserState(client, row.user_id, state);
     }
+    await client.query("UPDATE transactions SET status = $2, data = jsonb_set(data, '{status}', to_jsonb($2::text), true) WHERE reference = $1", [row.claim_code, decision]);
     await client.query(`
       INSERT INTO notifications (id, recipient_user_id, audience, title, message)
       VALUES ($1, $2, 'Patients', $3, $4)
     `, [
       `claim-${row.claim_code}`,
       row.user_id,
-      `Medicine Claim ${decision} (${row.claim_code})`,
+      `Reward Claim ${decision} (${row.claim_code})`,
       decision === "Approved"
-        ? `Your request for ${claim.itemName} was approved. Present ${row.claim_code} at ${claim.branchName} Branch Pharmacy.`
+        ? `Your request for ${claim.itemName} was approved. Contact ${claim.branchName} Branch and present ${row.claim_code}.`
         : `Your claim for ${claim.itemName} was declined. ${claim.pointsCost} points have been refunded.`
     ]);
     await client.query("COMMIT");
