@@ -44,9 +44,12 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
     .fade-in { animation: fadeIn 0.22s ease-out forwards; }
-    :root { --sidebar-width: clamp(150px, 38vw, 256px); }
+    :root { --sidebar-width: 12.5rem; }
     #appSidebar { width: var(--sidebar-width); }
     #mainContentWrapper { min-width: 0; padding-left: var(--sidebar-width); container-type: inline-size; }
+    #sidebarBrand > div { min-width: 0; gap: .5rem; }
+    #sidebarBrandName { line-height: 1.15; white-space: nowrap; }
+    #sidebarBrandSubtitle { font-size: .625rem; line-height: 1.15; }
     .sidebar-nav-btn {
       display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 44px;
       padding: .6rem .75rem; border-radius: .75rem; text-align: left;
@@ -79,6 +82,7 @@
     #sidebarRoles .role-buttons { display: grid; gap: .2rem; }
     #sidebarRoles button { min-height: 1.5rem; padding: .2rem .4rem; }
     #mainContentWrapper.auth-layout { padding-left: 0; }
+    #view-dashboard { container-type: inline-size; }
     #view-services .service-card { min-width: 0; padding: .8rem; overflow-wrap: anywhere; }
     #view-services .service-card h4 { margin-top: .5rem; font-size: .875rem; line-height: 1.3; }
     #view-services .service-card p { font-size: .6875rem; line-height: 1.4; }
@@ -115,6 +119,17 @@
     @container (min-width: 361px) and (max-width: 520px) {
       main .sm\:grid-cols-3, main .md\:grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    #dashboardContent .health-pass-layout.fitted {
+      width: 800px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+    #dashboardContent .fitted .health-pass-left { grid-column: span 5 / span 5; }
+    #dashboardContent .fitted .health-pass-right { grid-column: span 7 / span 7; }
+    #dashboardContent .fitted .health-pass-booking-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #dashboardContent .fitted .flex { flex-wrap: nowrap; }
+    #dashboardContent .fitted .health-pass-card, #dashboardContent .fitted .health-pass-booking, #dashboardContent .fitted .health-pass-visits { padding: 1.5rem; }
+    #dashboardContent .fitted .health-pass-booking h3 { font-size: 1.125rem !important; line-height: 1.75rem !important; }
     @media (max-width: 900px) {
       main { min-width: 0; padding: .75rem; overflow-wrap: anywhere; }
       main h1 { font-size: 1.2rem !important; line-height: 1.25 !important; }
@@ -128,19 +143,30 @@
       .detail-card { padding: .75rem; }
     }
     @media (max-width: 600px) {
-      :root { --sidebar-width: clamp(120px, 30vw, 150px); }
-      #sidebarBrand { padding-left: .4rem; padding-right: .4rem; }
-      #sidebarBrandIcon { width: 1.5rem; height: 1.5rem; }
-      #sidebarBrandName { font-size: .75rem; }
+      :root { --sidebar-width: clamp(6.25rem, 27vw, 7rem); }
+      #sidebarBrand { height: 3.25rem; padding-left: .25rem; padding-right: .25rem; }
+      #sidebarBrand > div { gap: .25rem; }
+      #sidebarBrandIcon { width: 1.25rem; height: 1.25rem; }
+      #sidebarBrandIcon svg { width: .875rem; height: .875rem; }
+      #sidebarBrandName { font-size: .625rem; white-space: nowrap; }
       #sidebarBrandSubtitle { font-size: .5rem; }
       #sidebarNavArea { padding-left: .2rem; padding-right: .2rem; }
+      #sidebarNav .sidebar-nav-btn { font-size: min(.625rem, 2vh); }
       #sidebarNav .sidebar-nav-btn span { white-space: normal; }
       #sidebarRoles { padding: .25rem; }
       #sidebarRoles button { min-height: 1.25rem; padding: .1rem .25rem; font-size: .625rem; }
-      #appHeader { height: auto; min-height: 3rem; flex-wrap: wrap; padding: .4rem; }
-      #appHeader > div:last-child { margin-left: 0; flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
-      #headerUserArea > div > div:first-child { padding: .25rem; }
-      #headerUserArea > div > button { padding: .3rem; }
+      #appHeader { height: 3.25rem; min-height: 3.25rem; flex-wrap: nowrap; padding: .25rem; }
+      #appHeader .header-controls { min-width: 0; gap: .25rem; flex-wrap: nowrap; }
+      #appHeader .header-branch { min-width: 0; padding: .3rem .35rem; }
+      #appHeader .header-branch svg { width: .75rem; height: .75rem; margin-right: .25rem; }
+      #branchSelector { width: clamp(2.75rem, 15vw, 5rem); max-width: 100%; min-width: 0; font-size: .625rem; text-overflow: ellipsis; }
+      #appHeader .header-notifications { padding: .35rem; }
+      #appHeader .header-notifications svg, #appHeader .header-sign-out svg { width: .875rem; height: .875rem; }
+      #headerUserArea .header-user-profile { gap: .25rem; min-width: 0; padding: .25rem .35rem; }
+      #headerUserArea .header-user-avatar { width: 1.25rem; height: 1.25rem; flex-shrink: 0; font-size: .625rem; }
+      #headerUserArea .header-user-details { min-width: 0; max-width: clamp(2.5rem, 11vw, 4rem); }
+      #headerUserArea .header-user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #headerUserArea .header-sign-out { padding: .3rem; }
       #previewNotice { padding: .4rem .6rem; font-size: .6875rem; line-height: 1.35; }
       #view-services .service-hero { padding: .7rem; }
       #view-services .service-hero > div > span { flex-wrap: wrap; }
@@ -153,7 +179,6 @@
       #view-dashboard .flex, #view-referrals .flex, #view-calendar .flex { flex-wrap: wrap; }
     }
     @media (max-width: 420px) {
-      #branchSelector { max-width: 75px; }
       #headerUserArea button[data-i18n="signInNow"] { padding: .4rem; font-size: .625rem; }
       main { overflow-wrap: anywhere; }
       #view-services .flex, #view-referrals .flex, #view-calendar .flex { flex-wrap: wrap; }
@@ -163,7 +188,6 @@
       #serviceBookingModal > div, #paymentModal > div, #accountRequiredModal > div, #adminCrudModal > div { margin-block: auto; }
     }
     @media (max-height: 500px) {
-      #sidebarBrand { height: 2.4rem; }
       #sidebarRoles { padding: .15rem .25rem; }
       #sidebarRoles > p { margin-bottom: .1rem; font-size: .55rem; }
       #sidebarRoles .role-buttons { gap: .1rem; }
@@ -288,9 +312,9 @@
       <!-- TOP HEADER BAR -->
       <header id="appHeader" class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2">
         <!-- Branch selector, notifications, and user profile -->
-        <div class="flex items-center gap-1.5 sm:gap-2.5 ml-auto shrink-0">
+        <div class="header-controls flex items-center gap-1.5 sm:gap-2.5 ml-auto">
           <!-- Branch Selector -->
-          <div class="flex items-center bg-slate-100 hover:bg-slate-200/70 transition rounded-xl px-2 sm:px-2.5 py-1.5 border border-slate-200">
+          <div class="header-branch flex items-center bg-slate-100 hover:bg-slate-200/70 transition rounded-xl px-2 sm:px-2.5 py-1.5 border border-slate-200">
             <i data-lucide="map-pin" class="w-4 h-4 text-medical-700 mr-1 sm:mr-1.5 shrink-0"></i>
             <label for="branchSelector" class="sr-only">Clinic branch</label>
             <select id="branchSelector" onchange="BranchController.setBranch(this.value)" class="bg-transparent text-[11px] sm:text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer max-w-[105px] sm:max-w-[165px]">
@@ -303,7 +327,7 @@
           </div>
 
           <!-- Notifications Bell -->
-          <button onclick="UIRenderer.handleNotificationBellClick()" class="relative p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-medical-50 text-slate-600 hover:text-medical-700 transition border border-slate-200" title="Notifications">
+          <button onclick="UIRenderer.handleNotificationBellClick()" class="header-notifications relative p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-medical-50 text-slate-600 hover:text-medical-700 transition border border-slate-200" title="Notifications">
             <i data-lucide="bell" class="w-4 h-4"></i>
             <span id="notifBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow">3</span>
           </button>
@@ -397,7 +421,7 @@
                   </li>
                   <li class="flex items-start gap-2.5">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
-                    <span data-i18n="perkRecords">Digital Medical &amp; Transaction History accessible 24/7 in 12 PH dialects</span>
+                    <span data-i18n="perkRecords">Digital Medical &amp; Transaction History accessible 24/7</span>
                   </li>
                 </ul>
               </div>
@@ -741,12 +765,12 @@
         </section>
 
         <!-- =============================================================== -->
-        <!-- VIEW: PATIENT ACCOUNT PROFILE & LANGUAGE PREFERENCE             -->
+        <!-- VIEW: PATIENT ACCOUNT PROFILE                                   -->
         <!-- =============================================================== -->
         <section id="view-profile" class="hidden fade-in space-y-6">
           <div>
             <h2 class="font-display text-2xl font-bold text-slate-900">My Profile</h2>
-            <p class="mt-1 text-sm text-slate-500">Manage your account details and preferred language or dialect.</p>
+            <p class="mt-1 text-sm text-slate-500">Manage your account details.</p>
           </div>
           <div id="profileContent"></div>
         </section>
@@ -911,7 +935,7 @@
 
     /**
      * =========================================================================
-     * MODULE 1: i18nTranslations (12 Philippine Languages & Regional Dialects)
+     * MODULE 1: English interface text
      * =========================================================================
      */
     const i18nTranslations = {
@@ -937,7 +961,7 @@
         perk12Checkups: "12 FREE Doctor Check-ups per year (₱0 consultation fee)",
         perkDiscount: "Up to 50% Subscriber Discount on all diagnostic packages & lab tests",
         perkPoints: "+600 CD Points for a direct referral; +300 for an indirect referral",
-        perkRecords: "Digital Medical & Transaction History accessible 24/7 in 12 PH dialects",
+        perkRecords: "Digital Medical & Transaction History accessible 24/7",
         aboutComdxTag: "About COMDX Clinic",
         whyComdxTitle: "Why Families Trust COMDX: Community Diagnostics",
         whyComdxSub: "Bridging quality clinical diagnostics, preventive check-ups, and pharmacy rewards for every community.",
@@ -981,743 +1005,6 @@
         medHistorySub: "Complete log of your check-ups, vital signs, physician diagnoses, and laboratory findings.",
         txHistoryTitle: "Transaction History & Invoice Receipts",
         txHistorySub: "Track all your subscription payments, discounted lab services, and COMDX Pharmacy point redemptions."
-      },
-      tl: {
-        brandSubtitle: "Pangkomunidad na Diyagnostiko",
-        mottoBadge: "Abot-Kayang Pangangalaga, Malakas na Komunidad",
-        sidebarClinicSection: "Portal ng Klinika at Pasyente",
-        navHome: "Tahanan",
-        navPackages: "Mga Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Mag-refer at Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Naka-view mode ka lamang bilang bisita. Mag-sign in o magrehistro upang mag-subscribe, makaipon ng puntos, at makakuha ng 12 libreng check-up.",
-        signInNow: "Mag-Sign In / Magrehistro",
-        backToHome: "Bumalik sa Tahanan",
-        landingIntro: "Ang COMDX ay isang makabago at pangkomunidad na klinika na nagbibigay ng abot-kayang serbisyong medikal para sa bawat pamilyang Pilipino. Sa aming ₱999/taon na Annual Care Pass, mayroon kang 12 LIBRENG check-up sa doktor, hanggang 50% diskwento sa mga laboratoryo, at puntos na maipapalit sa gamot sa COMDX Pharmacy lamang.",
-        explorePackagesBtn: "Tingnan ang ₱999 Mga Pakete",
-        guestPreviewBtn: "Tingnan bilang Bisita",
-        annualPassLabel: "Taunang Community Care Pass",
-        perYear: "/ taon",
-        perk12Checkups: "12 LIBRENG Check-up sa Doktor bawat taon (₱0 bayad sa konsultasyon)",
-        perkDiscount: "Hanggang 50% Diskwento para sa mga subscriber sa lahat ng laboratoryo",
-        perkPoints: "+150 Puntos sa Gamot bawat kaibigang mai-refer sa COMDX Pharmacy",
-        perkRecords: "Digital na Rekord Medikal at Transaksyon sa 12 wika sa Pilipinas",
-        aboutComdxTag: "Tungkol sa COMDX Clinic",
-        whyComdxTitle: "Bakit Nagtitiwala ang Pamilya sa COMDX",
-        whyComdxSub: "Pinagsasama ang kalidad na diyagnostiko, libreng check-up, at libreng gamot para sa komunidad.",
-        pillar1Title: "12 Libreng Taunang Check-up",
-        pillar1Desc: "Ang regular na pagpapatingin ay nakakaiwas sa malubhang sakit. Saklaw ng ₱999 subscription ang 12 konsultasyon sa doktor buong taon.",
-        pillar2Title: "Hanggang 50% Diskwento",
-        pillar2Desc: "Ang mga aktibong subscriber ay may awtomatikong hanggang 50% diskwento sa mga diagnostic bundle, ECG, ultrasound, at blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Mag-refer ng mga kaibigan upang makaipon ng puntos na pampalit ng gamot sa COMDX Clinic Pharmacy lamang.",
-        loginTab: "Mag-Sign In",
-        registerTab: "Bagong Pasyente",
-        emailLabel: "Email o Numero ng Cellphone",
-        passwordLabel: "Password",
-        fullNameLabel: "Buong Pangalan",
-        signInBtn: "Pumasok sa Portal",
-        createAccountBtn: "Gumawa ng Account",
-        continueGuestBtn: "Magpatuloy bilang Bisita (Tingnan Lamang)",
-        promoHeadline: "Taunang Community Care Pass — ₱999/Taon (12 LIBRENG Check-up + Hanggang 50% Diskwento!)",
-        promoSubheadline: "Kunin ang ₱999 taunang subscription at makatanggap ng 12 LIBRENG check-up sa doktor, hanggang 50% diskwento sa mga laboratoryo, at puntos na pampalit ng gamot sa COMDX Pharmacy.",
-        avail999Btn: "Kunin ang ₱999 Annual Pass",
-        discountBannerNote: "Nakatitipid ng hanggang 50% ang mga subscriber sa mga serbisyo!",
-        includedBenefitLabel: "Kasamang Benepisyo",
-        twelveCheckupsTitle: "12 Libreng Check-up / Taon",
-        bullet1: "12 Konsultasyon sa Doktor (₱0 bayad)",
-        bullet2: "Hanggang 50% Diskwento sa Lahat ng Laboratoryo",
-        bullet3: "+150 Puntos sa Gamot bawat Kaibigang Nai-refer",
-        packagesSectionTitle: "Mga Diagnostic Package at Subscription Bundle",
-        packagesSectionSub: "Mag-subscribe sa ₱999 Annual Pass upang makuha ang 12 libreng check-up at diskwento sa ibaba.",
-        catAll: "Lahat ng Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Buntis at Bata",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Piliin at Mag-subscribe",
-        freeCheckupTag: "May 12 LIBRENG Check-up",
-        paymentPortalTitle: "Ligtas na Bayaran ng COMDX",
-        guestModalTitle: "Kailangan ng Account ng Miyembro",
-        guestModalDesc: "Ikaw ay kasalukuyang nakatingin bilang Bisita. Mag-sign in o magrehistro upang makapag-subscribe, magpa-check-up nang libre, o makita ang iyong rekord.",
-        keepBrowsingBtn: "Magpatuloy sa Pagtingin",
-        medHistoryTitle: "Rekord Medikal at Kasaysayan ng Pasyente",
-        medHistorySub: "Kumpletong talaan ng iyong mga check-up, vital signs, diagnosis ng doktor, at resulta ng laboratoryo.",
-        txHistoryTitle: "Kasaysayan ng Transaksyon at Opisyal na Resibo",
-        txHistorySub: "Subaybayan ang lahat ng iyong bayad sa subscription, diskwento sa serbisyo, at pagpapalit ng gamot sa COMDX."
-      },
-      ceb: {
-        brandSubtitle: "Pangkomunidad nga Diyagnostiko",
-        mottoBadge: "Maabot nga Pag-atiman, Lig-on nga Komunidad",
-        sidebarClinicSection: "Portal sa Klinika ug Pasyente",
-        navHome: "Sinugdanan",
-        navPackages: "Mga Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Pag-refer ug Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Nagtan-aw ka lang isip bisita. Pag-sign in o pagrehistro aron maka-subscribe, makatigom og puntos, ug makakuha og 12 ka libreng check-up.",
-        signInNow: "Pag-Sign In / Rehistro",
-        backToHome: "Balik sa Sinugdanan",
-        landingIntro: "Ang COMDX usa ka modernong klinika alang sa komunidad nga naghatag og barato nga serbisyong medikal. Sa ₱999/tuig nga Annual Care Pass, makadawat ka og 12 ka LIBRENG check-up sa doktor, hangtod 50% diskwento sa laboratoryo, ug puntos nga ikabaylo og tambal sa COMDX Pharmacy.",
-        explorePackagesBtn: "Tan-awa ang ₱999 Mga Pakete",
-        guestPreviewBtn: "Tan-awa isip Bisita",
-        annualPassLabel: "Tinuig nga Community Care Pass",
-        perYear: "/ tuig",
-        perk12Checkups: "12 ka LIBRENG Check-up sa Doktor matag tuig (₱0 bayad)",
-        perkDiscount: "Hangtod 50% Diskwento para sa subscribers sa tanang laboratoryo",
-        perkPoints: "+150 Puntos sa Tambal matag higala nga ma-refer sa COMDX Pharmacy",
-        perkRecords: "Digital nga Rekord Medikal ug Transaksyon sa 12 pinulongan",
-        aboutComdxTag: "Mahitungod sa COMDX Clinic",
-        whyComdxTitle: "Nganong Mosalig ang Pamilya sa COMDX",
-        whyComdxSub: "Naghiusa sa kalidad nga diyagnostiko, libreng check-up, ug libreng tambal alang sa komunidad.",
-        pillar1Title: "12 Libreng Tinuig nga Check-up",
-        pillar1Desc: "Ang regular nga pagpatan-aw makalikay sa grabeng sakit. Sakop sa ₱999 ang 12 ka konsultasyon sa doktor tibuok tuig.",
-        pillar2Title: "Hangtod 50% Diskwento",
-        pillar2Desc: "Ang aktibong subscribers adunay awtomatikong hangtod 50% diskwento sa mga diagnostic bundle ug blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Pag-refer og mga higala aron makatigom og puntos nga ikabaylo og tambal sa COMDX Clinic Pharmacy lamang.",
-        loginTab: "Pag-Sign In",
-        registerTab: "Bag-ong Pasyente",
-        emailLabel: "Email o Numero sa Selpon",
-        passwordLabel: "Password",
-        fullNameLabel: "Tibuok Ngalan",
-        signInBtn: "Sulod sa Portal",
-        createAccountBtn: "Paghimo og Account",
-        continueGuestBtn: "Padayon isip Bisita (Tan-aw Lamang)",
-        promoHeadline: "Tinuig nga Community Care Pass — ₱999/Tuig (12 LIBRENG Check-up + Hangtod 50% Diskwento!)",
-        promoSubheadline: "Kuhaa ang ₱999 tinuig nga subscription ug makadawat og 12 ka LIBRENG check-up sa doktor, hangtod 50% diskwento sa laboratoryo, ug puntos para sa tambal.",
-        avail999Btn: "Kuhaa ang ₱999 Annual Pass",
-        discountBannerNote: "Makatigom og hangtod 50% ang mga subscriber sa mga serbisyo!",
-        includedBenefitLabel: "Apil nga Benepisyo",
-        twelveCheckupsTitle: "12 Libreng Check-up / Tuig",
-        bullet1: "12 Konsultasyon sa Doktor (₱0 bayad)",
-        bullet2: "Hangtod 50% Diskwento sa Tanang Laboratoryo",
-        bullet3: "+150 Puntos sa Tambal matag Higala nga Na-refer",
-        packagesSectionTitle: "Mga Diagnostic Package ug Subscription Bundle",
-        packagesSectionSub: "Pag-subscribe sa ₱999 Annual Pass aron makuha ang 12 ka libreng check-up ug diskwento sa ubos.",
-        catAll: "Tanang Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Mabdos ug Bata",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilia ug Mag-subscribe",
-        freeCheckupTag: "Apil ang 12 LIBRENG Check-up",
-        paymentPortalTitle: "Luwas nga Bayranan sa COMDX",
-        guestModalTitle: "Kinahanglan og Account sa Miyembro",
-        guestModalDesc: "Nagtan-aw ka karon isip Bisita. Pag-sign in o pagrehistro aron maka-subscribe ug makakuha og libreng check-up.",
-        keepBrowsingBtn: "Padayon sa Pagtan-aw",
-        medHistoryTitle: "Rekord Medikal ug Kasaysayan sa Pasyente",
-        medHistorySub: "Kompleto nga listahan sa imong check-up, vital signs, diagnosis sa doktor, ug resulta sa laboratoryo.",
-        txHistoryTitle: "Kasaysayan sa Transaksyon ug Opisyal nga Resibo",
-        txHistorySub: "Sunda ang tanan nimong bayad sa subscription, diskwento sa serbisyo, ug pagbaylo og tambal."
-      },
-      ilo: {
-        brandSubtitle: "Diagnostiko ti Komunidad",
-        mottoBadge: "Magun-od a Panagaywan, Napigsa a Komunidad",
-        sidebarClinicSection: "Portal ti Klinika ken Pasyente",
-        navHome: "Pagrugi",
-        navPackages: "Dagiti Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Ag-refer ken Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Agbuybuya ka laeng kas bisita. Ag-sign in wenno agparehistro tapno maka-subscribe, makaurnong ti puntos, ken makagun-od ti 12 a libre a check-up.",
-        signInNow: "Ag-Sign In / Agparehistro",
-        backToHome: "Agsubli iti Pagrugi",
-        landingIntro: "Ti COMDX ket maysa a moderno a klinika ti komunidad a mangted ti nalaka a serbisio medikal para iti tunggal pamilia a Pilipino. Babaen ti ₱999/tawen nga Annual Care Pass, addaan ka ti 12 a LIBRE a check-up iti doktor, agingga 50% diskwento iti laboratoryo, ken puntos a maisukat iti agas iti COMDX Pharmacy.",
-        explorePackagesBtn: "Kitaen dagiti ₱999 Pakete",
-        guestPreviewBtn: "Buyaen kas Bisita",
-        annualPassLabel: "Tinawen a Community Care Pass",
-        perYear: "/ tawen",
-        perk12Checkups: "12 a LIBRE a Check-up iti Doktor tunggal tawen (₱0 bayad)",
-        perkDiscount: "Agingga 50% Diskwento para kadagiti subscriber kadagiti laboratoryo",
-        perkPoints: "+150 Puntos iti Agas tunggal gayyem a ma-refer iti COMDX Pharmacy",
-        perkRecords: "Digital a Rekord Medikal ken Transaksyon iti 12 a pagsasao",
-        aboutComdxTag: "Maipapan iti COMDX Clinic",
-        whyComdxTitle: "Apay nga Agtalek ti Pamilia iti COMDX",
-        whyComdxSub: "Pagtitiponen na ti kalidad a diagnostiko, libre a check-up, ken libre nga agas para iti komunidad.",
-        pillar1Title: "12 Libre a Tinawen a Check-up",
-        pillar1Desc: "Ti regular a panagpakita iti doktor ket maliklikan na ti nakaro a sakit. Saklaw ti ₱999 ti 12 a konsultasyon iti makatawen.",
-        pillar2Title: "Agingga 50% Diskwento",
-        pillar2Desc: "Dagiti aktibo a subscriber ket addaan ti automatiko nga agingga 50% diskwento kadagiti diagnostic bundle ken blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Ag-refer kadagiti gagayyem tapno makaurnong ti puntos a maisukat iti agas iti COMDX Clinic Pharmacy laeng.",
-        loginTab: "Ag-Sign In",
-        registerTab: "Baro a Pasyente",
-        emailLabel: "Email wenno Numero ti Selpon",
-        passwordLabel: "Password",
-        fullNameLabel: "Intero a Nagan",
-        signInBtn: "Sumrek iti Portal",
-        createAccountBtn: "Agaramid ti Account",
-        continueGuestBtn: "Agtultuloy kas Bisita (Buya Laeng)",
-        promoHeadline: "Tinawen a Community Care Pass — ₱999/Tawen (12 LIBRE a Check-up + Agingga 50% Diskwento!)",
-        promoSubheadline: "Alaen ti ₱999 tinawen a subscription ket umawat ti 12 a LIBRE a check-up iti doktor, agingga 50% diskwento iti laboratoryo, ken puntos para iti agas.",
-        avail999Btn: "Alaen ti ₱999 Annual Pass",
-        discountBannerNote: "Makainut ti agingga 50% dagiti subscriber kadagiti serbisio!",
-        includedBenefitLabel: "Karaman a Benepisio",
-        twelveCheckupsTitle: "12 Libre a Check-up / Tawen",
-        bullet1: "12 Konsultasyon iti Doktor (₱0 bayad)",
-        bullet2: "Agingga 50% Diskwento kadagiti Amin a Laboratoryo",
-        bullet3: "+150 Puntos iti Agas tunggal Gayyem a Na-refer",
-        packagesSectionTitle: "Dagiti Diagnostic Package ken Subscription Bundle",
-        packagesSectionSub: "Ag-subscribe iti ₱999 Annual Pass tapno magun-od ti 12 a libre a check-up ken diskwento iti baba.",
-        catAll: "Amin a Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Masikog ken Ubing",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilien ken Ag-subscribe",
-        freeCheckupTag: "Karaman ti 12 LIBRE a Check-up",
-        paymentPortalTitle: "Natalged a Pagbayadan ti COMDX",
-        guestModalTitle: "Masapul ti Account ti Miyembro",
-        guestModalDesc: "Agbuybuya ka ita kas Bisita. Ag-sign in wenno agparehistro tapno maka-subscribe ken makagun-od ti libre a check-up.",
-        keepBrowsingBtn: "Agtultuloy nga Agbuya",
-        medHistoryTitle: "Rekord Medikal ken Pakasaritaan ti Pasyente",
-        medHistorySub: "Kumpleto a listaan dagiti check-up mo, vital signs, diagnosis ti doktor, ken resulta ti laboratoryo.",
-        txHistoryTitle: "Pakasaritaan ti Transaksyon ken Opisyal a Resibo",
-        txHistorySub: "Suroten amin a bayad mo iti subscription, diskwento iti serbisio, ken panagsukat ti agas."
-      },
-      hil: {
-        brandSubtitle: "Diagnostiko sang Komunidad",
-        mottoBadge: "Sarang Maabot nga Pag-atipan, Mapag-on nga Komunidad",
-        sidebarClinicSection: "Portal sang Klinika kag Pasyente",
-        navHome: "Pamuno",
-        navPackages: "Mga Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Mag-refer kag Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Nagatan-aw ka lang bilang bisita. Mag-sign in ukon magparehistro agud maka-subscribe, makatipon sang puntos, kag makakuha sang 12 ka libre nga check-up.",
-        signInNow: "Mag-Sign In / Rehistro",
-        backToHome: "Balik sa Pamuno",
-        landingIntro: "Ang COMDX isa ka moderno nga klinika sang komunidad nga nagahatag sang barato nga serbisyo medikal para sa tagsa ka pamilya nga Pilipino. Sa amon ₱999/tuig nga Annual Care Pass, may ara ka sang 12 ka LIBRE nga check-up sa doktor, tubtob 50% diskwento sa laboratoryo, kag puntos nga ibaylo sa bulong sa COMDX Pharmacy.",
-        explorePackagesBtn: "Tan-awa ang ₱999 Mga Pakete",
-        guestPreviewBtn: "Tan-awa bilang Bisita",
-        annualPassLabel: "Tuigan nga Community Care Pass",
-        perYear: "/ tuig",
-        perk12Checkups: "12 ka LIBRE nga Check-up sa Doktor kada tuig (₱0 bayad)",
-        perkDiscount: "Tubtob 50% Diskwento para sa subscribers sa tanan nga laboratoryo",
-        perkPoints: "+150 Puntos sa Bulong kada abyan nga ma-refer sa COMDX Pharmacy",
-        perkRecords: "Digital nga Rekord Medikal kag Transaksyon sa 12 ka lenggwahe",
-        aboutComdxTag: "Parte sa COMDX Clinic",
-        whyComdxTitle: "Ngaa Nagasalig ang Pamilya sa COMDX",
-        whyComdxSub: "Nagatingob sang kalidad nga diagnostiko, libre nga check-up, kag libre nga bulong para sa komunidad.",
-        pillar1Title: "12 Libre nga Tuigan nga Check-up",
-        pillar1Desc: "Ang regular nga pagpatan-aw nagalikaw sa malala nga balatian. Sakop sang ₱999 ang 12 ka konsultasyon sa doktor bilog nga tuig.",
-        pillar2Title: "Tubtob 50% Diskwento",
-        pillar2Desc: "Ang aktibo nga subscribers may awtomatiko nga tubtob 50% diskwento sa mga diagnostic bundle kag blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Mag-refer sang mga abyan agud makatipon sang puntos nga ibaylo sa bulong sa COMDX Clinic Pharmacy lamang.",
-        loginTab: "Mag-Sign In",
-        registerTab: "Bag-o nga Pasyente",
-        emailLabel: "Email ukon Numero sang Selpon",
-        passwordLabel: "Password",
-        fullNameLabel: "Bug-os nga Ngalan",
-        signInBtn: "Sulod sa Portal",
-        createAccountBtn: "Maghimo sang Account",
-        continueGuestBtn: "Padayon bilang Bisita (Tan-aw Lang)",
-        promoHeadline: "Tuigan nga Community Care Pass — ₱999/Tuig (12 LIBRE nga Check-up + Tubtob 50% Diskwento!)",
-        promoSubheadline: "Kuhaa ang ₱999 tuigan nga subscription kag makabaton sang 12 ka LIBRE nga check-up sa doktor, tubtob 50% diskwento sa laboratoryo, kag puntos para sa bulong.",
-        avail999Btn: "Kuhaa ang ₱999 Annual Pass",
-        discountBannerNote: "Makakinot sang tubtob 50% ang mga subscriber sa mga serbisyo!",
-        includedBenefitLabel: "Nalakip nga Benepisyo",
-        twelveCheckupsTitle: "12 Libre nga Check-up / Tuig",
-        bullet1: "12 Konsultasyon sa Doktor (₱0 bayad)",
-        bullet2: "Tubtob 50% Diskwento sa Tanan nga Laboratoryo",
-        bullet3: "+150 Puntos sa Bulong kada Abyan nga Na-refer",
-        packagesSectionTitle: "Mga Diagnostic Package kag Subscription Bundle",
-        packagesSectionSub: "Mag-subscribe sa ₱999 Annual Pass agud makuha ang 12 ka libre nga check-up kag diskwento sa idalom.",
-        catAll: "Tanan nga Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Nagabusong kag Bata",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilia kag Mag-subscribe",
-        freeCheckupTag: "Nalakip ang 12 LIBRE nga Check-up",
-        paymentPortalTitle: "Luwas nga Balayran sang COMDX",
-        guestModalTitle: "Kinahanglan sang Account sang Miyembro",
-        guestModalDesc: "Nagatan-aw ka subong bilang Bisita. Mag-sign in ukon magparehistro agud maka-subscribe kag makakuha sang libre nga check-up.",
-        keepBrowsingBtn: "Padayon sa Pagtan-aw",
-        medHistoryTitle: "Rekord Medikal kag Kasaysayan sang Pasyente",
-        medHistorySub: "Kompleto nga listahan sang imo check-up, vital signs, diagnosis sang doktor, kag resulta sang laboratoryo.",
-        txHistoryTitle: "Kasaysayan sang Transaksyon kag Opisyal nga Resibo",
-        txHistorySub: "Sunda ang tanan mo nga bayad sa subscription, diskwento sa serbisyo, kag pagbaylo sang bulong."
-      },
-      pam: {
-        brandSubtitle: "Pangkomunidad a Diyagnostiko",
-        mottoBadge: "Abot-Kayang Pamanese, Masikan a Komunidad",
-        sidebarClinicSection: "Portal ning Klinika at Pasyente",
-        navHome: "Umpisa",
-        navPackages: "Ding Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Mag-refer at Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Manalbe ka mu bilang bisita. Mag-sign in o magpalista ban maka-subscribe, makatipun puntos, at makatanggap 12 libreng check-up.",
-        signInNow: "Mag-Sign In / Magpalista",
-        backToHome: "Mibalik king Umpisa",
-        landingIntro: "Ing COMDX metung yang modernung klinika ning komunidad a mamye murang serbisyung medikal para king balang pamilyang Pilipinu. King kekaming ₱999/banua a Annual Care Pass, atin kang 12 LIBRENG check-up king doktor, anggang 50% diskwento king laboratoryo, at puntos a apalit king panulu king COMDX Pharmacy.",
-        explorePackagesBtn: "Lawen ding ₱999 Pakete",
-        guestPreviewBtn: "Lawe bilang Bisita",
-        annualPassLabel: "Banuang Community Care Pass",
-        perYear: "/ banua",
-        perk12Checkups: "12 LIBRENG Check-up king Doktor balang banua (₱0 bayad)",
-        perkDiscount: "Anggang 50% Diskwento para karing subscriber karing sablang laboratoryo",
-        perkPoints: "+150 Puntos king Panulu balang kaluguran a ma-refer king COMDX Pharmacy",
-        perkRecords: "Digital a Rekord Medikal at Transaksyon king 12 amanu king Pilipinas",
-        aboutComdxTag: "Tungkul king COMDX Clinic",
-        whyComdxTitle: "Nung Bakit Magtiwala ing Pamilya king COMDX",
-        whyComdxSub: "Piyabe-abe na ing mayap a diyagnostiko, libreng check-up, at libreng panulu para king komunidad.",
-        pillar1Title: "12 Libreng Banuang Check-up",
-        pillar1Desc: "Ing regular a pamanalbe king doktor makaiwas king maragul a sakit. Sakup ning ₱999 ing 12 konsultasyon king mabilug a banua.",
-        pillar2Title: "Anggang 50% Diskwento",
-        pillar2Desc: "Ding aktibung subscriber atin lang automatikung anggang 50% diskwento karing diagnostic bundle at blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Mag-refer karing kaluguran ban makatipun puntos a apalit panulu king COMDX Clinic Pharmacy mu.",
-        loginTab: "Mag-Sign In",
-        registerTab: "Bayung Pasyente",
-        emailLabel: "Email o Numero ning Cellphone",
-        passwordLabel: "Password",
-        fullNameLabel: "Mabilug a Lagyu",
-        signInBtn: "Lungub king Portal",
-        createAccountBtn: "Gawang Account",
-        continueGuestBtn: "Isundu bilang Bisita (Lawe Mu)",
-        promoHeadline: "Banuang Community Care Pass — ₱999/Banua (12 LIBRENG Check-up + Anggang 50% Diskwento!)",
-        promoSubheadline: "Kuanan ing ₱999 banuang subscription at tanggapan ing 12 LIBRENG check-up king doktor, anggang 50% diskwento king laboratoryo, at puntos para king panulu.",
-        avail999Btn: "Kuanan ing ₱999 Annual Pass",
-        discountBannerNote: "Makatipid lang anggang 50% ding subscriber karing serbisyu!",
-        includedBenefitLabel: "Kayabeng Benepisyu",
-        twelveCheckupsTitle: "12 Libreng Check-up / Banua",
-        bullet1: "12 Konsultasyon king Doktor (₱0 bayad)",
-        bullet2: "Anggang 50% Diskwento karing Sablang Laboratoryo",
-        bullet3: "+150 Puntos king Panulu balang Kaluguran a Na-refer",
-        packagesSectionTitle: "Ding Diagnostic Package at Subscription Bundle",
-        packagesSectionSub: "Mag-subscribe king ₱999 Annual Pass ban akua ing 12 libreng check-up at diskwento king lalam.",
-        catAll: "Sablang Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Mabuktut at Anak",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilian at Mag-subscribe",
-        freeCheckupTag: "Kayabe ing 12 LIBRENG Check-up",
-        paymentPortalTitle: "Ligtas a Bayaran ning COMDX",
-        guestModalTitle: "Kailangan ing Account ning Miyembru",
-        guestModalDesc: "Manalbe ka ngeni bilang Bisita. Mag-sign in o magpalista ban maka-subscribe at makatanggap libreng check-up.",
-        keepBrowsingBtn: "Isundu ing Pamanalbe",
-        medHistoryTitle: "Rekord Medikal at Kasalesayan ning Pasyente",
-        medHistorySub: "Kumpletung listahan ding kekang check-up, vital signs, diagnosis ning doktor, at resulta ning laboratoryo.",
-        txHistoryTitle: "Kasalesayan ning Transaksyon at Opisyal a Resibo",
-        txHistorySub: "Tuki-tukian ding sablang bayad mu king subscription, diskwento king serbisyu, at pamagpalit panulu."
-      },
-      bcl: {
-        brandSubtitle: "Pangkomunidad na Diyagnostiko",
-        mottoBadge: "Abot-Kayang Pag-ataman, Makusog na Komunidad",
-        sidebarClinicSection: "Portal kan Klinika asin Pasyente",
-        navHome: "Kapinunan",
-        navPackages: "Mga Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Mag-refer asin Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Naghihiling ka sana bilang bisita. Mag-sign in o magparehistro tanganing maka-subscribe, makatipon nin puntos, asin makakua nin 12 libreng check-up.",
-        signInNow: "Mag-Sign In / Magparehistro",
-        backToHome: "Balik sa Kapinunan",
-        landingIntro: "An COMDX sarong modernong klinika kan komunidad na nagtatao nin baratong serbisyong medikal para sa lambang pamilyang Pilipino. Sa samuyang ₱999/taon na Annual Care Pass, igwa ka nin 12 LIBRENG check-up sa doktor, sagkod 50% diskwento sa laboratoryo, asin puntos na pwedeng iribay sa bulong sa COMDX Pharmacy.",
-        explorePackagesBtn: "Hilingon an ₱999 Mga Pakete",
-        guestPreviewBtn: "Hilingon bilang Bisita",
-        annualPassLabel: "Taunan na Community Care Pass",
-        perYear: "/ taon",
-        perk12Checkups: "12 LIBRENG Check-up sa Doktor kada taon (₱0 bayad)",
-        perkDiscount: "Sagkod 50% Diskwento para sa mga subscriber sa gabos na laboratoryo",
-        perkPoints: "+150 Puntos sa Bulong kada amigo na ma-refer sa COMDX Pharmacy",
-        perkRecords: "Digital na Rekord Medikal asin Transaksyon sa 12 tataramon sa Pilipinas",
-        aboutComdxTag: "Manungod sa COMDX Clinic",
-        whyComdxTitle: "Tano Nagtitiwala an Pamilya sa COMDX",
-        whyComdxSub: "Pinagsasaro an kalidad na diyagnostiko, libreng check-up, asin libreng bulong para sa komunidad.",
-        pillar1Title: "12 Libreng Taunan na Check-up",
-        pillar1Desc: "An regular na pagpapahiling sa doktor nakakalikay sa grabeng helang. Sakop kan ₱999 an 12 konsultasyon bilog na taon.",
-        pillar2Title: "Sagkod 50% Diskwento",
-        pillar2Desc: "An mga aktibong subscriber igwa nin awtomatikong sagkod 50% diskwento sa mga diagnostic bundle asin blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Mag-refer nin mga amigo tanganing makatipon nin puntos na iribay sa bulong sa COMDX Clinic Pharmacy sana.",
-        loginTab: "Mag-Sign In",
-        registerTab: "Bagong Pasyente",
-        emailLabel: "Email o Numero nin Selpon",
-        passwordLabel: "Password",
-        fullNameLabel: "Bilug na Pangaran",
-        signInBtn: "Maglaog sa Portal",
-        createAccountBtn: "Maggibo nin Account",
-        continueGuestBtn: "Magpadagos bilang Bisita (Hiling Sana)",
-        promoHeadline: "Taunan na Community Care Pass — ₱999/Taon (12 LIBRENG Check-up + Sagkod 50% Diskwento!)",
-        promoSubheadline: "Kuahon an ₱999 taunan na subscription asin mag-ako nin 12 LIBRENG check-up sa doktor, sagkod 50% diskwento sa laboratoryo, asin puntos para sa bulong.",
-        avail999Btn: "Kuahon an ₱999 Annual Pass",
-        discountBannerNote: "Nakatitipid nin sagkod 50% an mga subscriber sa mga serbisyo!",
-        includedBenefitLabel: "Kaibang Benepisyo",
-        twelveCheckupsTitle: "12 Libreng Check-up / Taon",
-        bullet1: "12 Konsultasyon sa Doktor (₱0 bayad)",
-        bullet2: "Sagkod 50% Diskwento sa Gabos na Laboratoryo",
-        bullet3: "+150 Puntos sa Bulong kada Amigo na Na-refer",
-        packagesSectionTitle: "Mga Diagnostic Package asin Subscription Bundle",
-        packagesSectionSub: "Mag-subscribe sa ₱999 Annual Pass tanganing makua an 12 libreng check-up asin diskwento sa ibaba.",
-        catAll: "Gabos na Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Bados asin Aki",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilion asin Mag-subscribe",
-        freeCheckupTag: "Kaiba an 12 LIBRENG Check-up",
-        paymentPortalTitle: "Ligtas na Bayadan kan COMDX",
-        guestModalTitle: "Kaipuhan nin Account kan Miyembro",
-        guestModalDesc: "Naghihiling ka ngunyan bilang Bisita. Mag-sign in o magparehistro tanganing maka-subscribe asin makakua nin libreng check-up.",
-        keepBrowsingBtn: "Magpadagos sa Paghiling",
-        medHistoryTitle: "Rekord Medikal asin Kasaysayan kan Pasyente",
-        medHistorySub: "Kumpletong listahan kan saimong check-up, vital signs, diagnosis kan doktor, asin resulta kan laboratoryo.",
-        txHistoryTitle: "Kasaysayan kan Transaksyon asin Opisyal na Resibo",
-        txHistorySub: "Sundan an gabos mong bayad sa subscription, diskwento sa serbisyo, asin pagribay nin bulong."
-      },
-      war: {
-        brandSubtitle: "Pangkomunidad nga Diyagnostiko",
-        mottoBadge: "Maabot nga Pag-ataman, Makusog nga Komunidad",
-        sidebarClinicSection: "Portal han Klinika ngan Pasyente",
-        navHome: "Tinikangan",
-        navPackages: "Mga Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Mag-refer ngan Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Nagkikita ka la sugad nga bisita. Pag-sign in o pagparehistro basi maka-subscribe, makatirok hin puntos, ngan makakuha hin 12 libre nga check-up.",
-        signInNow: "Pag-Sign In / Rehistro",
-        backToHome: "Balik ha Tinikangan",
-        landingIntro: "An COMDX usa nga moderno nga klinika han komunidad nga naghahatag hin barato nga serbisyo medikal para ha tagsa nga pamilya nga Pilipino. Ha amon ₱999/tuig nga Annual Care Pass, may-ada ka 12 LIBRE nga check-up ha doktor, tubtob 50% diskwento ha laboratoryo, ngan puntos nga igbalyo hin tambal ha COMDX Pharmacy.",
-        explorePackagesBtn: "Kitaa an ₱999 Mga Pakete",
-        guestPreviewBtn: "Kitaa sugad nga Bisita",
-        annualPassLabel: "Tinuig nga Community Care Pass",
-        perYear: "/ tuig",
-        perk12Checkups: "12 LIBRE nga Check-up ha Doktor kada tuig (₱0 bayad)",
-        perkDiscount: "Tubtob 50% Diskwento para ha mga subscriber ha ngatanan nga laboratoryo",
-        perkPoints: "+150 Puntos ha Tambal kada sangkay nga ma-refer ha COMDX Pharmacy",
-        perkRecords: "Digital nga Rekord Medikal ngan Transaksyon ha 12 pinulongan ha Pilipinas",
-        aboutComdxTag: "Mahitungod han COMDX Clinic",
-        whyComdxTitle: "Kay Ano Nasarig an Pamilya ha COMDX",
-        whyComdxSub: "Gintatarampo an kalidad nga diyagnostiko, libre nga check-up, ngan libre nga tambal para ha komunidad.",
-        pillar1Title: "12 Libre nga Tinuig nga Check-up",
-        pillar1Desc: "An regular nga pagpakita ha doktor nakakalikay ha grabe nga sakit. Sakop han ₱999 an 12 konsultasyon ha bug-os nga tuig.",
-        pillar2Title: "Tubtob 50% Diskwento",
-        pillar2Desc: "An aktibo nga subscribers may awtomatiko nga tubtob 50% diskwento ha mga diagnostic bundle ngan blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Mag-refer hin mga sangkay basi makatirok hin puntos nga igbalyo hin tambal ha COMDX Clinic Pharmacy la.",
-        loginTab: "Pag-Sign In",
-        registerTab: "Bag-o nga Pasyente",
-        emailLabel: "Email o Numero han Selpon",
-        passwordLabel: "Password",
-        fullNameLabel: "Bug-os nga Ngaran",
-        signInBtn: "Sulod ha Portal",
-        createAccountBtn: "Paghimo hin Account",
-        continueGuestBtn: "Padayon sugad nga Bisita (Kita La)",
-        promoHeadline: "Tinuig nga Community Care Pass — ₱999/Tuig (12 LIBRE nga Check-up + Tubtob 50% Diskwento!)",
-        promoSubheadline: "Kuhaa an ₱999 tinuig nga subscription ngan makakarawat hin 12 LIBRE nga check-up ha doktor, tubtob 50% diskwento ha laboratoryo, ngan puntos para hin tambal.",
-        avail999Btn: "Kuhaa an ₱999 Annual Pass",
-        discountBannerNote: "Nakatitipid hin tubtob 50% an mga subscriber ha mga serbisyo!",
-        includedBenefitLabel: "Upod nga Benepisyo",
-        twelveCheckupsTitle: "12 Libre nga Check-up / Tuig",
-        bullet1: "12 Konsultasyon ha Doktor (₱0 bayad)",
-        bullet2: "Tubtob 50% Diskwento ha Ngatanan nga Laboratoryo",
-        bullet3: "+150 Puntos ha Tambal kada Sangkay nga Na-refer",
-        packagesSectionTitle: "Mga Diagnostic Package ngan Subscription Bundle",
-        packagesSectionSub: "Mag-subscribe ha ₱999 Annual Pass basi makuha an 12 libre nga check-up ngan diskwento ha ubos.",
-        catAll: "Ngatanan nga Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Burod ngan Bata",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilia ngan Mag-subscribe",
-        freeCheckupTag: "Upod an 12 LIBRE nga Check-up",
-        paymentPortalTitle: "Talwas nga Baraydan han COMDX",
-        guestModalTitle: "Kinahanglan hin Account han Miyembro",
-        guestModalDesc: "Nagkikita ka yana sugad nga Bisita. Pag-sign in o pagparehistro basi maka-subscribe ngan makakuha hin libre nga check-up.",
-        keepBrowsingBtn: "Padayon ha Pagkita",
-        medHistoryTitle: "Rekord Medikal ngan Kasaysayan han Pasyente",
-        medHistorySub: "Kumpleto nga listahan han imo check-up, vital signs, diagnosis han doktor, ngan resulta han laboratoryo.",
-        txHistoryTitle: "Kasaysayan han Transaksyon ngan Opisyal nga Resibo",
-        txHistorySub: "Sunda an ngatanan mo nga bayad ha subscription, diskwento ha serbisyo, ngan pagbalyo hin tambal."
-      },
-      pag: {
-        brandSubtitle: "Diagnostiko na Komunidad",
-        mottoBadge: "Naabot ya Panangasikaso, Mabiskeg ya Komunidad",
-        sidebarClinicSection: "Portal na Klinika tan Pasyente",
-        navHome: "Gapo",
-        navPackages: "Saray Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Man-refer tan Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Mannengneng ka labat bilang bisita. Man-sign in o manparehistro pian maka-subscribe, makatipon na puntos, tan makagamor na 12 libren check-up.",
-        signInNow: "Man-Sign In / Parehistro",
-        backToHome: "Pawil ed Gapo",
-        landingIntro: "Say COMDX et sakey ya modernon klinika na komunidad ya mangiiter na abot-kayan serbisyo medikal para ed balang pamilyan Pilipino. Ed ₱999/taon ya Annual Care Pass mi, walaan ka na 12 LIBREN check-up ed doktor, anggad 50% diskwento ed laboratoryo, tan puntos ya isalat ed tambal ed COMDX Pharmacy.",
-        explorePackagesBtn: "Nengnengen iray ₱999 Pakete",
-        guestPreviewBtn: "Nengneng bilang Bisita",
-        annualPassLabel: "Tinaon ya Community Care Pass",
-        perYear: "/ taon",
-        perk12Checkups: "12 LIBREN Check-up ed Doktor kada taon (₱0 bayad)",
-        perkDiscount: "Anggad 50% Diskwento para ed saray subscriber ed amin ya laboratoryo",
-        perkPoints: "+150 Puntos ed Tambal kada kaaro ya na-refer ed COMDX Pharmacy",
-        perkRecords: "Digital ya Rekord Medikal tan Transaksyon ed 12 salita ed Pilipinas",
-        aboutComdxTag: "Nipaakar ed COMDX Clinic",
-        whyComdxTitle: "Akin et Manmatalek so Pamilya ed COMDX",
-        whyComdxSub: "Pantitiponen to so kalidad ya diagnostiko, libren check-up, tan libren tambal para ed komunidad.",
-        pillar1Title: "12 Libren Tinaon ya Check-up",
-        pillar1Desc: "Say regular ya panagpanengneng ed doktor et naiwasan to so graben sakit. Sakop na ₱999 so 12 konsultasyon ed interon taon.",
-        pillar2Title: "Anggad 50% Diskwento",
-        pillar2Desc: "Saray aktibon subscriber et walay automatikon anggad 50% diskwento ed saray diagnostic bundle tan blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Man-refer na saray kaaro pian makatipon na puntos ya isalat ed tambal ed COMDX Clinic Pharmacy labat.",
-        loginTab: "Man-Sign In",
-        registerTab: "Balon Pasyente",
-        emailLabel: "Email o Numero na Selpon",
-        passwordLabel: "Password",
-        fullNameLabel: "Interon Ngaran",
-        signInBtn: "Loob ed Portal",
-        createAccountBtn: "Manggawa na Account",
-        continueGuestBtn: "Ituloy bilang Bisita (Nengneng Labat)",
-        promoHeadline: "Tinaon ya Community Care Pass — ₱999/Taon (12 LIBREN Check-up + Anggad 50% Diskwento!)",
-        promoSubheadline: "Alaen so ₱999 tinaon ya subscription tan makaawat na 12 LIBREN check-up ed doktor, anggad 50% diskwento ed laboratoryo, tan puntos para ed tambal.",
-        avail999Btn: "Alaen so ₱999 Annual Pass",
-        discountBannerNote: "Makatipid na anggad 50% iray subscriber ed saray serbisyo!",
-        includedBenefitLabel: "Kaiban Benepisyo",
-        twelveCheckupsTitle: "12 Libren Check-up / Taon",
-        bullet1: "12 Konsultasyon ed Doktor (₱0 bayad)",
-        bullet2: "Anggad 50% Diskwento ed Amin ya Laboratoryo",
-        bullet3: "+150 Puntos ed Tambal kada Kaaro ya Na-refer",
-        packagesSectionTitle: "Saray Diagnostic Package tan Subscription Bundle",
-        packagesSectionSub: "Man-subscribe ed ₱999 Annual Pass pian naala so 12 libren check-up tan diskwento ed leksab.",
-        catAll: "Amin ya Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Malukon tan Ugaw",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilian tan Man-subscribe",
-        freeCheckupTag: "Kaiba so 12 LIBREN Check-up",
-        paymentPortalTitle: "Seguradon Panagbayaran na COMDX",
-        guestModalTitle: "Nakaukolan so Account na Miyembro",
-        guestModalDesc: "Mannengneng ka natan bilang Bisita. Man-sign in o manparehistro pian maka-subscribe tan makagamor na libren check-up.",
-        keepBrowsingBtn: "Ituloy so Pannengneng",
-        medHistoryTitle: "Rekord Medikal tan Awaran na Pasyente",
-        medHistorySub: "Kumpleton listaan na check-up mo, vital signs, diagnosis na doktor, tan resulta na laboratoryo.",
-        txHistoryTitle: "Awaran na Transaksyon tan Opisyal ya Resibo",
-        txHistorySub: "Tumboken amin ya bayad mo ed subscription, diskwento ed serbisyo, tan panagsalat na tambal."
-      },
-      tsg: {
-        brandSubtitle: "Diagnostik sin Komunidad",
-        mottoBadge: "Maabut Pag-ipat, Makusug Komunidad",
-        sidebarClinicSection: "Portal sin Klinik iban Pasyente",
-        navHome: "Tagnaan",
-        navPackages: "Manga Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Mag-refer iban Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Nagkita kaw sadja biya bisita. Pag-sign in atawa paglista ha supaya maka-subscribe, makatipun puntos, iban makakawa sin 12 libreng check-up.",
-        signInNow: "Pag-Sign In / Lista",
-        backToHome: "Balik ha Tagnaan",
-        landingIntro: "In COMDX hambuuk moderno klinik sin komunidad nagdihil sin mura serbisyo medikal para ha tiyap-tiyap pamilya Pilipino. Ha ₱999/tahun Annual Care Pass namu, aun kaw 12 LIBRENG check-up ha doktor, sampay 50% diskwento ha laboratoryo, iban puntos pagbaylu sin ubat ha COMDX Pharmacy.",
-        explorePackagesBtn: "Kitaa in ₱999 Manga Pakete",
-        guestPreviewBtn: "Kitaa biya Bisita",
-        annualPassLabel: "Tahun-tahun Community Care Pass",
-        perYear: "/ tahun",
-        perk12Checkups: "12 LIBRENG Check-up ha Doktor tiyap tahun (₱0 bayad)",
-        perkDiscount: "Sampay 50% Diskwento para ha manga subscriber ha katan laboratoryo",
-        perkPoints: "+150 Puntos ha Ubat tiyap bagay ma-refer ha COMDX Pharmacy",
-        perkRecords: "Digital Rekord Medikal iban Transaksyon ha 12 bahasa ha Pilipinas",
-        aboutComdxTag: "Pasal sin COMDX Clinic",
-        whyComdxTitle: "Mayta Nagkahagad in Pamilya ha COMDX",
-        whyComdxSub: "Nagsambuuk sin marayaw diagnostik, libreng check-up, iban libreng ubat para ha komunidad.",
-        pillar1Title: "12 Libreng Tahun-tahun Check-up",
-        pillar1Desc: "In regular pagpakita ha doktor makalayu ha sakit mabugat. Sakup sin ₱999 in 12 konsultasyon ha tibuuk tahun.",
-        pillar2Title: "Sampay 50% Diskwento",
-        pillar2Desc: "In aktibo subscriber aun awtomatiko sampay 50% diskwento ha manga diagnostic bundle iban blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Mag-refer sin bagay supaya makatipun puntos pagbaylu sin ubat ha COMDX Clinic Pharmacy sadja.",
-        loginTab: "Pag-Sign In",
-        registerTab: "Ba'gu Pasyente",
-        emailLabel: "Email atawa Numero Selpon",
-        passwordLabel: "Password",
-        fullNameLabel: "Tibuuk Ngan",
-        signInBtn: "Sud ha Portal",
-        createAccountBtn: "Hinang Account",
-        continueGuestBtn: "Padayun biya Bisita (Kita Sadja)",
-        promoHeadline: "Tahun-tahun Community Care Pass — ₱999/Tahun (12 LIBRENG Check-up + Sampay 50% Diskwento!)",
-        promoSubheadline: "Kawaun in ₱999 tahun-tahun subscription iban makataima sin 12 LIBRENG check-up ha doktor, sampay 50% diskwento ha laboratoryo, iban puntos para ha ubat.",
-        avail999Btn: "Kawaun in ₱999 Annual Pass",
-        discountBannerNote: "Makatipid sampay 50% in manga subscriber ha manga serbisyo!",
-        includedBenefitLabel: "Lamud Benepisyo",
-        twelveCheckupsTitle: "12 Libreng Check-up / Tahun",
-        bullet1: "12 Konsultasyon ha Doktor (₱0 bayad)",
-        bullet2: "Sampay 50% Diskwento ha Katan Laboratoryo",
-        bullet3: "+150 Puntos ha Ubat tiyap Bagay Na-refer",
-        packagesSectionTitle: "Manga Diagnostic Package iban Subscription Bundle",
-        packagesSectionSub: "Pag-subscribe ha ₱999 Annual Pass ha supaya makawa in 12 libreng check-up iban diskwento ha baba.",
-        catAll: "Katan Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Burus iban Bata",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilia iban Mag-subscribe",
-        freeCheckupTag: "Lamud in 12 LIBRENG Check-up",
-        paymentPortalTitle: "Salama Bayaran sin COMDX",
-        guestModalTitle: "Kagunahan Account sin Miyembro",
-        guestModalDesc: "Nagkita kaw bihaun biya Bisita. Pag-sign in atawa paglista ha supaya maka-subscribe iban makakawa sin libreng check-up.",
-        keepBrowsingBtn: "Padayun Magkita",
-        medHistoryTitle: "Rekord Medikal iban Kasaysayan sin Pasyente",
-        medHistorySub: "Kumpleto listahan sin check-up mu, vital signs, diagnosis sin doktor, iban resulta sin laboratoryo.",
-        txHistoryTitle: "Kasaysayan sin Transaksyon iban Opisyal Resibo",
-        txHistorySub: "Uruna in katan bayad mu ha subscription, diskwento ha serbisyo, iban pagbaylu sin ubat."
-      },
-      mrw: {
-        brandSubtitle: "Diagnostik o Komunidad",
-        mottoBadge: "Khagaga a Kapagipat, Mabager a Komunidad",
-        sidebarClinicSection: "Portal o Klinika ago Pasyente",
-        navHome: "Po-onan",
-        navPackages: "Manga Pakete",
-        navDashboard: "Health Pass",
-        navMedical: "Rekord Medikal",
-        navTransactions: "Transaksyon",
-        navRewards: "Mag-refer ago Botika",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Phagilay ka bo sa datar o bisita. Pag-sign in odi na paglista ka an ka maka-subscribe, makatimo sa puntos, ago makakowa sa 12 libreng check-up.",
-        signInNow: "Pag-Sign In / Lista",
-        backToHome: "Kasoy ko Po-onan",
-        landingIntro: "So COMDX na isa a bago a klinika o komunidad a pphagbgay sa mura a serbisyo medikal para ko omani pamilya a Pilipino. Ko ₱999/ragon a Annual Care Pass ami, adn a 12 LIBRENG check-up ka ko doktor, taman sa 50% diskwento ko laboratoryo, ago puntos a isambi sa bolong ko COMDX Pharmacy.",
-        explorePackagesBtn: "Ilay so ₱999 Manga Pakete",
-        guestPreviewBtn: "Ilay sa datar o Bisita",
-        annualPassLabel: "Omani Ragon a Community Care Pass",
-        perYear: "/ ragon",
-        perk12Checkups: "12 LIBRENG Check-up ko Doktor omani ragon (₱0 bayad)",
-        perkDiscount: "Taman sa 50% Diskwento para ko manga subscriber ko langon a laboratoryo",
-        perkPoints: "+150 Puntos ko Bolong omani ginawai a ma-refer ko COMDX Pharmacy",
-        perkRecords: "Digital a Rekord Medikal ago Transaksyon ko 12 basa sa Pilipinas",
-        aboutComdxTag: "Makapantag ko COMDX Clinic",
-        whyComdxTitle: "Ino Phagisarig so Pamilya ko COMDX",
-        whyComdxSub: "Pphagisaan so mapiya a diagnostik, libreng check-up, ago libreng bolong para ko komunidad.",
-        pillar1Title: "12 Libreng Omani Ragon a Check-up",
-        pillar1Desc: "So regular a kapagilay ko doktor na phakarn ko mala a sakit. Sakop o ₱999 so 12 konsultasyon sa sold o ragon.",
-        pillar2Title: "Taman sa 50% Diskwento",
-        pillar2Desc: "So aktibo a subscriber na adn a awtomatiko a taman sa 50% diskwento ko manga diagnostic bundle ago blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Mag-refer sa manga ginawai an makatimo sa puntos a isambi sa bolong ko COMDX Clinic Pharmacy bo.",
-        loginTab: "Pag-Sign In",
-        registerTab: "Bago a Pasyente",
-        emailLabel: "Email odi na Numero o Selpon",
-        passwordLabel: "Password",
-        fullNameLabel: "Titho a Ngaran",
-        signInBtn: "Sold ko Portal",
-        createAccountBtn: "Mbaal sa Account",
-        continueGuestBtn: "Taros sa datar o Bisita (Ilay Bo)",
-        promoHeadline: "Omani Ragon a Community Care Pass — ₱999/Ragon (12 LIBRENG Check-up + Taman sa 50% Diskwento!)",
-        promoSubheadline: "Kowaa so ₱999 omani ragon a subscription na makatarima ka sa 12 LIBRENG check-up ko doktor, taman sa 50% diskwento ko laboratoryo, ago puntos para ko bolong.",
-        avail999Btn: "Kowaa so ₱999 Annual Pass",
-        discountBannerNote: "Makatipid sa taman sa 50% so manga subscriber ko manga serbisyo!",
-        includedBenefitLabel: "Pakaid a Benepisyo",
-        twelveCheckupsTitle: "12 Libreng Check-up / Ragon",
-        bullet1: "12 Konsultasyon ko Doktor (₱0 bayad)",
-        bullet2: "Taman sa 50% Diskwento ko Langon a Laboratoryo",
-        bullet3: "+150 Puntos ko Bolong omani Ginawai a Na-refer",
-        packagesSectionTitle: "Manga Diagnostic Package ago Subscription Bundle",
-        packagesSectionSub: "Pag-subscribe ko ₱999 Annual Pass an makowa so 12 libreng check-up ago diskwento sa baba.",
-        catAll: "Langon a Pakete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Maogat ago Wata",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratoryo",
-        selectPackageBtn: "Pilia ago Pag-subscribe",
-        freeCheckupTag: "Pakaid so 12 LIBRENG Check-up",
-        paymentPortalTitle: "Ligtas a Bayadan o COMDX",
-        guestModalTitle: "Kailangan so Account o Miyembro",
-        guestModalDesc: "Phagilay ka imanto sa datar o Bisita. Pag-sign in odi na paglista ka an ka maka-subscribe ago makakowa sa libreng check-up.",
-        keepBrowsingBtn: "Taros sa Kapagilay",
-        medHistoryTitle: "Rekord Medikal ago Thotol ko Pasyente",
-        medHistorySub: "Kumpleto a listaan o check-up ka, vital signs, diagnosis o doktor, ago resulta o laboratoryo.",
-        txHistoryTitle: "Thotol ko Transaksyon ago Opisyal a Resibo",
-        txHistorySub: "Tondoga so langon a bayad ka ko subscription, diskwento ko serbisyo, ago kasambi sa bolong."
-      },
-      cbk: {
-        brandSubtitle: "Diagnostico del Comunidad",
-        mottoBadge: "Cuidao Accesible, Comunidad Fuerte",
-        sidebarClinicSection: "Portal del Clinica y Paciente",
-        navHome: "Principio",
-        navPackages: "Manga Paquete",
-        navDashboard: "Health Pass",
-        navMedical: "Record Medical",
-        navTransactions: "Transaccion",
-        navRewards: "Referi y Botica",
-        guestBadge: "Bisita (Guest)",
-        guestBannerText: "Ta mira lang tu como bisita. Hace sign in o registra para puede hace subscribe, gana puntos, y saca 12 libre check-up.",
-        signInNow: "Hace Sign In / Registra",
-        backToHome: "Volve na Principio",
-        landingIntro: "El COMDX amo un moderno clinica del comunidad que ta dale barato servicio medical para na cada familia Filipino. Con diamon ₱999/año Annual Care Pass, tiene tu 12 LIBRE check-up con el doctor, hasta 50% descuento na laboratorio, y puntos para cambia na medicina na COMDX Pharmacy.",
-        explorePackagesBtn: "Mira el ₱999 Manga Paquete",
-        guestPreviewBtn: "Mira como Bisita",
-        annualPassLabel: "Anual Community Care Pass",
-        perYear: "/ año",
-        perk12Checkups: "12 LIBRE Check-up con el Doctor cada año (₱0 pagada)",
-        perkDiscount: "Hasta 50% Descuento para na manga subscriber na todo laboratorio",
-        perkPoints: "+150 Puntos de Medicina cada amigo que ta referi na COMDX Pharmacy",
-        perkRecords: "Digital Record Medical y Transaccion na 12 lenguaje na Filipinas",
-        aboutComdxTag: "Acerca del COMDX Clinic",
-        whyComdxTitle: "Porque Ta Confia el Familia na COMDX",
-        whyComdxSub: "Ta junta el calidad diagnostico, libre check-up, y libre medicina para na comunidad.",
-        pillar1Title: "12 Libre Anual Check-up",
-        pillar1Desc: "El regular consulta con el doctor ta evita grave enfermedad. Cubierto del ₱999 el 12 consulta entero año.",
-        pillar2Title: "Hasta 50% Descuento",
-        pillar2Desc: "El manga activo subscriber tiene automatico hasta 50% descuento na manga diagnostic bundle y blood test.",
-        pillar3Title: "COMDX Pharmacy Rewards",
-        pillar3Desc: "Referi manga amigo para gana puntos que puede cambia medicina na COMDX Clinic Pharmacy lang.",
-        loginTab: "Hace Sign In",
-        registerTab: "Nuevo Paciente",
-        emailLabel: "Email o Numero de Celular",
-        passwordLabel: "Password",
-        fullNameLabel: "Entero Nombre",
-        signInBtn: "Entra na Portal",
-        createAccountBtn: "Hace Account",
-        continueGuestBtn: "Continua como Bisita (Mira Lang)",
-        promoHeadline: "Anual Community Care Pass — ₱999/Año (12 LIBRE Check-up + Hasta 50% Descuento!)",
-        promoSubheadline: "Saca el ₱999 anual subscription y recibi 12 LIBRE check-up con el doctor, hasta 50% descuento na laboratorio, y puntos para medicina.",
-        avail999Btn: "Saca el ₱999 Annual Pass",
-        discountBannerNote: "Ta ahorra hasta 50% el manga subscriber na manga servicio!",
-        includedBenefitLabel: "Incluido Beneficio",
-        twelveCheckupsTitle: "12 Libre Check-up / Año",
-        bullet1: "12 Consulta con el Doctor (₱0 pagada)",
-        bullet2: "Hasta 50% Descuento na Todo Laboratorio",
-        bullet3: "+150 Puntos de Medicina cada Amigo Referido",
-        packagesSectionTitle: "Manga Diagnostic Package y Subscription Bundle",
-        packagesSectionSub: "Hace subscribe na ₱999 Annual Pass para saca el 12 libre check-up y descuento abajo.",
-        catAll: "Todo Paquete",
-        catGeneral: "Annual Pass (₱999)",
-        catMaternal: "Preñada y Bata",
-        catSenior: "Senior Citizen",
-        catDiagnostics: "Laboratorio",
-        selectPackageBtn: "Escoge y Hace Subscribe",
-        freeCheckupTag: "Incluido 12 LIBRE Check-up",
-        paymentPortalTitle: "Seguro Pagada del COMDX",
-        guestModalTitle: "Necesita Account de Miembro",
-        guestModalDesc: "Ta mira tu ahora como Bisita. Favor hace sign in o registra para puede hace subscribe y saca libre check-up.",
-        keepBrowsingBtn: "Continua Mira",
-        medHistoryTitle: "Record Medical y Historia del Paciente",
-        medHistorySub: "Completo lista del tuyo check-up, vital signs, diagnosis del doctor, y resultado de laboratorio.",
-        txHistoryTitle: "Historia de Transaccion y Oficial Recibo",
-        txHistorySub: "Segui todo el tuyo pagada na subscription, descuento na servicio, y cambio de medicina."
       }
     };
 
@@ -1936,7 +1223,6 @@
      * =========================================================================
      */
     const AppState = {
-      lang: "en",
       publicDemo: false,
       currentView: "auth",
       selectedCategory: "all",
@@ -2051,10 +1337,6 @@
 
       init() {
         try {
-          const savedLang = localStorage.getItem("comdx_lang");
-          if (savedLang && i18nTranslations[savedLang]) {
-            this.lang = savedLang;
-          }
           const savedBranch = localStorage.getItem("comdx_branch");
           if (savedBranch && Object.prototype.hasOwnProperty.call(BranchData, savedBranch)) {
             this.selectedBranch = savedBranch;
@@ -2143,7 +1425,8 @@
           ...user,
           ...userState,
           isSubscribed: Boolean(user.isSubscribed),
-          points: Number(user.points) || 0
+          points: Number(user.points) || 0,
+          preferredLanguage: "en"
         };
         if (!sessionUser.referrals) sessionUser.referrals = [];
         if (!sessionUser.appointments) sessionUser.appointments = [];
@@ -2163,9 +1446,6 @@
           };
         }
         this.session = { role: user.role, user: sessionUser };
-        if (user.preferredLanguage && i18nTranslations[user.preferredLanguage]) {
-        this.lang = user.preferredLanguage;
-        }
         if (user.role === "user") {
           this.managedUsers = [{
             ...user,
@@ -2275,29 +1555,12 @@
 
     /**
      * =========================================================================
-     * MODULE 4: i18nController (Multi-Dialect Localization Engine)
+     * MODULE 4: i18nController
      * =========================================================================
      */
     const i18nController = {
       t(key) {
-        const dict = i18nTranslations[AppState.lang] || i18nTranslations.en;
-        return dict[key] || i18nTranslations.en[key] || key;
-      },
-
-      setLanguage(langCode) {
-        if (!i18nTranslations[langCode]) return;
-        AppState.lang = langCode;
-        if (AppState.session.role === "user" && AppState.session.user) {
-          AppState.session.user.preferredLanguage = langCode;
-          AppState.saveSession();
-        }
-        try {
-          localStorage.setItem("comdx_lang", langCode);
-        } catch (err) {
-          console.warn("Could not save language preference:", err);
-        }
-        UIRenderer.renderAll();
-        UIRenderer.showToast("Language / Dialect updated.", "info");
+        return i18nTranslations.en[key] || key;
       },
 
       applyTranslations() {
@@ -2418,7 +1681,7 @@
             password,
             referralCode: refCode,
             branchId: AppState.selectedBranch,
-            preferredLanguage: AppState.lang
+            preferredLanguage: "en"
           });
           const bootstrap = await window.ComdxApi.bootstrap();
           AppState.applyServerBootstrap(bootstrap);
@@ -3780,16 +3043,16 @@
 
         area.innerHTML = `
           <div class="flex items-center gap-1.5">
-            <div onclick="UIRenderer.navigateTo('${targetNav}')" class="cursor-pointer flex items-center gap-2 bg-slate-100 hover:bg-slate-200/70 border border-slate-200 px-2.5 py-1.5 rounded-xl transition">
-              <div class="w-6 h-6 rounded-full bg-medical-600 text-white text-xs font-bold flex items-center justify-center">
+            <div onclick="UIRenderer.navigateTo('${targetNav}')" class="header-user-profile cursor-pointer flex items-center gap-2 bg-slate-100 hover:bg-slate-200/70 border border-slate-200 px-2.5 py-1.5 rounded-xl transition">
+              <div class="header-user-avatar w-6 h-6 rounded-full bg-medical-600 text-white text-xs font-bold flex items-center justify-center">
                 ${user.name.charAt(0).toUpperCase()}
               </div>
-              <div class="hidden sm:block text-left">
-                <div class="text-xs font-bold text-slate-900 leading-none">${user.name.split(" ")[0]}</div>
+              <div class="header-user-details text-left">
+                <div class="header-user-name text-xs font-bold text-slate-900 leading-none">${user.name.split(" ")[0]}</div>
                 <div class="mt-0.5 leading-none">${roleBadge}</div>
               </div>
             </div>
-            <button onclick="AuthController.logout()" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Sign Out">
+            <button onclick="AuthController.logout()" class="header-sign-out p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Sign Out">
               <i data-lucide="log-out" class="w-4 h-4"></i>
             </button>
           </div>
@@ -4075,13 +3338,6 @@
         const age = user.age === null || typeof user.age === "undefined" ? "" : this.escapeHTML(user.age);
         const phone = this.escapeHTML(user.phone || "");
         const packageName = user.subscription ? this.escapeHTML(user.subscription.packageName) : "No active subscription";
-        const languages = [
-          ["en", "English (PH)"], ["tl", "Tagalog / Filipino"], ["ceb", "Cebuano (Bisaya)"],
-          ["ilo", "Ilocano"], ["hil", "Hiligaynon (Ilonggo)"], ["pam", "Kapampangan"],
-          ["bcl", "Bikolano (Central)"], ["war", "Waray-Waray"], ["pag", "Pangasinense"],
-          ["tsg", "Tausug"], ["mrw", "Maranao"], ["cbk", "Chavacano"]
-        ];
-
         container.innerHTML = `
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <section class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-xs">
@@ -4129,16 +3385,10 @@
 
             <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs h-fit">
               <div class="flex items-center gap-2">
-                <i data-lucide="languages" class="w-5 h-5 text-medical-700"></i>
-                <h3 class="font-display font-bold text-slate-900">Language / Dialect</h3>
+                <i data-lucide="map-pin" class="w-5 h-5 text-medical-700"></i>
+                <h3 class="font-display font-bold text-slate-900">Selected branch</h3>
               </div>
-              <p class="mt-2 text-xs leading-relaxed text-slate-500">Choose the language you prefer for the portal interface.</p>
-              <label for="langSelector" class="sr-only">Preferred language or dialect</label>
-              <select id="langSelector" onchange="i18nController.setLanguage(this.value)" class="mt-4 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-medical-500">
-                ${languages.map(([code, label]) => `<option value="${code}" ${AppState.lang === code ? "selected" : ""}>${label}</option>`).join("")}
-              </select>
-              <div class="mt-5 rounded-2xl bg-medical-50 border border-medical-100 p-4">
-                <p class="text-xs font-semibold text-medical-900">Selected branch</p>
+              <div class="mt-4 rounded-2xl bg-medical-50 border border-medical-100 p-4">
                 <p class="mt-1 text-xs text-medical-800">${BranchData[AppState.selectedBranch].name}</p>
               </div>
             </section>
@@ -4207,6 +3457,18 @@
         }).join("");
       },
 
+      fitDashboardLayout() {
+        const view = document.getElementById("view-dashboard");
+        const layout = view?.querySelector(".health-pass-layout");
+        if (!layout || !("zoom" in document.documentElement.style)) return;
+        const width = view.getBoundingClientRect().width;
+        if (!width) return;
+        const fitted = width < 800;
+        layout.classList.toggle("fitted", fitted);
+        const zoom = fitted ? String(width / 800) : "";
+        if (layout.style.zoom !== zoom) layout.style.zoom = zoom;
+      },
+
       renderDashboard() {
         const container = document.getElementById("dashboardContent");
         if (!container) return;
@@ -4243,28 +3505,28 @@
         const progressPct = Math.round((remainingCheckups / sub.totalCheckups) * 100);
 
         container.innerHTML = `
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-5 space-y-4">
-              <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 text-white p-6 shadow-xl">
-                <div class="flex items-center justify-between border-b border-white/15 pb-4">
-                  <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center">
+          <div class="health-pass-layout grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="health-pass-left lg:col-span-5 space-y-4">
+              <div class="health-pass-card rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 text-white p-6 shadow-xl">
+                <div class="health-pass-header flex items-center justify-between border-b border-white/15 pb-4">
+                  <div class="health-pass-brand flex items-center gap-2.5">
+                    <div class="health-pass-icon w-9 h-9 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center">
                       <i data-lucide="heart-pulse" class="w-5 h-5"></i>
                     </div>
                     <div>
-                      <div class="font-display font-bold text-sm">COMDX HEALTH PASS</div>
-                      <div class="text-[11px] text-emerald-300 font-semibold">UP TO 50% SERVICE DISCOUNT ACTIVE</div>
+                      <div class="health-pass-title font-display font-bold text-sm">COMDX HEALTH PASS</div>
+                      <div class="health-pass-subtitle text-[11px] text-emerald-300 font-semibold">UP TO 50% SERVICE DISCOUNT ACTIVE</div>
                     </div>
                   </div>
-                  <span class="px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950 text-[10px] font-extrabold uppercase">12 CHECK-UPS</span>
+                  <span class="health-pass-badge px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950 text-[10px] font-extrabold uppercase">12 CHECK-UPS</span>
                 </div>
 
-                <div class="py-4 space-y-3">
+                <div class="health-pass-body py-4 space-y-3">
                   <div>
                     <div class="text-[10px] uppercase tracking-wider text-slate-300">Member Name</div>
-                    <div class="font-display text-xl font-bold">${user.name}</div>
+                    <div class="health-pass-member-name font-display text-xl font-bold">${user.name}</div>
                   </div>
-                  <div class="grid grid-cols-2 gap-3 text-xs">
+                  <div class="health-pass-member-details grid grid-cols-2 gap-3 text-xs">
                     <div>
                       <div class="text-[10px] uppercase text-slate-300">Member ID</div>
                       <div class="font-mono font-bold text-emerald-200">${sub.memberId}</div>
@@ -4275,8 +3537,8 @@
                     </div>
                   </div>
 
-                  <div class="bg-white/10 rounded-2xl p-3.5 space-y-2 border border-white/15">
-                    <div class="flex items-center justify-between text-xs">
+                  <div class="health-pass-progress bg-white/10 rounded-2xl p-3.5 space-y-2 border border-white/15">
+                    <div class="health-pass-progress-label flex items-center justify-between text-xs">
                       <span class="font-semibold text-emerald-200">Annual Free Check-ups</span>
                       <span class="font-display font-extrabold text-base text-white">${remainingCheckups} / ${sub.totalCheckups} Left</span>
                     </div>
@@ -4287,15 +3549,15 @@
                   </div>
                 </div>
 
-                <div class="pt-3 border-t border-white/15 flex items-center justify-between text-xs">
+                <div class="health-pass-footer pt-3 border-t border-white/15 flex items-center justify-between text-xs">
                   <span>Medicine Wallet: <strong class="text-amber-300">${user.points} pts</strong></span>
                   <button onclick="UIRenderer.navigateTo('referrals')" class="text-emerald-300 hover:underline font-semibold">COMDX Pharmacy &rarr;</button>
                 </div>
               </div>
             </div>
 
-            <div class="lg:col-span-7 space-y-6">
-              <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div class="health-pass-right lg:col-span-7 space-y-6">
+              <div class="health-pass-booking bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
                 <div class="flex items-center justify-between">
                   <div>
                     <h3 class="font-display text-lg font-bold text-slate-900">Book a FREE Clinic Check-up</h3>
@@ -4304,7 +3566,7 @@
                   <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">${remainingCheckups} Credits Left</span>
                 </div>
 
-                <form onsubmit="PharmacyController.bookFreeCheckup(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <form onsubmit="PharmacyController.bookFreeCheckup(event)" class="health-pass-booking-form grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Preferred Date</label>
                     <input type="date" id="checkupDate" required value="2026-12-12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-medical-500" />
@@ -4326,7 +3588,7 @@
                 </form>
               </div>
 
-              <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
+              <div class="health-pass-visits bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
                 <div class="flex items-center justify-between">
                   <h4 class="font-display font-bold text-sm text-slate-900">Booked Free Check-up Visits</h4>
                   <button onclick="UIRenderer.navigateTo('medical')" class="text-xs text-medical-700 font-semibold hover:underline">Full Medical History &rarr;</button>
@@ -4348,6 +3610,7 @@
             </div>
           </div>
         `;
+        this.fitDashboardLayout();
       },
 
       renderMedicalHistory() {
@@ -5840,6 +5103,11 @@
         }
       });
       document.addEventListener("pointercancel", () => { touchStart = null; lastNotificationTap = null; });
+      const dashboardView = document.getElementById("view-dashboard");
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(() => UIRenderer.fitDashboardLayout()).observe(dashboardView);
+      }
+      window.addEventListener("resize", () => UIRenderer.fitDashboardLayout());
       AppState.init();
       UIRenderer.renderAll();
       try {

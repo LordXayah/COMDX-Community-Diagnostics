@@ -92,6 +92,82 @@ test("navigation requires a signed-in session", () => {
   assert.equal(vm.runInContext("AppState.currentView", context), "services");
 });
 
+test("Health Pass fits its desktop layout to the available width and restores it on desktop", () => {
+  const { context } = createCardDetailContext();
+  const layout = {
+    classList: { toggle(_name, enabled) { this.fitted = enabled; } },
+    style: { zoom: "" }
+  };
+  const view = { width: 240, querySelector: () => layout, getBoundingClientRect() { return { width: this.width }; } };
+  context.document.documentElement = { style: { zoom: "" } };
+  context.document.getElementById = () => view;
+  vm.runInContext("UIRenderer.fitDashboardLayout()", context);
+  assert.equal(layout.classList.fitted, true);
+  assert.equal(Number(layout.style.zoom), 0.3);
+  view.width = 1000;
+  vm.runInContext("UIRenderer.fitDashboardLayout()", context);
+  assert.equal(layout.classList.fitted, false);
+  assert.equal(layout.style.zoom, "");
+  view.width = 240;
+  context.document.documentElement.style = {};
+  vm.runInContext("UIRenderer.fitDashboardLayout()", context);
+  assert.equal(layout.classList.fitted, false);
+  assert.equal(layout.style.zoom, "");
+});
+
+test("header retains account details and role-specific navigation", () => {
+  const { context } = createCardDetailContext();
+  const area = { innerHTML: "" };
+  const badge = { classList: { add() {}, remove() {} } };
+  context.document.getElementById = id => ({ headerUserArea: area, notifBadge: badge })[id];
+  vm.runInContext("UIRenderer.getVisibleBroadcastNotifications = () => []", context);
+
+  for (const [role, label, destination] of [
+    ["user", "12 pts", "profile"],
+    ["staff", "STAFF", "staff-queue"],
+    ["admin", "ADMIN", "admin-analytics"]
+  ]) {
+    context.role = role;
+    vm.runInContext(`
+      AppState.session = { role, user: { name: "Alex Patient", email: "patient@example.test", points: 12 } };
+      AppState.notifications = [];
+      AppState.directNotifications = [];
+      UIRenderer.renderHeaderSession();
+    `, context);
+    assert.match(area.innerHTML, /class="header-user-details text-left"/);
+    assert.match(area.innerHTML, /header-user-name[^>]*>Alex</);
+    assert.ok(area.innerHTML.includes(label));
+    assert.ok(area.innerHTML.includes(`navigateTo('${destination}')`));
+  }
+});
+
+test("saved language preferences do not change the English interface or show language choices", () => {
+  const { context } = createCardDetailContext();
+  const profile = { innerHTML: "" };
+  const label = { textContent: "", getAttribute: () => "loginTab" };
+  context.localStorage = { getItem: key => key === "comdx_branch" ? "cavite" : "tl" };
+  context.document.getElementById = id => id === "profileContent"
+    ? profile
+    : { classList: { toggle() {} }, disabled: false, title: "", textContent: "" };
+  context.document.querySelectorAll = () => [label];
+  vm.runInContext(`
+    AppState.init();
+    AppState.applyServerBootstrap({
+      preview: true,
+      sessionUser: { id: "patient", role: "user", name: "Patient", email: "patient@example.test", preferredLanguage: "tl" },
+      userState: { preferredLanguage: "ceb" }
+    });
+    i18nController.applyTranslations();
+    UIRenderer.renderProfile();
+  `, context);
+  assert.equal(label.textContent, "Sign In");
+  assert.equal(vm.runInContext("AppState.session.user.preferredLanguage", context), "en");
+  assert.equal(vm.runInContext("AppState.selectedBranch", context), "cavite");
+  assert.match(profile.innerHTML, /Selected branch/);
+  assert.match(profile.innerHTML, /Imus City/);
+  assert.doesNotMatch(profile.innerHTML, /langSelector|Language \/ Dialect|Tagalog|Cebuano/);
+});
+
 test("notification summaries show expandable details and preserve unread state on save failure", async () => {
   const { context, window } = createCardDetailContext();
   const container = { innerHTML: "", querySelectorAll: () => [] };

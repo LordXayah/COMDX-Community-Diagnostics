@@ -14,6 +14,10 @@ The shared UI presents the COMDX-1774 Community Healthcare Network System brandi
 
 Sign in or register before accessing the portal. The sidebar stays visible and fixed as the page scrolls, including on mobile screens. Choose Explore, My care, Community & learning, or Help & support to expand its compact tabs; opening another category closes the previous one. Cards and appointment forms adapt to the available content width. Select a home benefit, service, package, pharmacy item, or calendar card to see its available details; booking and redemption actions remain on the cards. The calendar currently contains illustrative events, not confirmed schedules; the genealogy view shows only direct referrals currently available to the patient account. No Discord server is connected.
 
+On supported browsers, the Health Pass keeps its desktop-style side-by-side layout on smaller screens; pinch to zoom in if the text is too small. Browsers without CSS zoom use the stacked layout instead.
+
+The portal interface is available in English only. Previously saved language preferences no longer change the interface.
+
 In Notifications, tap an update to expand it and double tap it to mark it as read. The expanded view also includes a Mark as read button. Read status is saved per account in the full app and per session in the preview.
 
 ## View the interface
