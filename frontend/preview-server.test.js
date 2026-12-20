@@ -22,9 +22,41 @@ function createCardDetailContext() {
   };
   const window = { addEventListener() {} };
   const context = vm.createContext({ window, document, console });
+  vm.runInContext(readFileSync(new URL("./js/service-provider-catalog.js", import.meta.url), "utf8"), context);
   vm.runInContext(script[1], context);
   return { context, window, dialog, title, body };
 }
+
+test("service provider pages show categorized prices and unavailable radiology", () => {
+  const { context } = createCardDetailContext();
+  const info = { innerHTML: "" };
+  context.document.getElementById = id => id === "infoContent" ? info : null;
+  for (const page of ["service", "partners"]) {
+    vm.runInContext(`AppState.currentView = "${page}"; UIRenderer.renderInfo();`, context);
+    assert.match(info.innerHTML, /Routine individual tests/);
+    assert.match(info.innerHTML, /Special individual tests/);
+    assert.match(info.innerHTML, /Creatinine<\/span>\s*<span[^>]*>Regular ₱165\.00 · Subscriber ₱82\.50/);
+    assert.match(info.innerHTML, /Acid Phosphatase-Total<\/span>\s*<span[^>]*>Regular ₱300\.00 · Subscriber ₱210\.00/);
+    assert.match(info.innerHTML, /Full package/i);
+    assert.match(info.innerHTML, /Radiology procedures<\/h4><p[^>]*>Not yet available/);
+    assert.match(info.innerHTML, /Service partner and provider categories/);
+    assert.match(info.innerHTML, /Medical doctor/);
+    assert.doesNotMatch(info.innerHTML, /<a\b/i);
+  }
+});
+
+test("provider catalog renders item names safely", () => {
+  const { context } = createCardDetailContext();
+  const info = { innerHTML: "" };
+  context.document.getElementById = () => info;
+  vm.runInContext(`
+    AppState.currentView = "partners";
+    ServiceProviderCatalog.routine[0].name = "<script>unsafe</script>";
+    UIRenderer.renderInfo();
+  `, context);
+  assert.match(info.innerHTML, /&lt;script&gt;unsafe&lt;\/script&gt;/);
+  assert.doesNotMatch(info.innerHTML, /<script>unsafe<\/script>/);
+});
 
 test("service card details show the selected branch and retain the booking action", () => {
   const { context, window, dialog, title, body } = createCardDetailContext();

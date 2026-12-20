@@ -20,6 +20,8 @@ Under **My care → Profile**, use the minus and plus buttons to adjust display 
 
 The portal interface is available in English only. Previously saved language preferences no longer change the interface.
 
+The home page summarizes the amendment's 365 Days of Care benefits under **See details**. **Service** and **Partners and Providers** contain an expandable reference catalog of the amendment's tests, procedures, prices and provider categories. Routine and special subscriber prices are calculated from their listed discounts; other subscriber prices are shown as supplied. Radiology is marked unavailable. These reference prices and benefits do not change the existing booking, checkout, subscription or check-up credit logic, and the database-backed package catalog may differ. Confirm availability, fees and benefits with the branch. To maintain the reference catalog, update `frontend/js/service-provider-catalog.js`.
+
 In Notifications, tap an update to expand it and double tap it to mark it as read. The expanded view also includes a Mark as read button. Read status is saved per account in the full app and per session in the preview.
 
 ## View the interface
