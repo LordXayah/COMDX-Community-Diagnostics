@@ -45,14 +45,14 @@
         perkPoints: "+600 CD Points for a direct referral",
         perkRecords: "Digital Medical & Transaction History accessible 24/7",
         aboutComdxTag: "About COMDX Clinic",
-        whyComdxTitle: "Why Families Trust COMDX: Community Diagnostics",
-        whyComdxSub: "Bridging quality clinical diagnostics, preventive check-ups, and pharmacy rewards for every community.",
-        pillar1Title: "365 Days of Care",
-        pillar1Desc: "The ₱999 annual pass includes basic nursing care, vital signs and regular health monitoring. Confirm availability with your branch.",
+        whyComdxTitle: "Why Families Trust COMDX-1774",
+        whyComdxSub: "Bridging quality beauty, health, and wellness products and services for preventive care and health monitoring for every community member.",
+        pillar1Title: "365 Days of Healthcare Packages",
+        pillar1Desc: "Regular monitoring prevents serious illness. Your ₱999 subscription covers whole-year-round of healthcare program with VIP access to rewards and promotional services.",
         pillar2Title: "Up to 50% Service Discounts",
-        pillar2Desc: "Subscriber discounts vary by service: 50% on routine procedures and 30% on special procedures and vaccinations. Confirm prices with your branch.",
+        pillar2Desc: "Active subscribers automatically unlock up to 50% off on specialized diagnostic bundles, ECGs, ultrasounds, blood chemistry panels, and health products.",
         pillar3Title: "COMDX Rewards",
-        pillar3Desc: "Refer friends and family to earn CD points redeemable for eligible services, products and rewards.",
+        pillar3Desc: "Refer friends and family to earn points redeemable for services and products exclusively picked-and-packed by COMDX, verified by our licensed staff.",
         loginTab: "Login",
         registerTab: "New Patient",
         emailLabel: "Email Address",
@@ -99,7 +99,7 @@
       packages: [
         {
           id: "pkg-annual-999",
-          image: "assets/packages/genwell-profile.jpg",
+          image: "../2027 PACKAGE TESTS/GENWELL PROFILE_PHP 3500.jpg",
           category: "general",
           badge: "BASE ANNUAL SUBSCRIPTION",
           badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
@@ -135,7 +135,7 @@
         },
         {
           id: "pkg-maternal-1500",
-          image: "assets/packages/antenatal-profile.jpg",
+          image: "../2027 PACKAGE TESTS/ANTENATAL PROFILE_PHP 6700.jpg",
           category: "maternal",
           badge: "MATERNAL & CHILD CARE",
           badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
@@ -156,7 +156,7 @@
         },
         {
           id: "pkg-senior-1800",
-          image: "assets/packages/cardiovascular-risk-profile.jpg",
+          image: "../2027 PACKAGE TESTS/CARDIOVASCULAR RISK PROFILE_PHP 4700.jpg",
           category: "senior",
           badge: "SENIOR CITIZEN VITALITY",
           badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
@@ -177,7 +177,7 @@
         },
         {
           id: "pkg-diag-2400",
-          image: "assets/packages/biochemistry-profile.jpg",
+          image: "../2027 PACKAGE TESTS/BIOCHEMISTRY PROFILE_PHP 5600.jpg",
           category: "diagnostics",
           badge: "COMPREHENSIVE LABS",
           badgeColor: "bg-purple-100 text-purple-800 border-purple-200",
@@ -198,7 +198,7 @@
         },
         {
           id: "pkg-family-3000",
-          image: "assets/packages/haematology-profile.jpg",
+          image: "../2027 PACKAGE TESTS/HAEMATOLOGY PROFILE_PHP 3300.jpg",
           category: "general",
           badge: "FAMILY SHARE (UP TO 4)",
           badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
@@ -219,7 +219,7 @@
         },
         {
           id: "pkg-cardio-2000",
-          image: "assets/packages/diabetic-profile.jpg",
+          image: "../2027 PACKAGE TESTS/DIABETIC PROFILE_PHP 1700.jpg",
           category: "diagnostics",
           badge: "HEART & METABOLIC",
           badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
@@ -240,19 +240,26 @@
         }
       ],
 
+      // Regular test cost from "2027 PACKAGE TESTS"; subscribers get 20% off.
       profileCards: [
-        { id: "acute-hepatitis", name: "Acute Hepatitis Screening", image: "assets/packages/acute-hepatitis-sreening-profile.jpg" },
-        { id: "amenorrhea", name: "Amenorrhea Profile", image: "assets/packages/amenorrhea-profile.jpg" },
-        { id: "anaemia", name: "Anaemia Profile", image: "assets/packages/anaemia-profile.jpg" },
-        { id: "andropause", name: "Andropause Profile", image: "assets/packages/andropause-profile.jpg" },
-        { id: "bone-screen", name: "Bone Screen Profile", image: "assets/packages/bone-screen-profile.jpg" },
-        { id: "chronic-fatigue", name: "Chronic Fatigue Syndrome Profile", image: "assets/packages/chronic-fatigue-syndrome-profile.jpg" },
-        { id: "coagulation", name: "Coagulation Profile", image: "assets/packages/coagulation-profile.jpg" },
-        { id: "erectile-dysfunction", name: "Erectile Dysfunction Profile", image: "assets/packages/erectile-dysfunction-profile.jpg" },
-        { id: "female-hormone", name: "Female Hormone Profile", image: "assets/packages/female-hormone-profile.jpg" },
-        { id: "post-travel", name: "Post-Travel Screen Profile", image: "assets/packages/post-travel-screen-profile.jpg" },
-        { id: "pre-travel", name: "Pre-Travel Screen Profile", image: "assets/packages/pre-travel-screen-profile.jpg" },
-        { id: "sti", name: "STI Profile", image: "assets/packages/sti-profile.jpg" }
+        { id: "acute-hepatitis", name: "Acute Hepatitis Screening", image: "../2027 PACKAGE TESTS/ACUTE HEPATITIS SREENING PROFILE_PHP 600.00.jpg", price: 600 },
+        { id: "amenorrhea", name: "Amenorrhea Profile", image: "../2027 PACKAGE TESTS/AMENORRHEA PROFILE_PHP 3000.jpg", price: 3000 },
+        { id: "anaemia", name: "Anaemia Profile", image: "../2027 PACKAGE TESTS/ANAEMIA PROFILE_PHP 4000.jpg", price: 4000 },
+        { id: "andropause", name: "Andropause Profile", image: "../2027 PACKAGE TESTS/ANDROPAUSE PROFILE_PHP 4800.jpg", price: 4800 },
+        { id: "antenatal", name: "Antenatal Profile", image: "../2027 PACKAGE TESTS/ANTENATAL PROFILE_PHP 6700.jpg", price: 6700 },
+        { id: "biochemistry", name: "Biochemistry Profile", image: "../2027 PACKAGE TESTS/BIOCHEMISTRY PROFILE_PHP 5600.jpg", price: 5600 },
+        { id: "bone-screen", name: "Bone Screen Profile", image: "../2027 PACKAGE TESTS/BONE SCREEN PROFILE_PHP 3300.jpg", price: 3300 },
+        { id: "cardiovascular-risk", name: "Cardiovascular Risk Profile", image: "../2027 PACKAGE TESTS/CARDIOVASCULAR RISK PROFILE_PHP 4700.jpg", price: 4700 },
+        { id: "chronic-fatigue", name: "Chronic Fatigue Syndrome Profile", image: "../2027 PACKAGE TESTS/CHRONIC FATIGUE SYNDROME PROFILE_PHP 3400.jpg", price: 3400 },
+        { id: "coagulation", name: "Coagulation Profile", image: "../2027 PACKAGE TESTS/COAGULATION PROFILE_PHP 2900.jpg", price: 2900 },
+        { id: "diabetic", name: "Diabetic Profile", image: "../2027 PACKAGE TESTS/DIABETIC PROFILE_PHP 1700.jpg", price: 1700 },
+        { id: "erectile-dysfunction", name: "Erectile Dysfunction Profile", image: "../2027 PACKAGE TESTS/ERECTILE DYSFUNCTION PROFILE_PHP 7200.jpg", price: 7200 },
+        { id: "female-hormone", name: "Female Hormone Profile", image: "../2027 PACKAGE TESTS/FEMALE HORMONE PROFILE_PHP 4400.jpg", price: 4400 },
+        { id: "genwell", name: "Genwell Profile", image: "../2027 PACKAGE TESTS/GENWELL PROFILE_PHP 3500.jpg", price: 3500 },
+        { id: "haematology", name: "Haematology Profile", image: "../2027 PACKAGE TESTS/HAEMATOLOGY PROFILE_PHP 3300.jpg", price: 3300 },
+        { id: "post-travel", name: "Post-Travel Screen Profile", image: "../2027 PACKAGE TESTS/POST-TRAVEL SCREEN PROFILE_PHP 1500.jpg", price: 1500 },
+        { id: "pre-travel", name: "Pre-Travel Screen Profile", image: "../2027 PACKAGE TESTS/PRE-TRAVEL SCREEN PROFILE_PHP 2800.jpg", price: 2800 },
+        { id: "sti", name: "STI Profile", image: "../2027 PACKAGE TESTS/STI PROFILE_PHP 5000.jpg", price: 5000 }
       ],
 
       medicines: [
@@ -263,6 +270,15 @@
         { id: "med-multivit", name: "Pediatric Multivitamins Syrup (120mL)", category: "Child Wellness", pointsCost: 180, stock: 42, branchIds: ["la-trinidad", "la-union", "pampanga"], exclusivity: "COMDX Clinic Pharmacy Only", icon: "flask-conical" },
         { id: "med-firstaid", name: "COMDX Home First Aid & Thermometer Kit", category: "Medical Supplies", pointsCost: 400, stock: 19, branchIds: ["baguio", "cavite", "la-union", "pampanga"], exclusivity: "COMDX Clinic Pharmacy Only", icon: "briefcase-medical" }
       ],
+
+      profileDiscountPct: 20,
+
+      getProfilePrice(profile) {
+        return {
+          regular: profile.price,
+          subscriber: profile.price - Math.round(profile.price * this.profileDiscountPct / 100)
+        };
+      },
 
       getEffectivePrice(pkg, isSubscribed) {
         if (!isSubscribed || !pkg.subscriberDiscountPct) {

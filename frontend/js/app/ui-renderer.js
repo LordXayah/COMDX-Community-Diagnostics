@@ -272,11 +272,35 @@
         return AppState.session.role === "user" && !AppState.session.user?.isSubscribed;
       },
 
-      subscriberOnlyCard(what) {
-        return `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-          <p class="text-sm font-semibold text-slate-800">${this.escapeHTML(what)} for subscribers only.</p>
-          <button type="button" onclick="UIRenderer.navigateTo('packages')" class="mt-3 rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">See Health Passes</button>
+      viewOnlyNotice(message) {
+        return `<div role="note" class="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p class="text-sm text-amber-900"><strong>View only.</strong> ${this.escapeHTML(message)}</p>
+          <button type="button" onclick="UIRenderer.navigateTo('packages')" class="shrink-0 rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">See Health Passes</button>
         </div>`;
+      },
+
+      async loadGenealogy() {
+        const target = document.getElementById("genealogyList");
+        if (!target) return;
+        let tree;
+        try {
+          tree = await window.ComdxApi.genealogy();
+        } catch (error) {
+          if (target.isConnected) target.innerHTML = `<p role="alert" class="text-sm text-rose-700">${this.escapeHTML(error.message)}</p>`;
+          return;
+        }
+        if (!target.isConnected) return;
+        const section = (title, rows, empty) => `<div>
+          <h3 class="text-sm font-bold text-slate-900">${title} (${rows.length})</h3>
+          ${rows.length ? `<ul class="mt-2 divide-y divide-slate-100">${rows.join("")}</ul>` : `<p class="mt-2 text-sm text-slate-500">${empty}</p>`}
+        </div>`;
+        const code = value => `<span class="font-mono text-sm font-bold text-slate-900">${this.escapeHTML(value)}</span>`;
+        target.innerHTML = [
+          section("Direct referrals", tree.direct.map(row => `<li class="flex flex-wrap items-baseline justify-between gap-2 py-3">${code(row.code)}
+            <span class="text-xs text-slate-600">${this.escapeHTML(row.name)} · ${this.formatAuditDate(row.date)}</span></li>`), "No direct referrals are recorded yet."),
+          section("Indirect referrals", tree.indirect.map(row => `<li class="flex flex-wrap items-baseline justify-between gap-2 py-3">${code(row.code)}
+            <span class="text-xs text-slate-600">Level ${Number(row.level)} · referred by ${this.escapeHTML(row.via)}</span></li>`), "No indirect referrals are recorded yet.")
+        ].join("");
       },
 
       renderNavigationState() {
@@ -350,9 +374,6 @@
         document.getElementById("messagesNav").classList.toggle("hidden", !AppState.session.role);
         document.getElementById("myPaymentsNav")?.classList.toggle("hidden", AppState.session.role !== "user");
         document.getElementById("recordsNav")?.classList.toggle("hidden", AppState.session.role !== "admin" || AppState.isSecondaryAdmin());
-        ["genealogy", "academy", "gallery", "certificates"].forEach(view => {
-          document.querySelector(`.sidebar-nav-btn[data-nav="${view}"]`)?.classList.toggle("hidden", this.isSubscriberLocked());
-        });
       },
 
       // Only our own attachment URLs and inline base64 files may become links.
@@ -401,6 +422,17 @@
           (role === "user" && isSubscriber && notification.audience === "Subscribers") ||
           (role === "staff" && notification.audience === "Clinic Staff")
         );
+      },
+
+      // Subscribers see their own price first; everyone sees both.
+      profilePrice(profile) {
+        const { regular, subscriber } = CatalogData.getProfilePrice(profile);
+        const active = Boolean(AppState.session.user?.isSubscribed);
+        const peso = amount => `₱${amount.toLocaleString("en-PH")}`;
+        return `<div class="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span class="font-display text-xl font-extrabold text-medical-800">${peso(active ? subscriber : regular)}</span>
+          <span class="text-xs text-slate-500">${active ? `Regular ${peso(regular)}` : `Subscriber ${peso(subscriber)}`} · ${CatalogData.profileDiscountPct}% off for subscribers</span>
+        </div>`;
       },
 
       renderServices() {
@@ -477,9 +509,33 @@
               <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
             </div>
             <h4 class="font-display font-bold text-slate-900">${this.escapeHTML(profile.name)}</h4>
-            <p class="mt-2 text-xs leading-relaxed text-slate-500">Tap the image to view the full profile. Ask staff for pricing and availability at your branch.</p>
+            ${this.profilePrice(profile)}
+            <p class="mt-2 text-xs leading-relaxed text-slate-500">Tap the image to view the full profile. Ask staff about availability at your branch.</p>
           </article>
         `)].join("");
+      },
+
+      staffDirectory() {
+        const filled = window.ComdxStaff.filter(person => person.name);
+        const open = window.ComdxStaff.filter(person => !person.name);
+        const initials = name => name.replace(/^(Dr\.|Atty\.|Arch\.)\s+/, "").split(/[\s,]+/).slice(0, 2).map(word => word[0]).join("");
+        return `<section class="border-t border-slate-200 pt-6" aria-labelledby="staffDirectoryTitle">
+          <h3 id="staffDirectoryTitle" class="font-display text-xl font-extrabold text-slate-900">Staff Directory</h3>
+          <ul class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">${filled.map(person => `
+            <li class="flex min-w-0 flex-col items-center break-words rounded-xl border border-slate-200 bg-white p-2 text-center">
+              ${person.photo
+                ? `<img src="${this.escapeHTML(person.photo)}" alt="${this.escapeHTML(person.name)}" loading="lazy" class="h-14 w-14 rounded-full border border-slate-200 bg-slate-50 object-cover object-top">`
+                : `<span aria-hidden="true" class="flex h-14 w-14 items-center justify-center rounded-full bg-medical-50 font-display text-base font-extrabold text-medical-700">${this.escapeHTML(initials(person.name))}</span>`}
+              <span class="mt-2 text-xs font-bold leading-tight text-slate-900">${this.escapeHTML(person.name)}</span>
+              <span class="mt-1 text-[11px] font-semibold leading-tight text-medical-700">${this.escapeHTML(person.position)}</span>
+              ${person.badge ? `<span class="mt-1 font-mono text-[9px] text-slate-500">${this.escapeHTML(person.badge)}</span>` : ""}
+            </li>`).join("")}
+          </ul>
+          <details class="mt-4 rounded-xl border border-slate-200 bg-slate-50">
+            <summary class="cursor-pointer p-4 text-sm font-bold text-slate-900">Vacant positions (${open.length})</summary>
+            <ul class="grid gap-2 border-t border-slate-200 p-4 sm:grid-cols-2">${open.map(person => `<li class="text-sm text-slate-700">${this.escapeHTML(person.position)}</li>`).join("")}</ul>
+          </details>
+        </section>`;
       },
 
       renderInfo() {
@@ -489,7 +545,7 @@
           products: ["Products", "Explore available products from the COMDX network.", "Product information is not yet available. Browse Rewards for the current pharmacy catalog."],
           service: ["Service", "Explore the COMDX service provider catalog.", ""],
           partners: ["Partners and Providers", "Explore services and provider categories in the COMDX network.", ""],
-          jobs: ["Job Opportunity", "Explore career opportunities within the network.", "Job listings are not yet available."],
+          jobs: ["Job Opportunity", "Explore career opportunities within the network.", ""],
           business: ["Business Opportunity", "Explore opportunities to work with the COMDX network.", "Business opportunity details are not yet available."],
           infomercials: ["Infomercials", "Watch updates and information from the COMDX community.", "Videos are not yet available."],
           academy: ["Health Academy", "Learn more about health and preventive care.", "Learning resources are not yet available."],
@@ -505,6 +561,8 @@
         let detail = `<p class="text-sm leading-relaxed text-slate-600">${this.escapeHTML(page[2])}</p>`;
         if (AppState.currentView === "about") {
           detail = `<div class="space-y-8">
+            <p class="text-sm leading-7 text-slate-700">Are You Intrigued? You should be! This is a real health and wealth opportunity and a real Business company with REAL PEOPLE NATIONWIDE making fantastic health perks and reward deals that will come to them month-after-month, year-after-year. Imagine having a community that lets you decide your health goals, the people you deal with and most importantly, the freedom to earn unlimited income streams with the efforts you put into your health circle. COMDX-1774 COMMUNITY HEALTHCARE NETOWRK SYSTEM gives you that kind of a control and a lifestyle which millions of people across the nation crave for. At your fingertips, is the power to skyrocket your health and wealth goals into orbit, regardless of your age, status, or background. Isn’t it the time to go from unsure... to unstoppable? Position yourself today and get on the wagon to success with our amazing health and wealth building system and revolutionary marketing concepts!</p>
+
             <section>
               <div class="grid gap-5 md:grid-cols-2">
                 <details class="group overflow-hidden rounded-2xl border border-medical-200 bg-white shadow-sm">
@@ -576,6 +634,17 @@
                 Porac, Pampanga
               </p>
             </section>
+
+            ${this.staffDirectory()}
+          </div>`;
+        } else if (AppState.currentView === "jobs") {
+          detail = `<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${window.ComdxJobPosters.map(poster => `
+            <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <button type="button" class="block w-full cursor-zoom-in bg-slate-50" data-image-view="${this.escapeHTML(poster.image)}" data-image-label="Job opening: ${this.escapeHTML(poster.place)}" aria-label="View full poster: ${this.escapeHTML(poster.place)}">
+                <img src="${this.escapeHTML(poster.image)}" alt="Job opening poster, ${this.escapeHTML(poster.place)}" loading="lazy" class="h-80 w-full object-contain">
+              </button>
+              <h3 class="border-t border-slate-100 p-4 text-sm font-bold text-slate-900">${this.escapeHTML(poster.place)}</h3>
+            </article>`).join("")}
           </div>`;
         } else if (AppState.currentView === "service" || AppState.currentView === "partners") {
           const groups = [
@@ -594,7 +663,7 @@
             })),
             ...CatalogData.profileCards.map(profile => ({
               ...profile,
-              priceLabel: "Ask your selected branch for pricing"
+              priceLabel: `Regular ₱${CatalogData.getProfilePrice(profile).regular.toLocaleString("en-PH")} · Subscriber ₱${CatalogData.getProfilePrice(profile).subscriber.toLocaleString("en-PH")}`
             }))
           ];
           detail = `<div class="space-y-4">
@@ -617,7 +686,7 @@
                     </button>` : ""}
                     <div class="p-4">
                       <h4 class="text-sm font-bold text-slate-900">${this.escapeHTML(pkg.name)}</h4>
-                      <p class="mt-2 text-xs font-semibold ${pkg.priceLabel.startsWith("₱") ? "text-medical-700" : "text-slate-500"}">${pkg.priceLabel}</p>
+                      <p class="mt-2 text-xs font-semibold text-medical-700">${pkg.priceLabel}</p>
                     </div>
                   </article>
                 `).join("")}
@@ -649,11 +718,10 @@
           if (AppState.session.role !== "user") {
             detail = `<p class="text-sm text-slate-600">Sign in as a patient to see your direct referrals.</p>
               <button type="button" onclick="AuthController.openAuthModal('login')" class="mt-4 rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in / Register</button>`;
+          } else if (this.isSubscriberLocked()) {
+            detail = `<p class="text-sm text-slate-600">Subscribers see the referral codes of their direct and indirect referrals here. Direct referrals earn 600 CD points each.</p>`;
           } else {
-            const referrals = AppState.session.user?.referrals || [];
-            detail = referrals.length
-              ? `<p class="text-sm text-slate-600">Direct referrals recorded on your account:</p><ul class="mt-3 divide-y divide-slate-100">${referrals.map(referral => `<li class="py-3 text-sm text-slate-700">${this.escapeHTML(referral.name)} <span class="text-xs text-slate-500">${this.formatAuditDate(referral.date)}</span></li>`).join("")}</ul><p class="mt-3 text-xs text-slate-500">Indirect referral details are not yet available.</p>`
-              : `<p class="text-sm text-slate-600">No direct referrals are recorded yet. Indirect referral details are not yet available.</p>`;
+            detail = `<div id="genealogyList" class="space-y-6"><p class="text-sm text-slate-500">Loading referrals…</p></div>`;
           }
         } else if (AppState.currentView === "faqs") {
           detail = `<div class="space-y-3">${window.ComdxFaqs.map(([question, answer]) => `
@@ -661,7 +729,7 @@
           </div>`;
         }
         if (["genealogy", "academy", "gallery", "certificates"].includes(AppState.currentView) && this.isSubscriberLocked()) {
-          detail = this.subscriberOnlyCard(`${page[0]} is`);
+          detail = `<div class="space-y-4">${this.viewOnlyNotice(`${page[0]} is a subscriber feature.`)}${detail}</div>`;
         }
         const actions = {
           about: `<button type="button" onclick="UIRenderer.navigateTo('services')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Explore services</button>`,
@@ -681,6 +749,7 @@
             ${actions[AppState.currentView] ? `<div class="mt-5 flex flex-wrap gap-3">${actions[AppState.currentView]}</div>` : ""}
           </div>
         </div>`;
+        if (AppState.currentView === "genealogy") void this.loadGenealogy();
       },
 
       renderCommunity() {
@@ -890,7 +959,8 @@
                 <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
               </div>
               <h4 class="font-display text-base font-bold text-slate-900">${this.escapeHTML(profile.name)}</h4>
-              <p class="mt-2 text-xs text-slate-500">Tap the image to view the full profile. Ask staff for pricing and availability at your branch.</p>
+              ${this.profilePrice(profile)}
+              <p class="mt-2 text-xs text-slate-500">Tap the image to view the full profile. Ask staff about availability at your branch.</p>
             </article>
           `)].join("");
       },
@@ -922,6 +992,13 @@
                 Subscribe to ₱999 Annual Pass Now
               </button>
             </div>
+            <section class="mx-auto mt-5 max-w-2xl space-y-4 rounded-3xl border border-dashed border-slate-300 bg-white p-6" aria-labelledby="healthPassPreviewTitle">
+              <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Preview · View only</p>
+              <h3 id="healthPassPreviewTitle" class="font-display text-lg font-bold text-slate-900">Digital Health Pass</h3>
+              <p class="text-sm text-slate-600">Free check-ups remaining: <strong>0 of 12</strong>. Subscribers book them here.</p>
+              <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">${CatalogData.packages.find(pkg => pkg.id === "pkg-annual-999").inclusions.map(item => `<li>${this.escapeHTML(item)}</li>`).join("")}</ul>
+              <button type="button" disabled class="w-full cursor-not-allowed rounded-xl bg-medical-600 px-4 py-3 text-sm font-bold text-white opacity-50">Book a free check-up (subscribers only)</button>
+            </section>
           `;
           return;
         }
@@ -1275,7 +1352,8 @@
           </div>
 
           <!-- Rewards catalog -->
-          ${this.isSubscriberLocked() ? this.subscriberOnlyCard("Exchanging CD points is") : `<div class="space-y-4">
+          <div class="space-y-4">
+            ${this.isSubscriberLocked() ? this.viewOnlyNotice("You can browse the rewards. Exchanging CD points is for subscribers.") : ""}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 class="font-display text-xl font-bold text-slate-900">Exchange CD Points</h3>
@@ -1302,12 +1380,12 @@
                     <h4 class="font-bold text-sm text-slate-900">${this.escapeHTML(service.name)}</h4>
                     <div class="reward-card-actions flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                       <span class="reward-points font-display font-extrabold text-medical-700">${UIRenderer.escapeHTML(service.pointsCost)} CD points</span>
-                      <button type="button" onclick="PharmacyController.redeemService('${this.escapeHTML(service.id)}')" ${PharmacyController.serviceClaimPending ? "disabled" : ""} class="rounded-xl bg-medical-600 px-4 py-2 text-xs font-semibold text-white hover:bg-medical-700 disabled:opacity-50">Request redemption</button>
+                      <button type="button" onclick="PharmacyController.redeemService('${this.escapeHTML(service.id)}')" ${PharmacyController.serviceClaimPending || this.isSubscriberLocked() ? "disabled" : ""} class="rounded-xl bg-medical-600 px-4 py-2 text-xs font-semibold text-white hover:bg-medical-700 disabled:opacity-50 disabled:cursor-not-allowed">${this.isSubscriberLocked() ? "Subscribers only" : "Request redemption"}</button>
                     </div>
                   </article>
                 `).join("") || '<p class="col-span-3 text-sm text-slate-500">No service rewards are currently listed.</p>'}
               </div>`}
-          </div>`}
+          </div>
 
           <!-- Patient's COMDX Pharmacy Redemption Requests (Pending / Approved / Rejected) -->
           ${isPatient && userClaims.length > 0 ? `
@@ -1417,6 +1495,13 @@
                 Mark all as read
               </button>
             </div>
+            ${window.ComdxAnnouncements.map(item => `
+              <figure class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                <button type="button" class="block w-full cursor-zoom-in bg-slate-50" data-image-view="${this.escapeHTML(item.image)}" data-image-label="${this.escapeHTML(item.title)}" aria-label="View full announcement: ${this.escapeHTML(item.title)}">
+                  <img src="${this.escapeHTML(item.image)}" alt="Announcement: ${this.escapeHTML(item.title)}" loading="lazy" class="mx-auto max-h-96 w-auto max-w-full">
+                </button>
+                <figcaption class="border-t border-slate-100 p-3 text-sm font-bold text-slate-900">${this.escapeHTML(item.title)}</figcaption>
+              </figure>`).join("")}
             <div class="space-y-3">${rows.join("") || '<div class="p-8 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500">You have no notifications yet.</div>'}</div>
           </div>
         `;

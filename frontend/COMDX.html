@@ -17,6 +17,7 @@
   <script src="/js/service-provider-catalog.js"></script>
   <script src="/js/legal-policies.js"></script>
   <script src="/js/faq-content.js"></script>
+  <script src="/js/company-content.js"></script>
   <script src="/js/tailwind-config.js"></script>
   <link rel="stylesheet" href="/css/app.css">
 </head>
@@ -231,7 +232,7 @@
                 </div>
 
                 <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                  <span class="text-emerald-300" data-i18n="brandSubtitle">Community Healthcare Network System</span>
+                  <span class="text-emerald-300">COMDX-1774 </span><span class="text-emerald-300" data-i18n="brandSubtitle">Community Healthcare Network System</span>
                 </h1>
 
                 <p class="text-xs sm:text-base text-medical-100 leading-relaxed" data-i18n="landingIntro">
@@ -284,8 +285,8 @@
           <div class="space-y-5">
             <div class="text-center max-w-2xl mx-auto space-y-1.5">
               <span class="text-xs font-bold uppercase tracking-wider text-medical-700" data-i18n="aboutComdxTag">About COMDX Clinic</span>
-              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="whyComdxTitle">Why Families Trust COMDX: Community Diagnostics</h2>
-              <p class="text-xs sm:text-sm text-slate-600" data-i18n="whyComdxSub">Bridging quality clinical diagnostics, preventive check-ups, and pharmacy rewards for every community.</p>
+              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="whyComdxTitle">Why Families Trust COMDX-1774</h2>
+              <p class="text-xs sm:text-sm text-slate-600" data-i18n="whyComdxSub">Bridging quality beauty, health, and wellness products and services for preventive care and health monitoring for every community member.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
@@ -294,11 +295,11 @@
                 <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <i data-lucide="stethoscope" class="w-5 h-5"></i>
                 </div>
-                <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar1Title">12 Free Annual Check-ups</h3>
+                <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar1Title">365 Days of Healthcare Packages</h3>
                 <span class="card-detail-hint">View details</span>
                 </button>
                 <p hidden data-i18n="pillar1Desc">
-                  Regular monitoring prevents serious illness. Your ₱999 subscription covers 12 full physician consultations every year with zero consultation fees.
+                  Regular monitoring prevents serious illness. Your ₱999 subscription covers whole-year-round of healthcare program with VIP access to rewards and promotional services.
                 </p>
               </article>
 
@@ -311,7 +312,7 @@
                 <span class="card-detail-hint">View details</span>
                 </button>
                 <p hidden data-i18n="pillar2Desc">
-                  Active subscribers automatically unlock up to 50% off on specialized diagnostic bundles, ECGs, ultrasounds, and blood chemistry panels.
+                  Active subscribers automatically unlock up to 50% off on specialized diagnostic bundles, ECGs, ultrasounds, blood chemistry panels, and health products.
                 </p>
               </article>
 
@@ -320,11 +321,11 @@
                 <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                   <i data-lucide="pill" class="w-5 h-5"></i>
                 </div>
-                <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar3Title">COMDX Pharmacy Rewards</h3>
+                <h3 class="font-display font-bold text-base text-slate-900" data-i18n="pillar3Title">COMDX Rewards</h3>
                 <span class="card-detail-hint">View details</span>
                 </button>
                 <p hidden data-i18n="pillar3Desc">
-                  Refer friends and family to earn points redeemable for medicines exclusively at COMDX Clinic Pharmacy, verified by our licensed staff.
+                  Refer friends and family to earn points redeemable for services and products exclusively picked-and-packed by COMDX, verified by our licensed staff.
                 </p>
               </article>
             </div>
@@ -755,12 +756,12 @@
     <div id="cardDetailBody" class="detail-body"></div>
   </dialog>
 
-  <dialog id="imageViewDialog" aria-labelledby="imageViewTitle" class="max-w-3xl w-[calc(100%-2rem)]">
+  <dialog id="imageViewDialog" aria-labelledby="imageViewTitle" class="w-[min(24rem,calc(100%-4rem))]">
     <div class="bg-slate-900 text-white px-4 py-3 flex items-start justify-between gap-3">
       <h3 id="imageViewTitle" class="font-display font-bold text-base"></h3>
       <button type="button" class="shrink-0 rounded p-1 text-white" aria-label="Close image" onclick="document.getElementById('imageViewDialog').close()">&#10005;</button>
     </div>
-    <img id="imageViewImg" alt="" class="block w-full h-auto bg-white">
+    <img id="imageViewImg" alt="" class="mx-auto block h-auto max-h-[60vh] w-auto max-w-full bg-white">
   </dialog>
 
   <dialog id="legalPolicyDialog" aria-labelledby="legalPolicyTitle" class="max-w-3xl w-[calc(100%-2rem)] max-h-[85vh]">

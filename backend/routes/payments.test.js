@@ -207,6 +207,24 @@ test("manual payments, branch scope, and admin rules work end to end", {
   assert.equal(me.userState.subscription.usedCheckups, 1);
   assert.equal(me.userState.medicalHistory.length, 1);
 
+  // Genealogy: subscribers see the codes below them; non-subscribers can neither list nor redeem
+  const join = async (name, email, referralCode) => {
+    const member = client();
+    const result = await member.json("/api/auth/register", "POST", {
+      ...registration, name, email, username: email.split("@")[0], referralCode, privacyConsent: true, guidelinesAccepted: true
+    });
+    return { member, code: result.user.referralCode };
+  };
+  const child = await join("Ana Child", "child@example.test", me.sessionUser.referralCode);
+  const grandchild = await join("Ben Grandchild", "grandchild@example.test", child.code);
+  const tree = await patient.json("/api/genealogy");
+  assert.deepEqual(tree.direct.map(row => [row.name, row.code]), [["Ana Child", child.code]]);
+  assert.deepEqual(tree.indirect, [{ code: grandchild.code, via: child.code, level: 2 }]);
+  assert.equal(await child.member.status("/api/genealogy"), 403);
+  assert.equal(await staff.status("/api/genealogy"), 403);
+  assert.equal(await anonymous.status("/api/genealogy"), 403);
+  assert.equal(await child.member.status("/api/rewards/service-claims", "POST", { serviceId: "bleeding-platelet", branchId: "baguio" }), 403);
+
   // Profile: changing the email needs the current password
   const profile = { name: "Maria Santos", username: "maria", email: "maria.new@example.test", age: null };
   assert.equal(await patient.status("/api/state/me", "PUT", { user: profile }), 403);

@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { rewardServices } from "../backend/services/reward-catalog.js";
+import { serveDriveFolders } from "../backend/drive-folders.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const patient = {
@@ -107,6 +108,10 @@ export function createPreviewApp() {
       preview: true, publicDemo, demoAuthEnabled, sessionUser: req.session.user || null,
       readNotificationIds: req.session.readNotificationIds || [], userState: {}, redemptionQueue: [], rewardServices
     });
+  });
+  app.get("/api/genealogy", (req, res) => {
+    if (req.session.user?.role !== "user") return res.status(403).json({ error: "Choose the demo subscriber first." });
+    res.json({ direct: [], indirect: [] });
   });
   app.post("/api/notifications/read", (req, res) => {
     if (!req.session.user) return res.status(403).json({ error: "Choose a demo account first." });
@@ -274,6 +279,7 @@ export function createPreviewApp() {
   app.use("/api", (_req, res) => {
     res.status(503).json({ error: "This action is unavailable in the messaging prototype. Use the full app with PostgreSQL." });
   });
+  serveDriveFolders(app);
   app.use(express.static(currentDirectory, { index: false }));
   app.get("/", (_req, res) => res.sendFile(path.join(currentDirectory, "COMDX.html")));
   app.get("/Draft.html", (_req, res) => res.redirect(301, "/COMDX.html"));

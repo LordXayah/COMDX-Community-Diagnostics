@@ -17,6 +17,7 @@ import { recordRoutes } from "./routes/records.js";
 import { activityLog } from "./services/activity-log.js";
 import { rateLimit } from "./services/rate-limit.js";
 import { createResetMailer } from "./services/reset-mailer.js";
+import { serveDriveFolders } from "./drive-folders.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const frontendDirectory = path.resolve(currentDirectory, "../frontend");
@@ -102,6 +103,7 @@ app.get("/reset-password.html", (_req, res) => {
 });
 app.use("/css", express.static(path.join(frontendDirectory, "css"), { fallthrough: false }));
 app.use("/assets", express.static(path.join(frontendDirectory, "assets"), { fallthrough: false }));
+serveDriveFolders(app);
 app.get("/", (_req, res) => res.sendFile(path.join(frontendDirectory, "COMDX.html")));
 app.get("/COMDX.html", (_req, res) => res.sendFile(path.join(frontendDirectory, "COMDX.html")));
 app.get("/Draft.html", (_req, res) => res.redirect(301, "/COMDX.html"));

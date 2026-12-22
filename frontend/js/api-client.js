@@ -37,6 +37,7 @@
     register: account => request("/auth/register", { method: "POST", body: JSON.stringify(account) }),
     logout: () => request("/auth/logout", { method: "POST" }),
     saveAdminState: (state, version) => request("/state/admin", { method: "PUT", body: JSON.stringify({ state, version }) }),
+    genealogy: () => request("/genealogy"),
     paymentSettings: () => request("/payment-settings"),
     savePaymentSettings: settings => request("/payment-settings", { method: "PUT", body: JSON.stringify(settings) }),
     payments: () => request("/payments"),

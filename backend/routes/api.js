@@ -367,6 +367,30 @@ router.delete("/calendar-events/:id", requireRole("staff", "admin"), async (req,
   res.status(204).end();
 });
 
+// Referral codes below the signed-in subscriber. Indirect members are identified by code only.
+router.get("/genealogy", requireRole("user"), async (req, res) => {
+  const subscription = await pool.query(
+    "SELECT 1 FROM users WHERE id = $1 AND is_subscribed AND subscription_expires_at > now()",
+    [req.session.user.id]
+  );
+  if (!subscription.rowCount) return res.status(403).json({ error: "An active subscription is required to view referrals." });
+  const { rows } = await pool.query(`
+    WITH RECURSIVE downline AS (
+      SELECT id, name, referral_code, joined_at, 1 AS level, NULL::text AS via
+      FROM users WHERE referred_by_user_id = $1 AND role = 'user'
+      UNION ALL
+      SELECT u.id, u.name, u.referral_code, u.joined_at, d.level + 1, d.referral_code
+      FROM users u JOIN downline d ON u.referred_by_user_id = d.id
+      WHERE u.role = 'user' AND d.level < 20
+    )
+    SELECT name, referral_code AS code, joined_at AS date, level, via FROM downline ORDER BY level, joined_at
+  `, [req.session.user.id]);
+  res.json({
+    direct: rows.filter(row => row.level === 1).map(({ name, code, date }) => ({ name, code, date })),
+    indirect: rows.filter(row => row.level > 1).map(({ code, via, level }) => ({ code, via, level }))
+  });
+});
+
 router.post("/rewards/service-claims", requireRole("user"), async (req, res) => {
   const service = rewardServices.find(item => item.id === req.body?.serviceId);
   const branchId = req.body?.branchId;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import { createPreviewApp } from "./preview-server.js";
@@ -31,6 +31,7 @@ function createCardDetailContext() {
   const window = { addEventListener() {} };
   const context = vm.createContext({ window, document, console });
   vm.runInContext(readFileSync(new URL("./js/service-provider-catalog.js", import.meta.url), "utf8"), context);
+  vm.runInContext(readFileSync(new URL("./js/company-content.js", import.meta.url), "utf8"), context);
   for (const script of scripts) vm.runInContext(script, context);
   return { context, window, dialog, title, body };
 }
@@ -76,6 +77,17 @@ test("Home starts with the welcome note while About Us presents branches, intera
   assert.match(info.innerHTML, /Baguio City/);
   assert.match(info.innerHTML, /bg-white\/60/);
   assert.doesNotMatch(info.innerHTML, /Welcome Note/);
+  assert.match(info.innerHTML, /Staff Directory/);
+  assert.match(info.innerHTML, /Evangeline D Antonio, JD/);
+  assert.match(info.innerHTML, /Vacant positions \(24\)/);
+});
+
+test("job posters and package test prices use files that exist", () => {
+  const { context } = createCardDetailContext();
+  const images = vm.runInContext(`[...window.ComdxJobPosters.map(p => p.image), ...window.ComdxStaff.map(p => p.photo).filter(Boolean), ...window.ComdxAnnouncements.map(a => a.image), ...CatalogData.packages.map(p => p.image).filter(Boolean), ...CatalogData.profileCards.map(p => p.image)]`, context);
+  for (const image of images) assert.ok(existsSync(new URL(`./${image}`, import.meta.url)), image);
+  assert.equal(vm.runInContext("CatalogData.profileCards.length", context), 18);
+  assert.deepEqual({ ...vm.runInContext(`CatalogData.getProfilePrice(CatalogData.profileCards.find(p => p.id === "sti"))`, context) }, { regular: 5000, subscriber: 4000 });
 });
 
 test("provider catalog renders item names safely", () => {
@@ -112,8 +124,12 @@ test("rewards show service redemptions first and products as unavailable", () =>
   vm.runInContext(`AppState.rewardServicesLoaded = false; UIRenderer.setRewardCategory("services");`, context);
   assert.match(container.innerHTML, /Service rewards could not be loaded/);
   vm.runInContext(`AppState.session.user.isSubscribed = false; AppState.rewardServicesLoaded = true; UIRenderer.renderReferralsAndPharmacy();`, context);
-  assert.match(container.innerHTML, /for subscribers only/);
-  assert.doesNotMatch(container.innerHTML, /PharmacyController\.redeemService/);
+  // Non-subscribers see the catalog, but every redeem button is switched off.
+  assert.match(container.innerHTML, /View only\./);
+  assert.match(container.innerHTML, /Blood test/);
+  assert.match(container.innerHTML, /redeemService\('test'\)" disabled /);
+  assert.match(container.innerHTML, /Subscribers only/);
+  assert.doesNotMatch(container.innerHTML, />Request redemption</);
 });
 
 test("service card details show the selected branch and retain the booking action", () => {
@@ -589,4 +605,16 @@ test("preview admin can create an administrator account that can sign in", async
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ email: "admin@example.test", password: "preview-only" })
   })).status, 403);
+});
+
+test("Drive folder pictures are served and other files in them are not", async t => {
+  const server = createPreviewApp().listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const get = file => fetch(`http://127.0.0.1:${server.address().port}/${encodeURI(file)}`);
+  const picture = await get("UPDATED STAFF DIRECTORY 2027/Maribel Ordinario .jpg");
+  assert.equal(picture.status, 200);
+  assert.equal(picture.headers.get("content-type"), "image/jpeg");
+  assert.equal((await get("UPDATED STAFF DIRECTORY 2027/UPDATED STAFF DIRECTORY 2027.xlsx")).status, 404);
+  assert.equal((await get("UPDATED STAFF DIRECTORY 2027/%2e%2e/package.json")).status, 404);
 });
