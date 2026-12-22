@@ -21,7 +21,9 @@
     if (response.status === 204) return null;
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(result.error || `Request failed (${response.status}).`);
+      const failure = new Error(result.error || `Request failed (${response.status}).`);
+      failure.status = response.status;
+      throw failure;
     }
     return result;
   }
@@ -34,9 +36,15 @@
     loginDemo: profileType => request("/auth/demo", { method: "POST", body: JSON.stringify({ profileType }) }),
     register: account => request("/auth/register", { method: "POST", body: JSON.stringify(account) }),
     logout: () => request("/auth/logout", { method: "POST" }),
-    saveAdminState: state => request("/state/admin", { method: "PUT", body: JSON.stringify({ state }) }),
+    saveAdminState: (state, version) => request("/state/admin", { method: "PUT", body: JSON.stringify({ state, version }) }),
+    paymentSettings: () => request("/payment-settings"),
+    savePaymentSettings: settings => request("/payment-settings", { method: "PUT", body: JSON.stringify(settings) }),
+    payments: () => request("/payments"),
+    submitPayment: payment => request("/payments", { method: "POST", body: JSON.stringify(payment) }),
+    decidePayment: (id, decision, reason) => request(`/payments/${encodeURIComponent(id)}/decision`, { method: "POST", body: JSON.stringify({ decision, reason }) }),
     createPatientAccount: account => request("/admin/users", { method: "POST", body: JSON.stringify(account) }),
-    revokeAdmin: id => request(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    deactivateAccount: id => request(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    reactivateAccount: id => request(`/admin/users/${encodeURIComponent(id)}/reactivate`, { method: "POST" }),
     saveMedicine: medicine => request(`/admin/medicines/${encodeURIComponent(medicine.id)}`, { method: "PUT", body: JSON.stringify(medicine) }),
     deleteMedicine: id => request(`/admin/medicines/${encodeURIComponent(id)}`, { method: "DELETE" }),
     savePatientProfile: user => request("/state/me", { method: "PUT", body: JSON.stringify({ user }) }),
@@ -44,8 +52,6 @@
     calendarEvents: () => request("/calendar-events"),
     createCalendarEvent: event => request("/calendar-events", { method: "POST", body: JSON.stringify(event) }),
     deleteCalendarEvent: id => request(`/calendar-events/${encodeURIComponent(id)}`, { method: "DELETE" }),
-    bookAppointment: appointment => request("/appointments", { method: "POST", body: JSON.stringify(appointment) }),
-    bookFreeCheckup: checkup => request("/appointments/free-checkup", { method: "POST", body: JSON.stringify(checkup) }),
     searchPatients: search => request(`/staff/patients?search=${encodeURIComponent(search)}`),
     conversations: () => request("/staff/conversations"),
     messages: (patientId, branchId) => {
@@ -59,7 +65,6 @@
     appointments: () => request("/staff/appointments"),
     updateAppointment: (id, appointment) => request(`/admin/appointments/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(appointment) }),
     deleteAppointment: id => request(`/admin/appointments/${encodeURIComponent(id)}`, { method: "DELETE" }),
-    subscribe: checkout => request("/subscriptions", { method: "POST", body: JSON.stringify(checkout) }),
     redeemService: redemption => request("/rewards/service-claims", { method: "POST", body: JSON.stringify(redemption) }),
     redeemMedicine: redemption => request("/pharmacy/claims", { method: "POST", body: JSON.stringify(redemption) }),
     processClaim: (claimCode, decision) => request(`/staff/claims/${encodeURIComponent(claimCode)}`, {

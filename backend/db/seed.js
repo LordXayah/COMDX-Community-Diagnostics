@@ -90,6 +90,10 @@ const calendarEvents = [
   ["00000000-0000-4000-8000-000000000028", "cavite", "2026-12-28", "13:00", "17:00", "ANADECO, Anabu 2F, Imus City Cavite"]
 ];
 
+if (process.env.NODE_ENV === "production") {
+  throw new Error("Demo data must not be seeded in production. Use npm run admin:create instead.");
+}
+
 const client = await pool.connect();
 try {
   await client.query("BEGIN");
@@ -177,13 +181,11 @@ try {
       [userId, JSON.stringify({ referrals: [], appointments: [], medicalHistory: [], transactions: [], preferredLanguage: "en" })]
     );
     if (item.adminLevel === "main") {
+      // An existing administrator keeps their password; seeding never resets it.
       await client.query(`
-        UPDATE users
-        SET username = $2, password_hash = $3, name = $4, role = 'admin',
-          branch_id = $5, package_name = 'Main Admin', admin_level = 'main',
-          updated_at = now()
+        UPDATE users SET role = 'admin', package_name = 'Main Admin', admin_level = 'main', updated_at = now()
         WHERE id = $1
-      `, [userId, item.username, passwordHash, item.name, item.branchId]);
+      `, [userId]);
     }
   }
 

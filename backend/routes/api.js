@@ -2,47 +2,20 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireMainAdmin, requireRole } from "../middleware/auth.js";
 import { getBootstrap, saveAdminSnapshot, savePatientProfile } from "../services/state-service.js";
 import { demoAuthEnabled } from "../demo-auth.js";
 import { rewardServices } from "../services/reward-catalog.js";
 import { branchAccess } from "../services/branch-scope.js";
-
+import { withTransaction, httpError } from "../services/http.js";
+import { assertMainAdminSlot } from "../services/main-admin.js";
+import { manilaDate, startOfPeriod, TIME_ZONE } from "../services/time.js";
+import { loadUserState, storeUserState } from "../services/user-state.js";
+import { branchIds, emailPattern, isAcceptablePassword, isPlainText, passwordRule, uuidPattern } from "../services/validation.js";
 
 const router = Router();
-const branchIds = new Set(["baguio", "la-trinidad", "cavite", "la-union", "pampanga"]);
 const periods = new Set(["daily", "weekly", "monthly", "total"]);
-const paymentMethods = new Set(["GCash", "Maya", "Credit / Debit Card", "Clinic Over-the-Counter"]);
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-async function mainAdminOnly(req, res, next) {
-  if (req.session.user?.role !== "admin") return res.status(403).json({ error: "Main Admin access required." });
-  const result = await pool.query(
-    "SELECT admin_level FROM users WHERE id = $1 AND role = 'admin'",
-    [req.session.user.id]
-  );
-  if (result.rows[0]?.admin_level !== "main") {
-    return res.status(403).json({ error: "Only the permanent Main Admin can perform this action." });
-  }
-  next();
-}
-
-function isValidDate(value) {
-  const date = new Date(value);
-  return !Number.isNaN(date.getTime());
-}
-
-async function loadUserState(client, userId) {
-  const result = await client.query("SELECT state FROM user_state WHERE user_id = $1 FOR UPDATE", [userId]);
-  return result.rows[0]?.state || {};
-}
-
-async function storeUserState(client, userId, state) {
-  await client.query(`
-    INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)
-    ON CONFLICT (user_id) DO UPDATE SET state = EXCLUDED.state, updated_at = now()
-  `, [userId, JSON.stringify(state)]);
-}
+const mainAdminOnly = requireMainAdmin(pool);
 
 router.get("/health", async (_req, res) => {
   await pool.query("SELECT 1");
@@ -68,8 +41,8 @@ router.get("/me", requireAuth, async (req, res) => {
 });
 
 router.put("/state/admin", requireRole("admin"), mainAdminOnly, async (req, res) => {
-  await saveAdminSnapshot(req.session.user.id, req.body?.state);
-  res.status(204).end();
+  const version = await saveAdminSnapshot(req.session.user.id, req.body?.state, req.body?.version);
+  res.json({ version });
 });
 
 router.put("/state/me", requireRole("user"), async (req, res) => {
@@ -92,12 +65,13 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
     : null;
   const age = req.body?.age === "" || req.body?.age == null ? null : Number(req.body.age);
   const phone = String(req.body?.phone || "").trim();
-  if (name.length < 2 || name.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      username.length < 2 || username.length > 80 || password.length < 8 || password.length > 200 ||
+  if (!isAcceptablePassword(password)) return res.status(400).json({ error: passwordRule });
+  if (name.length < 2 || name.length > 160 || !isPlainText(name) || !isPlainText(username) || !isPlainText(phone) ||
+      !emailPattern.test(email) || username.length < 2 || username.length > 80 ||
       !branchIds.has(branchId) || !["user", "staff", "admin"].includes(role) ||
       (age !== null && (!Number.isInteger(age) || age < 0 || age > 125)) ||
       phone.length > 40) {
-    return res.status(400).json({ error: "Enter a valid account name, email, username, branch, role, and password (at least 8 characters)." });
+    return res.status(400).json({ error: "Enter a valid account name, email, username, branch, and role." });
   }
   const actorResult = await pool.query(
     "SELECT admin_level AS \"adminLevel\", branch_id AS \"branchId\" FROM users WHERE id = $1 AND role = 'admin'",
@@ -120,6 +94,7 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    if (requestedAdminLevel === "main") await assertMainAdminSlot(client);
     const result = await client.query(`
       INSERT INTO users (id, email, username, password_hash, name, age, phone, role, branch_id, referral_code, admin_level)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -156,32 +131,26 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
   }
 });
 
+// Accounts are deactivated rather than deleted so records and audit history stay intact.
 router.delete("/admin/users/:id", requireRole("admin"), mainAdminOnly, async (req, res) => {
   const targetId = String(req.params.id || "");
-  if (!uuidPattern.test(targetId)) return res.status(400).json({ error: "Choose a valid Main Admin account." });
+  if (!uuidPattern.test(targetId)) return res.status(400).json({ error: "Choose a valid account." });
   if (targetId === req.session.user.id) {
-    return res.status(409).json({ error: "A Main Admin cannot revoke their own account." });
+    return res.status(409).json({ error: "You cannot deactivate your own account." });
   }
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
+  await withTransaction(pool, async client => {
     const activeMainAdmins = await client.query(`
       SELECT id FROM users
       WHERE role = 'admin' AND admin_level = 'main' AND status = 'Active'
       FOR UPDATE
     `);
-    if (activeMainAdmins.rows.length <= 1) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({ error: "The final Main Admin cannot be revoked." });
-    }
     const target = await client.query(`
-      SELECT id, name, email FROM users
-      WHERE id = $1 AND role = 'admin' AND admin_level = 'main' AND status = 'Active'
-      FOR UPDATE
+      SELECT id, name, email, role, admin_level AS "adminLevel", status FROM users WHERE id = $1 FOR UPDATE
     `, [targetId]);
-    if (!target.rowCount) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Active Main Admin account not found." });
+    const account = target.rows[0];
+    if (!account || account.status !== "Active") throw httpError(404, "Active account not found.");
+    if (account.role === "admin" && account.adminLevel === "main" && activeMainAdmins.rows.length <= 1) {
+      throw httpError(409, "The final Main Admin cannot be deactivated.");
     }
     await client.query(`
       UPDATE users
@@ -189,20 +158,33 @@ router.delete("/admin/users/:id", requireRole("admin"), mainAdminOnly, async (re
       WHERE id = $1
     `, [targetId]);
     await client.query(`
-      INSERT INTO audit_events (id, actor_user_id, event_type, entity_type, entity_id, branch_id, details)
-      VALUES ($1, $2, 'admin.revoked', 'admin', $3, NULL, $4::jsonb)
+      INSERT INTO audit_events (id, actor_user_id, event_type, entity_type, entity_id, details)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb)
     `, [
-      randomUUID(), req.session.user.id, targetId,
-      JSON.stringify({ email: target.rows[0].email, name: target.rows[0].name })
+      randomUUID(), req.session.user.id, `${account.role}.deactivated`, account.role, targetId,
+      JSON.stringify({ email: account.email, name: account.name })
     ]);
-    await client.query("COMMIT");
-    res.status(204).end();
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
+  res.status(204).end();
+});
+
+router.post("/admin/users/:id/reactivate", requireRole("admin"), mainAdminOnly, async (req, res) => {
+  const targetId = String(req.params.id || "");
+  if (!uuidPattern.test(targetId)) return res.status(400).json({ error: "Choose a valid account." });
+  await withTransaction(pool, async client => {
+    const target = await client.query(
+      "SELECT role, admin_level AS \"adminLevel\", status FROM users WHERE id = $1 FOR UPDATE", [targetId]
+    );
+    const account = target.rows[0];
+    if (!account || account.status === "Active") throw httpError(404, "Deactivated account not found.");
+    if (account.role === "admin" && account.adminLevel === "main") await assertMainAdminSlot(client);
+    await client.query("UPDATE users SET status = 'Active', updated_at = now() WHERE id = $1", [targetId]);
+    await client.query(`
+      INSERT INTO audit_events (id, actor_user_id, event_type, entity_type, entity_id)
+      VALUES ($1, $2, $3, $4, $5)
+    `, [randomUUID(), req.session.user.id, `${account.role}.reactivated`, account.role, targetId]);
+  });
+  res.status(204).end();
 });
 
 router.put("/admin/medicines/:id", requireRole("admin"), mainAdminOnly, async (req, res) => {
@@ -381,261 +363,6 @@ router.delete("/calendar-events/:id", requireRole("staff", "admin"), async (req,
   res.status(204).end();
 });
 
-router.post("/appointments", requireRole("user"), async (req, res) => {
-  const branchId = String(req.body?.branchId || "");
-  const serviceId = String(req.body?.serviceId || "");
-  const date = String(req.body?.date || "");
-  const time = String(req.body?.time || "");
-  if (!branchIds.has(branchId) || !serviceId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
-    return res.status(400).json({ error: "Select a valid service, branch, date, and time." });
-  }
-  const scheduledAt = new Date(`${date}T${time}:00`);
-  if (Number.isNaN(scheduledAt.getTime()) || scheduledAt <= new Date()) {
-    return res.status(400).json({ error: "Choose an appointment time in the future." });
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const serviceResult = await client.query(
-      "SELECT s.id, s.name, s.price, b.name AS branch_name FROM services s JOIN branches b ON b.id = s.branch_id WHERE s.id = $1 AND s.branch_id = $2 AND s.active = true",
-      [serviceId, branchId]
-    );
-    if (!serviceResult.rowCount) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "That service is not available at the selected branch." });
-    }
-    const service = serviceResult.rows[0];
-    const id = `APT-${randomUUID().slice(0, 8).toUpperCase()}`;
-    const appointment = {
-      id,
-      doctor: service.name,
-      service: service.name,
-      branch: service.branch_name,
-      date: `${date} at ${time}`,
-      fee: `₱${Number(service.price).toLocaleString()} · Awaiting confirmation`,
-      status: "Requested"
-    };
-    await client.query(`
-      INSERT INTO appointments (id, user_id, branch_id, service_id, service_name, scheduled_at, fee, data)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
-    `, [id, req.session.user.id, branchId, serviceId, service.name, scheduledAt, service.price, JSON.stringify(appointment)]);
-    const state = await loadUserState(client, req.session.user.id);
-    state.appointments = [appointment, ...(state.appointments || [])];
-    await storeUserState(client, req.session.user.id, state);
-    await client.query("COMMIT");
-    res.status(201).json({ appointment });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-});
-
-router.post("/appointments/free-checkup", requireRole("user"), async (req, res) => {
-  const date = String(req.body?.date || "");
-  const department = String(req.body?.department || "").trim().slice(0, 120);
-  const checkupDate = new Date(`${date}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(checkupDate.getTime()) ||
-      checkupDate < today || !department) {
-    return res.status(400).json({ error: "Choose a valid date and clinic department." });
-  }
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const userResult = await client.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [req.session.user.id]);
-    const user = userResult.rows[0];
-    if (!user?.is_subscribed || new Date(user.subscription_expires_at) <= new Date()) {
-      await client.query("ROLLBACK");
-      return res.status(403).json({ error: "An active subscription is required to use free check-ups." });
-    }
-    const state = await loadUserState(client, user.id);
-    const subscription = state.subscription || {
-      packageId: user.package_id,
-      packageName: user.package_name,
-      memberId: `COMDX-${user.id.slice(0, 10)}`,
-      expiresAt: user.subscription_expires_at,
-      totalCheckups: 12,
-      usedCheckups: 0
-    };
-    if (Number(subscription.usedCheckups) >= Number(subscription.totalCheckups || 12)) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({ error: "All 12 annual free check-up credits have been used." });
-    }
-    subscription.usedCheckups = Number(subscription.usedCheckups) + 1;
-    const appointment = {
-      id: `APT-${randomUUID().slice(0, 8).toUpperCase()}`,
-      doctor: department,
-      date,
-      fee: `₱0.00 (Free Credit #${subscription.usedCheckups})`
-    };
-    const medicalRecord = {
-      id: `MED-${randomUUID().slice(0, 8).toUpperCase()}`,
-      date,
-      service: `${department} (Free Credit #${subscription.usedCheckups})`,
-      doctor: "COMDX Attending Physician",
-      coveredBy: "Annual Care Pass (Free)",
-      vitals: "Scheduled • Pre-visit intake ready",
-      diagnosis: "Upcoming scheduled consultation",
-      prescription: "To be updated after visit"
-    };
-    const branchId = user.branch_id || "baguio";
-    await client.query(`
-      INSERT INTO appointments (id, user_id, branch_id, service_name, scheduled_at, fee, data)
-      VALUES ($1, $2, $3, $4, $5, 0, $6::jsonb)
-    `, [
-      appointment.id,
-      user.id,
-      branchId,
-      department,
-      new Date(`${date}T12:00:00`),
-      JSON.stringify(appointment)
-    ]);
-    state.subscription = subscription;
-    state.appointments = [appointment, ...(state.appointments || [])];
-    state.medicalHistory = [medicalRecord, ...(state.medicalHistory || [])];
-    await storeUserState(client, user.id, state);
-    await client.query("COMMIT");
-    res.status(201).json({ appointment, medicalRecord, subscription });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-});
-
-router.post("/subscriptions", requireRole("user"), async (req, res) => {
-  const packageId = String(req.body?.packageId || "");
-  const branchId = String(req.body?.branchId || "");
-  const method = String(req.body?.method || "").slice(0, 80);
-  if (!branchIds.has(branchId) || !packageId || !paymentMethods.has(method)) {
-    return res.status(400).json({ error: "Select a valid package, branch, and payment method." });
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const userResult = await client.query("SELECT * FROM users WHERE id = $1 FOR UPDATE", [req.session.user.id]);
-    const user = userResult.rows[0];
-    const packageResult = await client.query(`
-      SELECT p.* FROM packages p
-      JOIN branch_packages bp ON bp.package_id = p.id
-      WHERE p.id = $1 AND bp.branch_id = $2
-    `, [packageId, branchId]);
-    if (!packageResult.rowCount) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "That package is not available at the selected branch." });
-    }
-    const pkg = packageResult.rows[0];
-    const now = new Date();
-    const previousExpiry = user.subscription_expires_at ? new Date(user.subscription_expires_at) : null;
-    const activeSubscription = Boolean(user.is_subscribed && previousExpiry && previousExpiry > now);
-    const expiredRenewal = Boolean(previousExpiry && previousExpiry < now);
-    const regularPrice = Number(pkg.regular_price);
-    const discount = activeSubscription ? Math.round(regularPrice * Number(pkg.subscriber_discount_pct) / 100) : 0;
-    const amount = regularPrice - discount;
-    const expiresAt = new Date(now);
-    expiresAt.setUTCFullYear(expiresAt.getUTCFullYear() + 1);
-    expiresAt.setUTCHours(23, 59, 59, 999);
-
-    const state = await loadUserState(client, user.id);
-    const memberId = state.subscription?.memberId || `COMDX-${randomUUID().slice(0, 12).toUpperCase()}`;
-    const firstSubscribedAt = user.first_subscribed_at || now;
-    const subscriptionId = randomUUID();
-    await client.query(`
-      INSERT INTO subscriptions (id, user_id, branch_id, package_id, amount, member_id, status, started_at, expires_at)
-      VALUES ($1, $2, $3, $4, $5, $6, 'active', $7, $8)
-    `, [subscriptionId, user.id, branchId, pkg.id, amount, memberId, now, expiresAt]);
-
-    let renewal = null;
-    if (expiredRenewal && previousExpiry) {
-      renewal = {
-        id: `REN-${randomUUID().slice(0, 10).toUpperCase()}`,
-        userId: user.id,
-        userName: user.name,
-        userEmail: user.email,
-        branchId,
-        packageId: pkg.id,
-        packageName: pkg.name,
-        expiredAt: previousExpiry.toISOString(),
-        renewedAt: now.toISOString(),
-        amount
-      };
-      await client.query(`
-        INSERT INTO renewals (id, user_id, branch_id, package_id, expired_at, renewed_at, amount)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
-      `, [renewal.id, user.id, branchId, pkg.id, previousExpiry, now, amount]);
-    }
-
-    const bonusPoints = pkg.id === "pkg-annual-999" ? 150 : 250;
-    const points = Number(user.points) + bonusPoints;
-    const renewalCount = Number(user.renewal_count) + (expiredRenewal ? 1 : 0);
-    await client.query(`
-      UPDATE users SET is_subscribed = true, package_id = $2, package_name = $3,
-        first_subscribed_at = COALESCE(first_subscribed_at, $4),
-        first_subscription_branch_id = COALESCE(first_subscription_branch_id, $5),
-        subscription_expires_at = $6, renewal_count = $7, points = $8,
-        branch_id = COALESCE(branch_id, $5), updated_at = now()
-      WHERE id = $1
-    `, [user.id, pkg.id, pkg.name, firstSubscribedAt, branchId, expiresAt, renewalCount, points]);
-
-    const transaction = {
-      ref: `TXN-${randomUUID().slice(0, 12).toUpperCase()}`,
-      date: now.toLocaleDateString("en-US"),
-      item: pkg.name,
-      method,
-      amount: `₱${amount.toLocaleString()}`,
-      discountSaved: discount > 0 ? `Saved ₱${discount.toLocaleString()} (${pkg.subscriber_discount_pct}% OFF)` : "12 Free Check-ups + Up to 50% Discount Unlocked",
-      status: "Paid & Active"
-    };
-    await client.query(`
-      INSERT INTO transactions (reference, user_id, branch_id, package_id, item, method, amount, status, data)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
-    `, [transaction.ref, user.id, branchId, pkg.id, pkg.name, method, amount, transaction.status, JSON.stringify(transaction)]);
-    const notification = {
-      id: `subscription-${transaction.ref}`,
-      title: `Subscription Activated: ${pkg.name}`,
-      message: `Payment of ₱${amount.toLocaleString()} via ${method} confirmed (Ref: ${transaction.ref}). Your annual care benefits are active.`,
-      date: now.toLocaleString(),
-      createdAt: now.toISOString(),
-      read: false
-    };
-    await client.query(`
-      INSERT INTO notifications (id, recipient_user_id, audience, title, message, created_at)
-      VALUES ($1, $2, 'Patients', $3, $4, $5)
-    `, [notification.id, user.id, notification.title, notification.message, now]);
-
-    const subscription = {
-      packageId: pkg.id,
-      packageName: pkg.name,
-      memberId,
-      validUntil: expiresAt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
-      expiresAt: expiresAt.toISOString(),
-      totalCheckups: 12,
-      usedCheckups: activeSubscription ? Number(state.subscription?.usedCheckups || 0) : 0
-    };
-    state.subscription = subscription;
-    state.isSubscribed = true;
-    state.points = points;
-    state.firstSubscribedAt = firstSubscribedAt;
-    state.firstSubscriptionBranchId = user.first_subscription_branch_id || branchId;
-    state.renewalCount = renewalCount;
-    state.transactions = [transaction, ...(state.transactions || [])];
-    await storeUserState(client, user.id, state);
-    await client.query("COMMIT");
-    res.status(201).json({ subscription, transaction, notification, renewal, points, firstSubscribedAt, renewalCount });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-});
-
 router.post("/rewards/service-claims", requireRole("user"), async (req, res) => {
   const service = rewardServices.find(item => item.id === req.body?.serviceId);
   const branchId = req.body?.branchId;
@@ -663,19 +390,19 @@ router.post("/rewards/service-claims", requireRole("user"), async (req, res) => 
       return res.status(400).json({ error: "The selected branch is unavailable." });
     }
     const branchName = branchResult.rows[0].name;
-    const claimCode = `SVC-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const claimCode = `SVC-${manilaDate().slice(0, 4)}-${randomUUID().slice(0, 8).toUpperCase()}`;
     const points = Number(user.points) - service.pointsCost;
     const claim = {
       claimCode, type: "service", serviceId: service.id, itemName: service.name,
       patientName: user.name, patientEmail: user.email,
       memberId: `COMDX-${user.id.slice(0, 10).toUpperCase()}`,
       pointsCost: service.pointsCost, branchId, branchName,
-      source: `${branchName} Branch`, requestedAt: new Date().toLocaleString(),
+      source: `${branchName} Branch`, requestedAt: new Date().toLocaleString("en-US", { timeZone: TIME_ZONE }),
       status: "Pending", verifiedBy: null,
       remarks: "Pending staff verification of availability and eligibility"
     };
     const transaction = {
-      ref: claimCode, date: new Date().toLocaleDateString("en-US"),
+      ref: claimCode, date: new Date().toLocaleDateString("en-US", { timeZone: TIME_ZONE }),
       item: `Service reward: ${service.name}`, method: `CD Points (-${service.pointsCost} pts)`,
       amount: `${service.pointsCost} pts`, discountSaved: branchName, status: "Pending Staff Verification"
     };
@@ -787,18 +514,7 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
   }
   const access = await branchAccess(pool, req.session.user, branchId);
   if (access.error) return res.status(access.status).json({ error: access.error });
-  const now = new Date();
-  const start = new Date(now);
-  if (period === "daily") start.setHours(0, 0, 0, 0);
-  if (period === "weekly") {
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  }
-  if (period === "monthly") {
-    start.setHours(0, 0, 0, 0);
-    start.setDate(1);
-  }
-  const periodStart = period === "total" ? null : start.toISOString();
+  const periodStart = startOfPeriod(period)?.toISOString() || null;
   const interval = period === "daily" ? "hour" : period === "weekly" ? "day" : period === "monthly" ? "week" : "month";
   const [patientCount, newPatientCount, subscriptionEvents, referrals, renewals, sales, salePoints, categorySubscriptions, packageSubscriptions, renewalPoints] = await Promise.all([
     pool.query("SELECT count(*)::int AS count FROM users WHERE role = 'user' AND branch_id = $1", [branchId]),
@@ -851,10 +567,10 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
   ]);
   const labelForInterval = value => {
     const date = new Date(value);
-    if (period === "daily") return date.toLocaleTimeString("en-US", { hour: "numeric" });
-    if (period === "weekly") return date.toLocaleDateString("en-US", { weekday: "short" });
-    if (period === "monthly") return `Week ${Math.ceil(date.getDate() / 7)}`;
-    return date.toISOString().slice(0, 7);
+    if (period === "daily") return date.toLocaleTimeString("en-US", { hour: "numeric", timeZone: TIME_ZONE });
+    if (period === "weekly") return date.toLocaleDateString("en-US", { weekday: "short", timeZone: TIME_ZONE });
+    if (period === "monthly") return `Week ${Math.ceil(Number(manilaDate(date).slice(8)) / 7)}`;
+    return manilaDate(date).slice(0, 7);
   };
   res.json({
     branchId,

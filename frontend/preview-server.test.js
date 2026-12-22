@@ -5,10 +5,18 @@ import vm from "node:vm";
 import { createPreviewApp } from "./preview-server.js";
 import { demoAuthEnabled } from "../backend/demo-auth.js";
 
+// The page plus every local script it loads, so checks cover markup and behaviour together.
+function readPage() {
+  return readFileSync(new URL("./COMDX.html", import.meta.url), "utf8");
+}
+function readAppScripts() {
+  return [...readPage().matchAll(/<script src="\/(js\/app\/[\w-]+\.js)"><\/script>/g)]
+    .map(match => readFileSync(new URL(`./${match[1]}`, import.meta.url), "utf8"));
+}
+
 function createCardDetailContext() {
-  const html = readFileSync(new URL("./COMDX.html", import.meta.url), "utf8");
-  const script = html.match(/<script>\s*(const CommunityCalendar = \[[\s\S]*?)<\/script>/);
-  assert.ok(script, "application script must exist");
+  const scripts = readAppScripts();
+  assert.ok(scripts.length, "application scripts must exist");
   const dialog = { open: false, showModal() { this.open = true; }, close() { this.open = false; } };
   const title = { textContent: "" };
   const body = { innerHTML: "", children: [], appendChild(child) { this.children.push(child); } };
@@ -23,7 +31,7 @@ function createCardDetailContext() {
   const window = { addEventListener() {} };
   const context = vm.createContext({ window, document, console });
   vm.runInContext(readFileSync(new URL("./js/service-provider-catalog.js", import.meta.url), "utf8"), context);
-  vm.runInContext(script[1], context);
+  for (const script of scripts) vm.runInContext(script, context);
   return { context, window, dialog, title, body };
 }
 
@@ -46,7 +54,7 @@ test("service provider pages show categorized prices and unavailable radiology",
 });
 
 test("Home starts with the welcome note while About Us presents branches, interactive statements, and values", () => {
-  const html = readFileSync(new URL("./COMDX.html", import.meta.url), "utf8");
+  const html = [readPage(), ...readAppScripts()].join("\n");
   assert.match(html, /Register Admin/);
   assert.match(html, /Main Admin — all branches and global functions/);
   assert.match(html, /Secondary Admin — one branch only/);

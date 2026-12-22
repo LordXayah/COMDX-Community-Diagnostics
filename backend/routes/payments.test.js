@@ -1,0 +1,253 @@
+// End-to-end checks: starts the real server against a throwaway schema and drives it over HTTP.
+import assert from "node:assert/strict";
+import { spawn, execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import net from "node:net";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import test from "node:test";
+import pg from "pg";
+
+const run = promisify(execFile);
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const password = `Test-${randomUUID()}`;
+const png = extra => ({
+  name: "receipt.png",
+  dataUrl: `data:image/png;base64,${Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.from(extra)]).toString("base64")}`
+});
+
+const freePort = () => new Promise(resolve => {
+  const probe = net.createServer();
+  probe.listen(0, "127.0.0.1", () => {
+    const { port } = probe.address();
+    probe.close(() => resolve(port));
+  });
+});
+
+test("manual payments, branch scope, and admin rules work end to end", {
+  skip: !process.env.TEST_DATABASE_URL, timeout: 120_000
+}, async t => {
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  assert.ok(["postgres:", "postgresql:"].includes(url.protocol) &&
+    ["127.0.0.1", "[::1]"].includes(url.hostname) && url.pathname === "/comdx_reset_test" && !url.search && !url.hash,
+    "Integration tests require a numeric loopback URL for comdx_reset_test without connection options.");
+  const schema = `flow_test_${randomUUID().replaceAll("-", "")}`;
+  const database = new pg.Pool({ connectionString: url.href });
+  const port = await freePort();
+  const env = {
+    ...process.env,
+    DOTENV_CONFIG_PATH: "none", NODE_ENV: "development", ENABLE_DEMO_AUTH: "false",
+    DATABASE_URL: url.href, PGSSL: "false", PG_SCHEMA: schema, PORT: String(port),
+    SESSION_SECRET: "test-only-session-secret-long-enough-000", SEED_DEMO_PASSWORD: password,
+    MAIN_ADMIN_EMAIL: "owner@example.test", MAIN_ADMIN_NAME: "Owner", MAIN_ADMIN_USERNAME: "owner",
+    MAIN_ADMIN_BRANCH: "baguio", SMTP_HOST: "", APP_BASE_URL: ""
+  };
+  let server;
+  let output = "";
+  t.after(async () => {
+    if (server && server.exitCode === null) {
+      const closed = new Promise(resolve => server.once("exit", resolve));
+      server.kill();
+      await closed;
+    }
+    await database.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    await database.end();
+  });
+  await run(process.execPath, ["backend/db/migrate.js"], { cwd: root, env });
+  await run(process.execPath, ["backend/db/seed.js"], { cwd: root, env });
+  server = spawn(process.execPath, ["backend/server.js"], { cwd: root, env });
+  server.stdout.on("data", chunk => { output += chunk; });
+  server.stderr.on("data", chunk => { output += chunk; });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; !output.includes("listening"); i++) {
+    assert.ok(i < 100 && server.exitCode === null, `Server did not start: ${output}`);
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+
+  const client = () => {
+    let cookie;
+    const call = async (path, method = "GET", body) => {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: { ...(body ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {})
+      });
+      if (response.headers.get("set-cookie")) cookie = response.headers.get("set-cookie").split(";")[0];
+      return response;
+    };
+    call.json = async (...args) => (await call(...args)).json();
+    call.status = async (...args) => (await call(...args)).status;
+    return call;
+  };
+  const signIn = async (email, secret = password) => {
+    const call = client();
+    assert.equal(await call.status("/api/auth/login", "POST", { email, password: secret }), 200, `sign in ${email}`);
+    return call;
+  };
+  const anonymous = client();
+
+  // Pages, static files and headers
+  const home = await anonymous("/");
+  assert.equal(home.status, 200);
+  assert.match(home.headers.get("content-security-policy"), /script-src 'self'/);
+  const page = await home.text();
+  for (const [, asset] of page.matchAll(/(?:src|href)="(\/(?:js|css)\/[^"]+)"/g)) {
+    assert.equal(await anonymous.status(asset), 200, asset);
+  }
+  for (const path of ["/admin.html", "/staff.html", "/patients.html", "/reset-password.html"]) {
+    assert.equal(await anonymous.status(path), 200, path);
+  }
+  assert.equal(await anonymous.status("/preview-server.js"), 404);
+  assert.equal(await anonymous.status("/api/payments"), 401);
+  assert.equal(await anonymous.status("/api/subscriptions", "POST", {}), 404);
+
+  const owner = await signIn("owner@example.test");
+  const account = (name, role, branchId, extra = {}) => ({
+    name, email: `${name.toLowerCase().replaceAll(" ", ".")}@example.test`,
+    username: name.toLowerCase().replaceAll(" ", "."), password, role, branchId, ...extra
+  });
+
+  // Two Main Admins at most; Secondary Admins are limited to their branch
+  assert.equal(await owner.status("/api/admin/users", "POST", account("Developer", "admin", "baguio", { adminLevel: "main" })), 201);
+  assert.equal(await owner.status("/api/admin/users", "POST", account("Third Main", "admin", "baguio", { adminLevel: "main" })), 409);
+  assert.equal(await owner.status("/api/admin/users", "POST", account("Cavite Admin", "admin", "cavite", { adminLevel: "secondary" })), 201);
+  assert.equal(await owner.status("/api/admin/users", "POST", account("Cavite Staff", "staff", "cavite")), 201);
+  const secondary = await signIn("cavite.admin@example.test");
+  const caviteStaff = await signIn("cavite.staff@example.test");
+  const staff = await signIn("clara.staff@comdx.ph");
+  assert.equal(await secondary.status("/api/admin/users", "POST", account("Sneaky Main", "admin", "cavite", { adminLevel: "main" })), 403);
+  assert.equal(await secondary.status("/api/admin/users", "POST", account("Other Branch", "staff", "baguio")), 403);
+
+  // Registration
+  const patient = client();
+  const registration = {
+    name: "Maria Santos", email: "maria@example.test", username: "maria", password, phone: "09171234567", branchId: "baguio"
+  };
+  assert.equal(await patient.status("/api/auth/register", "POST", registration), 400, "consent required");
+  assert.equal(await patient.status("/api/auth/register", "POST", { ...registration, privacyConsent: true, name: "<img src=x>" }), 400);
+  assert.equal(await patient.status("/api/auth/register", "POST", { ...registration, privacyConsent: true }), 201);
+  const stranger = client();
+  assert.equal(await stranger.status("/api/auth/register", "POST",
+    { ...registration, privacyConsent: true, email: "other@example.test", username: "other" }), 201);
+
+  // Payment details are set by a Main Admin only
+  const tomorrow = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  const booking = {
+    purpose: "booking", kind: "service", serviceId: "baguio-cbc", branchId: "baguio", date: tomorrow, time: "09:00",
+    method: "GCash", proof: png("booking-1")
+  };
+  assert.equal(await patient.status("/api/payments", "POST", booking), 503, "no payment details yet");
+  assert.equal(await secondary.status("/api/payment-settings", "PUT", { ewalletNumber: "0000" }), 403);
+  assert.equal(await owner.status("/api/payment-settings", "PUT", {
+    ewalletName: "Test Wallet", ewalletAccountName: "Test Clinic", ewalletNumber: "TEST-ONLY", qr: png("qr")
+  }), 200);
+  assert.ok((await patient.json("/api/payment-settings")).settings.qrImage.startsWith("data:image/png;base64,"));
+
+  // Booking: pending, then verified by the right branch only
+  assert.equal(await patient.status("/api/payments", "POST",
+    { ...booking, proof: { name: "x.png", dataUrl: `data:image/png;base64,${Buffer.from("<script>").toString("base64")}` } }), 400);
+  const submitted = await patient.json("/api/payments", "POST", { ...booking, amount: 1 });
+  assert.equal(submitted.payment.amount, 20, "the server sets the price");
+  assert.equal(submitted.payment.appointment.status, "Pending Verification");
+  assert.equal(await patient.status("/api/payments", "POST", booking), 409, "same receipt twice");
+  const id = submitted.payment.id;
+  const scheduled = await database.query(
+    `SELECT scheduled_at FROM "${schema}".appointments WHERE id = $1`, [submitted.payment.appointment.id]
+  );
+  assert.equal(scheduled.rows[0].scheduled_at.toISOString(), `${tomorrow}T01:00:00.000Z`, "9 AM Manila");
+  const proof = await patient(`/api/payments/${id}/proof`);
+  assert.equal(proof.status, 200);
+  assert.equal(proof.headers.get("content-type"), "image/png");
+  assert.equal(await stranger.status(`/api/payments/${id}/proof`), 404);
+  assert.equal((await stranger.json("/api/payments")).payments.length, 0);
+  assert.equal(await caviteStaff.status(`/api/payments/${id}/proof`), 404);
+  assert.equal((await caviteStaff.json("/api/payments")).payments.length, 0);
+  assert.equal((await secondary.json("/api/payments")).payments.length, 0);
+  assert.equal(await secondary.status(`/api/payments/${id}/decision`, "POST", { decision: "Approved" }), 403);
+  assert.equal(await patient.status(`/api/payments/${id}/decision`, "POST", { decision: "Approved" }), 403);
+  assert.equal((await staff.json("/api/payments")).payments.length, 1);
+  assert.equal(await owner.status(`/api/admin/appointments/${submitted.payment.appointment.id}`, "DELETE"), 409);
+  assert.equal(await staff.status(`/api/payments/${id}/decision`, "POST", { decision: "Approved" }), 204);
+  assert.equal(await owner.status(`/api/payments/${id}/decision`, "POST", { decision: "Approved" }), 409);
+  let me = await patient.json("/api/bootstrap");
+  assert.equal(me.userState.appointments[0].status, "Confirmed");
+  assert.equal(me.userState.transactions[0].amount, "₱20");
+  assert.ok(me.notifications.some(item => item.title.startsWith("Payment approved")));
+
+  // Subscription: nothing is granted until a reviewer approves
+  const subscription = {
+    purpose: "subscription", packageId: "pkg-annual-999", branchId: "baguio", method: "GCash", proof: png("sub-1")
+  };
+  const first = await patient.json("/api/payments", "POST", subscription);
+  assert.equal(first.payment.amount, 999);
+  assert.equal(await patient.status("/api/payments", "POST", { ...subscription, proof: png("sub-2") }), 409);
+  assert.equal((await patient.json("/api/bootstrap")).sessionUser.isSubscribed, false);
+  const decision = `/api/payments/${first.payment.id}/decision`;
+  assert.equal(await staff.status(decision, "POST", { decision: "Rejected" }), 400, "reason required");
+  assert.equal(await staff.status(decision, "POST", { decision: "Rejected", reason: "Amount not received" }), 204);
+  me = await patient.json("/api/bootstrap");
+  assert.equal(me.sessionUser.isSubscribed, false);
+  assert.equal(me.sessionUser.points, 0);
+  const second = await patient.json("/api/payments", "POST", subscription);
+  assert.equal(await owner.status(`/api/payments/${second.payment.id}/decision`, "POST", { decision: "Approved" }), 204);
+  me = await patient.json("/api/bootstrap");
+  assert.equal(me.sessionUser.isSubscribed, true);
+  assert.equal(me.sessionUser.points, 150);
+  assert.equal(me.userState.subscription.totalCheckups, 12);
+
+  // Free check-up: the credit is used only after the booking fee is approved
+  const checkup = await patient.json("/api/payments", "POST", {
+    purpose: "booking", kind: "checkup", department: "General Medicine Check-up", date: tomorrow,
+    method: "Clinic Over-the-Counter", proof: png("checkup-1")
+  });
+  assert.equal((await patient.json("/api/bootstrap")).userState.subscription.usedCheckups, 0);
+  assert.equal(await staff.status(`/api/payments/${checkup.payment.id}/decision`, "POST", { decision: "Approved" }), 204);
+  me = await patient.json("/api/bootstrap");
+  assert.equal(me.userState.subscription.usedCheckups, 1);
+  assert.equal(me.userState.medicalHistory.length, 1);
+
+  // Profile: changing the email needs the current password
+  const profile = { name: "Maria Santos", username: "maria", email: "maria.new@example.test", age: null };
+  assert.equal(await patient.status("/api/state/me", "PUT", { user: profile }), 403);
+  assert.equal(await patient.status("/api/state/me", "PUT", { user: { ...profile, currentPassword: password } }), 200);
+
+  // Announcements are filtered by audience and concurrent admin edits are refused
+  const adminState = (await owner.json("/api/bootstrap")).adminState;
+  const announcement = (audience, extra = {}) => ({ id: `ann-${audience}`, title: audience, message: "Hello", audience, ...extra });
+  adminState.announcements = [
+    announcement("All Users", { attachment: { name: "info.txt", dataUrl: `data:text/plain;base64,${Buffer.from("info").toString("base64")}` } }),
+    announcement("Clinic Staff")
+  ];
+  adminState.broadcastNotifications = adminState.announcements.map(item => ({ ...item, createdAt: new Date().toISOString() }));
+  const version = adminState.version;
+  const saved = await owner("/api/state/admin", "PUT", { state: adminState, version });
+  assert.equal(saved.status, 200, output);
+  assert.equal(await owner.status("/api/state/admin", "PUT", { state: adminState, version }), 409);
+  assert.equal(await secondary.status("/api/state/admin", "PUT", { state: adminState, version }), 403);
+  const publicState = (await anonymous.json("/api/bootstrap")).publicState;
+  assert.deepEqual(publicState.announcements.map(item => item.audience), ["All Users"]);
+  assert.equal((await staff.json("/api/bootstrap")).publicState.announcements.length, 2);
+  const attachment = publicState.announcements[0].attachment;
+  assert.equal(attachment.dataUrl, undefined);
+  assert.equal(await anonymous.status(attachment.url), 401);
+  const download = await patient(attachment.url);
+  assert.match(download.headers.get("content-disposition"), /^attachment/);
+  assert.equal(await download.text(), "info");
+
+  // Deactivation signs the account out; reactivation restores it
+  const users = (await owner.json("/api/bootstrap")).adminState.managedUsers;
+  const staffId = users.find(user => user.email === "cavite.staff@example.test").id;
+  assert.equal(await secondary.status(`/api/admin/users/${staffId}`, "DELETE"), 403);
+  assert.equal(await owner.status(`/api/admin/users/${staffId}`, "DELETE"), 204);
+  assert.equal(await caviteStaff.status("/api/payments"), 401);
+  assert.equal(await client().status("/api/auth/login", "POST", { email: "cavite.staff@example.test", password }), 403);
+  assert.equal(await owner.status(`/api/admin/users/${staffId}/reactivate`, "POST"), 204);
+  await signIn("cavite.staff@example.test");
+
+  // Repeated password guesses are blocked
+  let last;
+  for (let i = 0; i < 11; i++) {
+    last = await client().status("/api/auth/login", "POST", { email: "victim@example.test", password: "guess-guess" });
+  }
+  assert.equal(last, 429);
+});

@@ -1,20 +1,22 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import bcrypt from "bcryptjs";
 import { pool } from "../db/pool.js";
-
-const allowedBranches = new Set(["baguio", "la-trinidad", "cavite", "la-union", "pampanga"]);
+import { httpError } from "./http.js";
+import { parseUpload } from "./uploads.js";
+import { branchIds as allowedBranches, emailPattern, isPlainText } from "./validation.js";
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 export function validateAdminSnapshot(snapshot) {
-  if (!isRecord(snapshot)) throw new Error("Invalid admin state.");
+  if (!isRecord(snapshot)) throw httpError(400, "Invalid admin state.");
   for (const key of ["managedUsers", "renewalHistory", "packages", "medicines", "announcements", "directNotifications", "broadcastNotifications"]) {
-    if (!Array.isArray(snapshot[key])) throw new Error(`Admin state field '${key}' must be an array.`);
-    if (snapshot[key].length > 20_000) throw new Error(`Admin state field '${key}' is too large.`);
+    if (!Array.isArray(snapshot[key])) throw httpError(400, `Admin state field '${key}' must be an array.`);
+    if (snapshot[key].length > 20_000) throw httpError(400, `Admin state field '${key}' is too large.`);
   }
   if (!isRecord(snapshot.branchServices) || !Array.isArray(snapshot.redemptionQueue)) {
-    throw new Error("Admin state is missing branch services or pharmacy queue data.");
+    throw httpError(400, "Admin state is missing branch services or pharmacy queue data.");
   }
   return snapshot;
 }
@@ -118,11 +120,33 @@ async function syncNotifications(client, actorUserId, directNotifications, broad
   }
 }
 
-export async function saveAdminSnapshot(actorUserId, rawSnapshot) {
+// Moves uploaded files into their own table so the snapshot does not grow with every save.
+async function storeAttachments(client, actorUserId, snapshot) {
+  const items = [...snapshot.announcements, ...snapshot.directNotifications, ...snapshot.broadcastNotifications];
+  for (const item of items) {
+    const attachment = item?.attachment;
+    if (typeof attachment?.dataUrl !== "string") continue;
+    const file = parseUpload(attachment, { types: null, maxBytes: 1024 * 1024, label: "Attachment" });
+    const id = createHash("sha256").update(file.name).update(file.data).digest("hex");
+    await client.query(
+      "INSERT INTO attachments (id, name, mime, data, created_by_user_id) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING",
+      [id, file.name, file.mime, file.data, actorUserId]
+    );
+    item.attachment = { name: file.name, type: file.mime, size: file.data.length, url: `/api/attachments/${id}` };
+  }
+}
+
+export async function saveAdminSnapshot(actorUserId, rawSnapshot, version) {
   const snapshot = validateAdminSnapshot(rawSnapshot);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('comdx-admin-snapshot'))");
+    const current = await client.query("SELECT updated_at::text AS version FROM state_snapshots WHERE snapshot_key = 'admin'");
+    if (current.rows[0] && current.rows[0].version !== version) {
+      throw httpError(409, "Another admin saved changes. Reload the page, then make your change again.");
+    }
+    await storeAttachments(client, actorUserId, snapshot);
     await syncPackages(client, snapshot.packages);
     await syncBranchCatalog(client, snapshot);
     await syncNotifications(client, actorUserId, snapshot.directNotifications, snapshot.broadcastNotifications);
@@ -136,10 +160,11 @@ export async function saveAdminSnapshot(actorUserId, rawSnapshot) {
       broadcastNotifications: snapshot.broadcastNotifications,
       notifications: snapshot.notifications || []
     };
-    await client.query(`
+    const saved = await client.query(`
       INSERT INTO state_snapshots (snapshot_key, data)
       VALUES ('admin', $1::jsonb)
       ON CONFLICT (snapshot_key) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+      RETURNING updated_at::text AS version
     `, [JSON.stringify(snapshot)]);
     await client.query(`
       INSERT INTO state_snapshots (snapshot_key, data)
@@ -151,6 +176,7 @@ export async function saveAdminSnapshot(actorUserId, rawSnapshot) {
       VALUES ($1, $2, 'state.snapshot.updated', 'admin_state', $3::jsonb)
     `, [randomUUID(), actorUserId, JSON.stringify({ users: snapshot.managedUsers.length })]);
     await client.query("COMMIT");
+    return saved.rows[0].version;
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
@@ -161,29 +187,39 @@ export async function saveAdminSnapshot(actorUserId, rawSnapshot) {
 
 export async function savePatientProfile(userId, body) {
   const profile = body?.user;
-  if (!isRecord(profile)) throw new Error("Patient profile is required.");
+  if (!isRecord(profile)) throw httpError(400, "Patient profile is required.");
   const name = String(profile.name || "").trim();
   const username = String(profile.username || "").trim();
   const email = String(profile.email || "").trim().toLowerCase();
   const age = profile.age === null || profile.age === "" ? null : Number(profile.age);
   const phone = String(profile.phone || "").trim();
   const preferredLanguage = String(profile.preferredLanguage || "en");
-  if (!name || name.length > 160 || !username || username.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error("Enter a valid name, username, and email address.");
+  if (!name || name.length > 160 || !username || username.length > 80 || !emailPattern.test(email) ||
+      !isPlainText(name) || !isPlainText(username) || !isPlainText(phone)) {
+    throw httpError(400, "Enter a valid name, username, and email address.");
   }
   if (age !== null && (!Number.isInteger(age) || age < 0 || age > 125)) {
-    throw new Error("Age must be a whole number between 0 and 125.");
+    throw httpError(400, "Age must be a whole number between 0 and 125.");
   }
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const currentUser = await client.query("SELECT email FROM users WHERE id = $1 AND role = 'user' FOR UPDATE", [userId]);
+    const currentUser = await client.query("SELECT email, password_hash FROM users WHERE id = $1 AND role = 'user' FOR UPDATE", [userId]);
+    const emailChanged = Boolean(currentUser.rows[0]) && currentUser.rows[0].email.toLowerCase() !== email;
+    if (emailChanged && !await bcrypt.compare(String(profile.currentPassword || ""), currentUser.rows[0].password_hash)) {
+      throw httpError(403, "Enter your current password to change your email address.");
+    }
+    const healthProfile = isRecord(profile.healthProfile)
+      ? Object.fromEntries(["bloodType", "allergies", "lastBP", "bmi"]
+          .filter(key => typeof profile.healthProfile[key] === "string")
+          .map(key => [key, profile.healthProfile[key].slice(0, 100)]))
+      : null;
     const existing = await client.query("SELECT state FROM user_state WHERE user_id = $1 FOR UPDATE", [userId]);
     const previousState = existing.rows[0]?.state || {};
     const safeState = {
       ...previousState,
-      healthProfile: isRecord(profile.healthProfile) ? profile.healthProfile : previousState.healthProfile || {},
+      healthProfile: healthProfile || previousState.healthProfile || {},
       preferredLanguage: preferredLanguage.slice(0, 16)
     };
     await client.query(`
@@ -191,7 +227,7 @@ export async function savePatientProfile(userId, body) {
         preferred_language = $7, updated_at = now()
       WHERE id = $1 AND role = 'user'
     `, [userId, name, username, email, age, phone.slice(0, 40), preferredLanguage.slice(0, 16)]);
-    if (currentUser.rows[0] && currentUser.rows[0].email.toLowerCase() !== email) {
+    if (emailChanged) {
       await client.query("UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL", [userId]);
     }
     await client.query(`
@@ -205,6 +241,29 @@ export async function savePatientProfile(userId, body) {
   } finally {
     client.release();
   }
+}
+
+// Decides on the server who may receive each announcement; the browser is never sent the rest.
+export function visibleToViewer(items, viewer) {
+  if (!Array.isArray(items)) return [];
+  if (viewer?.role === "admin") return items;
+  const audiences = new Set(["All Users"]);
+  if (viewer?.role === "staff") audiences.add("Clinic Staff");
+  if (viewer?.role === "user") {
+    audiences.add("Patients");
+    if (viewer.isSubscribed) audiences.add("Subscribers");
+  }
+  return items.filter(item => audiences.has(item?.audience || "All Users"));
+}
+
+function publicStateFor(state, viewer) {
+  if (!state) return null;
+  return {
+    ...state,
+    announcements: visibleToViewer(state.announcements, viewer),
+    broadcastNotifications: visibleToViewer(state.broadcastNotifications, viewer),
+    notifications: []
+  };
 }
 
 export async function getBootstrap(sessionUser) {
@@ -245,7 +304,7 @@ export async function getBootstrap(sessionUser) {
       stock: item.stock, exclusivity: item.exclusivity, icon: item.icon, branchIds: item.branch_ids
     }))
   };
-  const response = { publicState, catalog, sessionUser: null, userState: null, adminState: null };
+  const response = { publicState: publicStateFor(publicState, null), catalog, sessionUser: null, userState: null, adminState: null };
   if (!sessionUser) return response;
 
   const userResult = await pool.query(`
@@ -263,6 +322,7 @@ export async function getBootstrap(sessionUser) {
   `, [sessionUser.id]);
   if (!userResult.rows.length) return response;
   response.sessionUser = userResult.rows[0];
+  response.publicState = publicStateFor(publicState, response.sessionUser);
   const stateResult = await pool.query("SELECT state FROM user_state WHERE user_id = $1", [sessionUser.id]);
   const storedState = stateResult.rows[0]?.state || {};
   response.readNotificationIds = Array.isArray(storedState.readNotificationIds) ? storedState.readNotificationIds : [];
@@ -285,8 +345,8 @@ export async function getBootstrap(sessionUser) {
     response.directNotifications = response.directNotifications.map(notification => ({
       ...notification, read: readIds.has(notification.id)
     }));
-    if (publicState?.broadcastNotifications) {
-      response.broadcastNotifications = publicState.broadcastNotifications.map(notification => ({
+    if (response.publicState?.broadcastNotifications) {
+      response.broadcastNotifications = response.publicState.broadcastNotifications.map(notification => ({
         ...notification, read: readIds.has(notification.id)
       }));
     }
@@ -302,7 +362,7 @@ export async function getBootstrap(sessionUser) {
     const secondaryBranch = response.sessionUser.adminLevel === "secondary"
       ? response.sessionUser.branchId
       : null;
-    const stateResult = await pool.query("SELECT data FROM state_snapshots WHERE snapshot_key = 'admin'");
+    const stateResult = await pool.query("SELECT data, updated_at::text AS version FROM state_snapshots WHERE snapshot_key = 'admin'");
     response.adminState = stateResult.rows[0]?.data || {
       managedUsers: [],
       renewalHistory: [],
@@ -319,6 +379,7 @@ export async function getBootstrap(sessionUser) {
       redemptionQueue: [],
       notifications: []
     };
+    response.adminState.version = stateResult.rows[0]?.version || null;
     {
       const usersResult = await pool.query(`
         SELECT id, email, username, name, age, phone, role, admin_level AS "adminLevel",

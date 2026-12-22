@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
@@ -10,6 +13,7 @@
     "db:migrate": "node backend/db/migrate.js",
     "db:set-password": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/set-database-password.ps1",
     "db:seed": "node backend/db/seed.js",
+    "admin:create": "node backend/db/create-main-admin.js",
     "test": "node --test"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import bcrypt from "bcryptjs";
 import connectPgSimple from "connect-pg-simple";
@@ -32,8 +32,10 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
   });
   const { default: authRoutes } = await import("./auth.js");
   const { default: apiRoutes } = await import("./api.js");
-  await pool.query(await readFile(new URL("../../database/migrations/001_initial_schema.sql", import.meta.url), "utf8"));
-  await pool.query(await readFile(new URL("../../database/migrations/003_password_reset.sql", import.meta.url), "utf8"));
+  const migrations = new URL("../../database/migrations/", import.meta.url);
+  for (const file of (await readdir(migrations)).filter(name => name.endsWith(".sql")).sort()) {
+    await pool.query(await readFile(new URL(file, migrations), "utf8"));
+  }
   await pool.query(`
     INSERT INTO users (id, email, username, password_hash, name, role, referral_code)
     VALUES ($1, 'patient@example.test', 'patient', $2, 'Patient', 'user', 'PATIENT')
@@ -57,6 +59,12 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
   server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
+  // Reset email is sent after the response, so wait for it.
+  const linkNumber = async count => {
+    for (let i = 0; sent.length < count && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(sent.length, count);
+    return sent[count - 1];
+  };
   let cookie;
   const request = async (path, method = "GET", body) => {
     const response = await fetch(`${base}${path}`, {
@@ -69,8 +77,10 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
   };
   assert.equal((await request("/auth/login", "POST", { email: "patient@example.test", password: "old-password", branchId: "baguio" })).status, 200);
   assert.equal((await request("/auth/forgot-password", "POST", { email: "patient@example.test" })).status, 202);
-  const previousLink = sent[0];
+  const previousLink = await linkNumber(1);
   const profile = { name: "Patient", username: "patient", email: "new@example.test", age: null };
+  assert.equal((await request("/state/me", "PUT", { user: profile })).status, 403);
+  profile.currentPassword = "old-password";
   assert.equal((await request("/state/me", "PUT", { user: profile })).status, 200);
   profile.email = "patient@example.test";
   assert.equal((await request("/state/me", "PUT", { user: profile })).status, 200);
@@ -78,7 +88,7 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
   assert.equal((await request("/bootstrap")).status, 200);
   assert.equal((await request("/me")).status, 200);
   assert.equal((await request("/auth/forgot-password", "POST", { email: profile.email })).status, 202);
-  assert.equal((await request("/auth/reset-password", "POST", { token: sent[1], password: "new-password" })).status, 200);
+  assert.equal((await request("/auth/reset-password", "POST", { token: await linkNumber(2), password: "new-password" })).status, 200);
   assert.equal((await pool.query("SELECT count(*)::int AS count FROM user_sessions")).rows[0].count, 0);
   assert.equal((await request("/me")).status, 401);
   assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "old-password", branchId: "baguio" })).status, 401);

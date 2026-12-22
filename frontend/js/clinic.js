@@ -153,7 +153,7 @@ const ClinicController = {
             ${admin ? `<form data-appointment-id="${this.escape(appointment.id)}" class="flex flex-wrap gap-2 items-center">
               <label class="text-sm">Date and time <input type="datetime-local" name="scheduledAt" required value="${localDate}" class="rounded-lg border p-2"></label>
               <label class="text-sm">Status <select name="status" class="rounded-lg border p-2">
-                ${["Requested", "Confirmed", "Completed", "Cancelled"].map(status => `<option ${status === appointment.status ? "selected" : ""}>${status}</option>`).join("")}
+                ${[...new Set([appointment.status, "Requested", "Confirmed", "Completed", "Cancelled"])].map(status => `<option ${status === appointment.status ? "selected" : ""}>${this.escape(status)}</option>`).join("")}
               </select></label>
               <button class="rounded-lg bg-medical-600 px-3 py-2 text-sm text-white">Save</button>
               <button type="button" data-delete-appointment="${this.escape(appointment.id)}" class="rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-700">Delete</button>

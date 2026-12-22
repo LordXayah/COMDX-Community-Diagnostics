@@ -123,6 +123,7 @@ export function createPreviewApp() {
     res.status(204).end();
   });
   app.post("/api/admin/users", (req, res) => {
+    if (publicDemo) return res.status(403).json({ error: "Changes are disabled in the public demo." });
     if (req.session.user?.role !== "admin") return res.status(403).json({ error: "Admin access required." });
     const name = String(req.body?.name || "").trim();
     const email = String(req.body?.email || "").trim().toLowerCase();
@@ -161,6 +162,7 @@ export function createPreviewApp() {
     res.status(201).json({ user: { ...account, previewPassword: undefined, branch: branch.name }, preview: true });
   });
   app.delete("/api/admin/users/:id", (req, res) => {
+    if (publicDemo) return res.status(403).json({ error: "Changes are disabled in the public demo." });
     if (!isMainAdmin(req.session.user)) return res.status(403).json({ error: "Main Admin access required." });
     if (req.params.id === req.session.user.id) return res.status(409).json({ error: "A Main Admin cannot revoke their own account." });
     const accounts = [admin, ...previewAccounts];
@@ -177,6 +179,7 @@ export function createPreviewApp() {
     res.json({ events: calendarEvents.slice().sort((a, b) => a.date.localeCompare(b.date)) });
   });
   app.post("/api/calendar-events", (req, res) => {
+    if (publicDemo) return res.status(403).json({ error: "Changes are disabled in the public demo." });
     if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
     const requestedBranch = String(req.body?.branchId || "");
     if (isBranchRestricted(req.session.user) && requestedBranch && requestedBranch !== req.session.user.branchId) {
@@ -200,6 +203,7 @@ export function createPreviewApp() {
     res.status(201).json({ event });
   });
   app.delete("/api/calendar-events/:id", (req, res) => {
+    if (publicDemo) return res.status(403).json({ error: "Changes are disabled in the public demo." });
     if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
     const index = calendarEvents.findIndex(event =>
       event.id === req.params.id && (!isBranchRestricted(req.session.user) || event.branchId === req.session.user.branchId)

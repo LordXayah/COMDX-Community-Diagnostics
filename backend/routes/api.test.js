@@ -174,7 +174,7 @@ test("only an administrator can register another administrator", async t => {
   assert.equal((await request("admin")).status, 403);
 });
 
-test("a Main Admin can revoke another Main Admin but not themselves or the final one", async t => {
+test("a Main Admin can deactivate another Main Admin but not themselves or the final one", async t => {
   const actorId = "00000000-0000-4000-8000-000000000099";
   const targetId = "00000000-0000-4000-8000-000000000098";
   const originalQuery = pool.query;
@@ -190,9 +190,9 @@ test("a Main Admin can revoke another Main Admin but not themselves or the final
       if (sql.includes("SELECT id FROM users") && sql.includes("admin_level = 'main'")) {
         return { rows: activeMainAdmins };
       }
-      if (sql.includes("SELECT id, name, email FROM users")) {
+      if (sql.includes("SELECT id, name, email, role")) {
         return params[0] === targetId
-          ? { rowCount: 1, rows: [{ id: targetId, name: "Previous Main Admin", email: "old-main@example.test" }] }
+          ? { rowCount: 1, rows: [{ id: targetId, name: "Previous Main Admin", email: "old-main@example.test", role: "admin", adminLevel: "main", status: "Active" }] }
           : { rowCount: 0, rows: [] };
       }
       if (sql.includes("UPDATE users") && params[0] === targetId) revoked = true;

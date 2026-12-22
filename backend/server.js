@@ -11,6 +11,9 @@ import apiRoutes from "./routes/api.js";
 import { clinicRoutes } from "./routes/clinic.js";
 import { passwordResetRoutes } from "./routes/password-reset.js";
 import { requireCurrentSession } from "./middleware/session-version.js";
+import { requireAuth, requireRole } from "./middleware/auth.js";
+import { paymentRoutes } from "./routes/payments.js";
+import { rateLimit } from "./services/rate-limit.js";
 import { createResetMailer } from "./services/reset-mailer.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -26,9 +29,22 @@ if (!sessionSecret || sessionSecret.length < 32) {
 
 app.disable("x-powered-by");
 if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: false, limit: "10mb" }));
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "https://cdn.tailwindcss.com", "https://unpkg.com"],
+      // The page still uses inline event handlers; injected <script> elements remain blocked.
+      scriptSrcAttr: ["'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      imgSrc: ["'self'", "data:", "blob:"],
+      connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      upgradeInsecureRequests: process.env.NODE_ENV === "production" ? [] : null
+    }
+  }
+}));
 app.use(session({
   name: "comdx.sid",
   store: new PgSessionStore({
@@ -48,13 +64,26 @@ app.use(session({
     maxAge: 1000 * 60 * 60 * 8
   }
 }));
+// Uploads are only accepted on the routes that need them, and only from the right kind of user.
+app.use(["/api/payments", "/api/payment-settings"], requireAuth, express.json({ limit: "3mb" }));
+app.use("/api/state/admin", requireRole("admin"), express.json({ limit: "10mb" }));
+app.use("/api/state/me", requireRole("user"), express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "100kb" }));
 
 const resetMailer = createResetMailer();
 if (!resetMailer) console.warn("Password reset is unavailable until APP_BASE_URL and SMTP settings are configured.");
 app.use("/api/auth", passwordResetRoutes({ pool, mailer: resetMailer, secret: sessionSecret }));
+app.use("/api/auth/login", rateLimit(pool, sessionSecret, [
+  { kind: "login-ip", value: req => req.ip, maximum: 50, minutes: 15 },
+  { kind: "login-email", value: req => String(req.body?.email || "").trim().toLowerCase(), maximum: 10, minutes: 15 }
+]));
+app.use("/api/auth/register", rateLimit(pool, sessionSecret, [
+  { kind: "register-ip", value: req => req.ip, maximum: 10, minutes: 60 }
+]));
 app.use("/api/auth", authRoutes);
 app.use("/api", requireCurrentSession(pool));
 app.use("/api", clinicRoutes(pool));
+app.use("/api", paymentRoutes(pool, sessionSecret));
 app.use("/api", apiRoutes);
 app.use("/js", express.static(path.join(frontendDirectory, "js"), { fallthrough: false }));
 app.get("/reset-password.html", (_req, res) => {
@@ -66,10 +95,12 @@ app.get("/reset-password.html", (_req, res) => {
   });
   res.sendFile(path.join(frontendDirectory, "reset-password.html"));
 });
-app.use(express.static(frontendDirectory, { index: false }));
+app.use("/css", express.static(path.join(frontendDirectory, "css"), { fallthrough: false }));
+app.use("/assets", express.static(path.join(frontendDirectory, "assets"), { fallthrough: false }));
 app.get("/", (_req, res) => res.sendFile(path.join(frontendDirectory, "COMDX.html")));
 app.get("/COMDX.html", (_req, res) => res.sendFile(path.join(frontendDirectory, "COMDX.html")));
 app.get("/Draft.html", (_req, res) => res.redirect(301, "/COMDX.html"));
+app.get(["/admin.html", "/staff.html", "/patients.html"], (req, res) => res.sendFile(path.join(frontendDirectory, req.path.slice(1))));
 
 app.use((req, res) => {
   res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });

@@ -3,10 +3,11 @@ import bcrypt from "bcryptjs";
 import { randomInt, randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { demoAccounts, demoAuthEnabled } from "../demo-auth.js";
+import { branchIds as branches, emailPattern, isAcceptablePassword, isPlainText, passwordRule } from "../services/validation.js";
 
 const router = Router();
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const branches = new Set(["baguio", "la-trinidad", "cavite", "la-union", "pampanga"]);
+// Compared against when no account matches, so response time does not reveal which emails exist.
+const unknownUserHash = bcrypt.hashSync(randomUUID(), 12);
 
 function publicUser(record) {
   return {
@@ -61,11 +62,12 @@ router.post("/login", async (req, res) => {
   }
   const result = await pool.query("SELECT * FROM users WHERE lower(email) = $1", [email]);
   const user = result.rows[0];
-  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+  const passwordMatches = await bcrypt.compare(password, user?.password_hash || unknownUserHash);
+  if (!user || !passwordMatches) {
     return res.status(401).json({ error: "Email or password is incorrect." });
   }
   if (user.status && user.status !== "Active") {
-    return res.status(403).json({ error: "This account has been revoked. Contact a Main Admin." });
+    return res.status(403).json({ error: "This account has been deactivated. Contact a Main Admin." });
   }
   await startSession(req, user);
   res.json({ user: publicUser(user), branchId: user.branch_id });
@@ -93,10 +95,14 @@ router.post("/register", async (req, res) => {
   const preferredLanguage = String(req.body?.preferredLanguage || "en").slice(0, 16);
   const referralCode = typeof req.body?.referralCode === "string" ? req.body.referralCode.trim().toUpperCase() : "";
 
-  if (name.length < 2 || name.length > 160 || !emailPattern.test(email) ||
-      password.length < 8 || password.length > 200 || username.length < 2 || username.length > 80 ||
-      phone.length < 6 || phone.length > 40) {
-    return res.status(400).json({ error: "Enter a valid name, email, phone number, username, and password (at least 8 characters)." });
+  if (!isAcceptablePassword(password)) return res.status(400).json({ error: passwordRule });
+  if (name.length < 2 || name.length > 160 || !isPlainText(name) || !emailPattern.test(email) ||
+      username.length < 2 || username.length > 80 || !isPlainText(username) ||
+      phone.length < 6 || phone.length > 40 || !isPlainText(phone)) {
+    return res.status(400).json({ error: "Enter a valid name, email, phone number, and username." });
+  }
+  if (req.body?.privacyConsent !== true) {
+    return res.status(400).json({ error: "Please agree to the Privacy Policy to create an account." });
   }
   if (!branches.has(branchId)) {
     return res.status(400).json({ error: "Select a branch for the patient account." });
@@ -132,8 +138,8 @@ router.post("/register", async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 12);
     const generatedReferralCode = await generateReferralCode(client);
     const result = await client.query(`
-      INSERT INTO users (id, email, username, password_hash, name, phone, role, branch_id, preferred_language, referral_code, referred_by_user_id, points)
-      VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, $9, $10, $11)
+      INSERT INTO users (id, email, username, password_hash, name, phone, role, branch_id, preferred_language, referral_code, referred_by_user_id, points, privacy_consent_at)
+      VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, $9, $10, $11, now())
       RETURNING *
     `, [id, email, username, passwordHash, name, phone, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0]);
     await client.query("INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)", [

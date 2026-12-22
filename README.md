@@ -6,7 +6,8 @@ The main UI is `frontend/COMDX.html`. The Node.js/Express API persists accounts,
 
 - `frontend/COMDX.html` — the shared main UI
 - `frontend/admin.html`, `frontend/staff.html`, `frontend/patients.html` — role-specific entry pages linking to the shared UI
-- `frontend/js/` — the browser API client
+- `frontend/js/` — the browser API client; `frontend/js/app/` holds the main UI scripts (data, state, controllers, rendering, payments)
+- `frontend/css/app.css` — main UI styles
 - `backend/` — Express server, authentication, API routes, and PostgreSQL services
 - `database/migrations/` — versioned PostgreSQL schema migrations
 
@@ -16,7 +17,7 @@ Sign in or register before accessing the portal. The sidebar stays visible and f
 
 The Health Pass and booking panels appear side by side when there is enough space and stack on narrower screens for readability.
 
-Under **My care → Profile**, use the minus and plus buttons to adjust display zoom from 25% to 100%; select the percentage to reset to 100%. Zoom controls are also available on the sign-in screen. The setting is saved in this browser. If display zoom is unavailable, use your browser's zoom controls instead. The full selected clinic branch name wraps when needed, and the footer stays at the bottom of the screen.
+Under **My care → Profile**, changing the email address requires the current password. Use the minus and plus buttons to adjust display zoom from 25% to 100%; select the percentage to reset to 100%. Zoom controls are also available on the sign-in screen. The setting is saved in this browser. If display zoom is unavailable, use your browser's zoom controls instead. The full selected clinic branch name wraps when needed, and the footer stays at the bottom of the screen.
 
 The portal interface is available in English only. Previously saved language preferences no longer change the interface.
 
@@ -38,7 +39,7 @@ Then open `http://localhost:4173`. Use the **Test role switch** buttons on the s
 
 ## Local setup
 
-1. Install Node.js 20 or newer and PostgreSQL 14 or newer.
+1. Install Node.js 20.6 or newer and PostgreSQL 14 or newer.
 2. Create a PostgreSQL database named `comdx`.
 3. Copy `.env.example` to `.env`. Set `DATABASE_URL`, replace `SESSION_SECRET` with a unique random value of at least 32 characters, and choose a private `SEED_DEMO_PASSWORD` of at least 8 characters.
 4. Install dependencies and initialize the database:
@@ -61,7 +62,23 @@ The seed command creates demo patient, staff, and admin accounts using `SEED_DEM
 
 For local testing only, set `ENABLE_DEMO_AUTH=true` in `.env` to show the role-switch buttons for seeded accounts. This allows anyone with access to the server to switch roles without a password; never expose it publicly. The shortcuts and endpoint are disabled when `NODE_ENV=production` regardless of this setting.
 
-Payment methods in the current UI are recorded as subscription transactions for demonstration only. No payment gateway or real charge is connected.
+## Manual payments
+
+No payment gateway is connected. Patients pay by e-wallet, bank transfer or over the counter, then upload proof (PNG, JPG or PDF, up to 2 MB).
+
+- **Booking:** every booking, including a free check-up, carries a ₱20 booking fee (`BOOKING_FEE` in `backend/routes/payments.js`). The appointment shows **Pending Verification** until staff approve it. A free check-up credit is used only on approval.
+- **Subscription:** the plan starts only after approval. Renewing early adds a year to the current expiry and keeps unused check-ups.
+- **Who verifies:** staff and Secondary Admins for their own branch, Main Admins for all branches, under **Verify payments**. Rejection needs a reason, which the patient sees.
+- **Payment details:** a Main Admin enters the QR code and account details at the bottom of **Verify payments**. Until then only over-the-counter payment is offered.
+
+Always confirm the money arrived in your own e-wallet or bank records before approving. A screenshot alone can be faked.
+
+## Administrators
+
+- **Main Admin:** all branches. At most two active accounts (developer and owner).
+- **Secondary Admin:** one branch only.
+
+Main Admins can deactivate and reactivate any other account. To create a Main Admin on a real database without demo data, set `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` and optionally `ADMIN_BRANCH` in the environment, run `npm run admin:create`, then clear the password variable. `npm run db:seed` is for development only and refuses to run with `NODE_ENV=production`.
 
 ## Password recovery
 
@@ -70,6 +87,7 @@ Patients, staff, and administrators can select **Forgot password?** on the sign-
 To enable recovery in the **full database-backed app**:
 
 1. Back up the target database and run `npm.cmd run db:migrate`. Migration 003 adds reset tables, an `auth_version` column, and the session table if missing, in the configured schema. Existing sessions will need to sign in again once after this update.
+   Migration 007 adds manual payments, payment settings and attachments. Run it before using this version.
 2. Set `APP_BASE_URL` to the full app's public HTTPS origin, for example `https://your-service.onrender.com` (no path, query, or trailing content). For local development only, `http://localhost:3000` is permitted.
 3. Configure `SMTP_HOST`, `SMTP_PORT` (`465` for TLS or `587` for STARTTLS), `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` using a mail provider and a sender address approved by that provider. Keep credentials in the ignored `.env` file locally or in the full Render service's Environment settings; never commit them.
 4. Restart or redeploy the app. In Render, the full service's start command applies pending migrations automatically. Test with an account whose mailbox you control; check spam and contact the mail provider if delivery fails.
@@ -80,7 +98,7 @@ The isolated preview has no database or email service and cannot reset passwords
 
 ## Staff operations and messages
 
-Staff and administrators can search patients by name and see only their name and current subscription in the patient directory. They can view appointments for all branches. Administrators can change an appointment's date, time, or status, or delete it; these changes also update the patient's appointment list. Deleting or cancelling an appointment does not automatically refund a free check-up credit or alter existing medical records.
+Staff and administrators can search patients by name and see only their name and current subscription in the patient directory. Staff and Secondary Admins see appointments for their own branch; Main Admins see all branches. Administrators can change an appointment's date, time, or status, or delete it; these changes also update the patient's appointment list. Deleting or cancelling an appointment does not automatically refund a free check-up credit or alter existing medical records.
 
 Patients can message the clinic through **Messages**. Staff and administrators share the inbox and can start a conversation from the patient search; conversations show the most recent 200 messages and can be refreshed manually. Messages are not intended for emergencies or sensitive medical information. Run `npm.cmd run db:migrate` after updating to create the message table.
 
@@ -115,4 +133,4 @@ Render generates `SESSION_SECRET`. Share the Render service URL, not a GitHub Pa
 
 ## Verification
 
-Run the automated checks with `npm.cmd test`. PostgreSQL integration tests are skipped unless `TEST_DATABASE_URL` points to a dedicated database named `comdx_reset_test` using a numeric loopback address (`127.0.0.1` or `::1`) and no connection options; they create and remove temporary schemas in that database. The server also exposes `GET /api/health` to verify its PostgreSQL connection.
+Run the automated checks with `npm.cmd test`. PostgreSQL integration tests are skipped unless `TEST_DATABASE_URL` points to a dedicated database named `comdx_reset_test` using a numeric loopback address (`127.0.0.1` or `::1`) and no connection options; they create and remove temporary schemas in that database. Never point `TEST_DATABASE_URL` at real data. The server also exposes `GET /api/health` to verify its PostgreSQL connection.

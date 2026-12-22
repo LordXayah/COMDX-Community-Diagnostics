@@ -22,6 +22,18 @@ services:
         value: "5"
       - key: SESSION_SECRET
         generateValue: true
+      - key: APP_BASE_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
   - type: web
     name: comdx-public-demo
     runtime: node

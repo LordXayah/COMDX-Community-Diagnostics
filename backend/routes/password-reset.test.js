@@ -120,6 +120,17 @@ test("reset tokens are private, expiring, single-use, and revoke sessions", {
   server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api/auth`;
+  // Reset email is sent after the response, so wait for it.
+  const waitFor = async condition => {
+    for (let i = 0; !condition() && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.ok(condition());
+  };
+  const requestLink = async (email, ip) => {
+    const count = sent.length;
+    const response = await post("/forgot-password", { email }, ip);
+    if (response.status === 202) await waitFor(() => sent.length > count);
+    return response;
+  };
   const post = async (path, body, ip = "192.0.2.1") => {
     const response = await fetch(`${base}${path}`, {
       method: "POST",
@@ -129,7 +140,7 @@ test("reset tokens are private, expiring, single-use, and revoke sessions", {
     return { status: response.status, body: await response.json() };
   };
 
-  const known = await post("/forgot-password", { email: "patient@example.test" });
+  const known = await requestLink("patient@example.test");
   const unknown = await post("/forgot-password", { email: "unknown@example.test" });
   assert.deepEqual(known, unknown);
   assert.equal(known.status, 202);
@@ -139,14 +150,13 @@ test("reset tokens are private, expiring, single-use, and revoke sessions", {
   ]);
   assert.equal(stored.rows[0].user_id, userId);
   assert.notEqual(stored.rows[0].token_hash, firstToken);
-  assert.equal((await pool.query("SELECT user_id FROM password_reset_tokens WHERE token_hash = $1", [
-    createHash("sha256").update(sent[1].token).digest("hex")
-  ])).rows[0].user_id, null);
-  assert.equal((await post("/reset-password", { token: sent[1].token, password: "new-password" })).status, 400);
+  // An address without an account gets the same answer but no email.
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(sent.length, 1);
   assert.equal((await post("/reset-password", { token: firstToken, password: "short" })).status, 400);
   assert.equal((await post("/reset-password", { token: firstToken, password: "é".repeat(40) })).status, 400);
 
-  await post("/forgot-password", { email: "patient@example.test" });
+  await requestLink("patient@example.test");
   const secondToken = sent.at(-1).token;
   const attempts = await Promise.all([
     post("/reset-password", { token: secondToken, password: "new-password" }),
@@ -159,7 +169,7 @@ test("reset tokens are private, expiring, single-use, and revoke sessions", {
   assert.equal(await bcrypt.compare("new-password", updated.password_hash), true);
   assert.deepEqual((await pool.query("SELECT sid FROM user_sessions ORDER BY sid")).rows.map(row => row.sid), ["other-session"]);
 
-  await post("/forgot-password", { email: "patient@example.test" });
+  await requestLink("patient@example.test");
   const expiredToken = sent.at(-1).token;
   await pool.query("UPDATE password_reset_tokens SET expires_at = now() - interval '1 minute' WHERE token_hash = $1",
     [createHash("sha256").update(expiredToken).digest("hex")]);
@@ -167,8 +177,8 @@ test("reset tokens are private, expiring, single-use, and revoke sessions", {
   const before = (await pool.query("SELECT count(*)::int AS count FROM password_reset_tokens")).rows[0].count;
   failDelivery = true;
   const errorLog = t.mock.method(console, "error", () => {});
-  assert.equal((await post("/forgot-password", { email: "other@example.test" })).status, 503);
-  assert.equal(errorLog.mock.callCount(), 1);
+  assert.equal((await post("/forgot-password", { email: "other@example.test" })).status, 202);
+  await waitFor(() => errorLog.mock.callCount() === 1);
   errorLog.mock.restore();
   const after = (await pool.query("SELECT count(*)::int AS count FROM password_reset_tokens")).rows[0].count;
   assert.ok(after <= before);
@@ -186,7 +196,7 @@ test("reset tokens are private, expiring, single-use, and revoke sessions", {
   }
   assert.equal((await post("/reset-password", { token: "a".repeat(64), password: "new-password" }, "192.0.2.31")).status, 429);
 
-  await post("/forgot-password", { email: "other@example.test" }, "192.0.2.20");
+  await requestLink("other@example.test", "192.0.2.20");
   const oldEmailToken = sent.at(-1).token;
   await pool.query("UPDATE users SET email = 'changed@example.test' WHERE id = $1", [otherId]);
   assert.equal((await post("/reset-password", { token: oldEmailToken, password: "new-password" }, "192.0.2.20")).status, 400);
@@ -196,7 +206,7 @@ test("reset tokens are private, expiring, single-use, and revoke sessions", {
     const email = `${role}@example.test`;
     await pool.query("INSERT INTO users (id, email, username, password_hash, name, role, referral_code) VALUES ($1, $2, $3, $4, $5, $3, $6)",
       [id, email, role, "unused", role, role.toUpperCase()]);
-    assert.equal((await post("/forgot-password", { email }, "192.0.2.21")).status, 202);
+    assert.equal((await requestLink(email, "192.0.2.21")).status, 202);
     assert.equal((await post("/reset-password", { token: sent.at(-1).token, password: "new-password" }, "192.0.2.21")).status, 200);
   }
 });

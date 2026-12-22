@@ -1,6 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { withinLimit as consumeLimit } from "../services/rate-limit.js";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const tokenPattern = /^[a-f0-9]{64}$/;
@@ -14,19 +15,7 @@ export function passwordResetRoutes({ pool, mailer, secret }) {
     next();
   });
 
-  async function withinLimit(kind, value, maximum, minutes) {
-    const key = createHmac("sha256", secret).update(`${kind}:${value}`).digest("hex");
-    const result = await pool.query(`
-      INSERT INTO password_reset_limits (limit_key, attempts, expires_at)
-      VALUES ($1, 1, now() + $3 * interval '1 minute')
-      ON CONFLICT (limit_key) DO UPDATE SET
-        attempts = CASE WHEN password_reset_limits.expires_at <= now() THEN 1 ELSE password_reset_limits.attempts + 1 END,
-        expires_at = CASE WHEN password_reset_limits.expires_at <= now() THEN now() + $3 * interval '1 minute' ELSE password_reset_limits.expires_at END
-      WHERE password_reset_limits.expires_at <= now() OR password_reset_limits.attempts < $2
-      RETURNING attempts
-    `, [key, maximum, minutes]);
-    return result.rowCount > 0;
-  }
+  const withinLimit = (kind, value, maximum, minutes) => consumeLimit(pool, secret, kind, value, maximum, minutes);
 
   router.post("/forgot-password", async (req, res) => {
     if (!mailer) return res.status(503).json({ error: "Password reset is not configured. Contact the clinic." });
@@ -40,32 +29,27 @@ export function passwordResetRoutes({ pool, mailer, secret }) {
       return res.status(429).json({ error: "Too many reset requests. Please try again later." });
     }
     await pool.query("DELETE FROM password_reset_tokens WHERE expires_at < now()");
+    // Answer the same way whether or not the account exists, and do not wait for the mail server.
+    res.status(202).json({ message: accepted });
+    deliverResetLink(email).catch(() => console.error("Password reset email delivery failed."));
+  });
+
+  async function deliverResetLink(email) {
     const token = randomBytes(32).toString("hex");
     const hash = createHash("sha256").update(token).digest("hex");
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const user = await client.query("SELECT id FROM users WHERE lower(email) = $1 FOR UPDATE", [email]);
-      await client.query(
-        "INSERT INTO password_reset_tokens (token_hash, user_id, email, expires_at) VALUES ($1, $2, $3, now() + interval '15 minutes')",
-        [hash, user.rows[0]?.id || null, email]
-      );
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+    const created = await pool.query(`
+      INSERT INTO password_reset_tokens (token_hash, user_id, email, expires_at)
+      SELECT $1, id, $2, now() + interval '15 minutes' FROM users WHERE lower(email) = $2
+      RETURNING token_hash
+    `, [hash, email]);
+    if (!created.rowCount) return;
     try {
       await mailer.sendReset(email, token);
-    } catch {
+    } catch (error) {
       await pool.query("DELETE FROM password_reset_tokens WHERE token_hash = $1", [hash]);
-      console.error("Password reset email delivery failed.");
-      return res.status(503).json({ error: "Reset email could not be sent. Please try again later." });
+      throw error;
     }
-    res.status(202).json({ message: accepted });
-  });
+  }
 
   router.post("/reset-password", async (req, res) => {
     if (!mailer) return res.status(503).json({ error: "Password reset is not configured. Contact the clinic." });
