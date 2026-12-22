@@ -139,6 +139,8 @@ Run the automated checks with `npm.cmd test`. PostgreSQL integration tests are s
 
 Run `npm run db:backup` to save a copy of the database to `backups/`. It uses `DATABASE_URL` from `.env` and needs `pg_dump` (same or newer version than the server; set `PG_DUMP` if it is not found). The file holds personal and health data: keep it private and never commit it. Back up before every deployment.
 
+To read the data, run `npm run db:excel` instead: it makes a backup and an Excel copy of it (one sheet per table, without passwords or uploaded files). The Excel file also holds personal and health data.
+
 To restore into an empty database:
 
 ```
