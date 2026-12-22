@@ -15,6 +15,18 @@ const periods = new Set(["daily", "weekly", "monthly", "total"]);
 const paymentMethods = new Set(["GCash", "Maya", "Credit / Debit Card", "Clinic Over-the-Counter"]);
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+async function mainAdminOnly(req, res, next) {
+  if (req.session.user?.role !== "admin") return res.status(403).json({ error: "Main Admin access required." });
+  const result = await pool.query(
+    "SELECT admin_level FROM users WHERE id = $1 AND role = 'admin'",
+    [req.session.user.id]
+  );
+  if (result.rows[0]?.admin_level !== "main") {
+    return res.status(403).json({ error: "Only the permanent Main Admin can perform this action." });
+  }
+  next();
+}
+
 function isValidDate(value) {
   const date = new Date(value);
   return !Number.isNaN(date.getTime());
@@ -55,7 +67,7 @@ router.get("/me", requireAuth, async (req, res) => {
   res.json({ user: bootstrap.sessionUser, state: bootstrap.userState || {} });
 });
 
-router.put("/state/admin", requireRole("admin"), async (req, res) => {
+router.put("/state/admin", requireRole("admin"), mainAdminOnly, async (req, res) => {
   await saveAdminSnapshot(req.session.user.id, req.body?.state);
   res.status(204).end();
 });
@@ -75,14 +87,32 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
   const password = String(req.body?.password || "");
   const branchId = String(req.body?.branchId || "");
   const role = String(req.body?.role || "user");
+  const requestedAdminLevel = role === "admin"
+    ? String(req.body?.adminLevel || "secondary")
+    : null;
   const age = req.body?.age === "" || req.body?.age == null ? null : Number(req.body.age);
   const phone = String(req.body?.phone || "").trim();
   if (name.length < 2 || name.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       username.length < 2 || username.length > 80 || password.length < 8 || password.length > 200 ||
-      !branchIds.has(branchId) || !["user", "staff"].includes(role) ||
+      !branchIds.has(branchId) || !["user", "staff", "admin"].includes(role) ||
       (age !== null && (!Number.isInteger(age) || age < 0 || age > 125)) ||
       phone.length > 40) {
-    return res.status(400).json({ error: "Enter a valid patient name, email, username, branch, and password (at least 8 characters)." });
+    return res.status(400).json({ error: "Enter a valid account name, email, username, branch, role, and password (at least 8 characters)." });
+  }
+  const actorResult = await pool.query(
+    "SELECT admin_level AS \"adminLevel\", branch_id AS \"branchId\" FROM users WHERE id = $1 AND role = 'admin'",
+    [req.session.user.id]
+  );
+  const actor = actorResult.rows[0];
+  if (!actor) return res.status(403).json({ error: "Admin access is required." });
+  if (role === "admin" && actor.adminLevel !== "main") {
+    return res.status(403).json({ error: "Only a Main Admin can create another administrator." });
+  }
+  if (role === "admin" && !["main", "secondary"].includes(requestedAdminLevel)) {
+    return res.status(400).json({ error: "Choose Main Admin or Secondary Admin." });
+  }
+  if (actor.adminLevel === "secondary" && actor.branchId !== branchId) {
+    return res.status(403).json({ error: "You can only create accounts for your assigned branch." });
   }
   const id = randomUUID();
   const referralCode = `COMDX-${id.replace(/-/g, "").slice(0, 10).toUpperCase()}`;
@@ -91,16 +121,17 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
   try {
     await client.query("BEGIN");
     const result = await client.query(`
-      INSERT INTO users (id, email, username, password_hash, name, age, phone, role, branch_id, referral_code)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      INSERT INTO users (id, email, username, password_hash, name, age, phone, role, branch_id, referral_code, admin_level)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       RETURNING id, email, username, name, age, phone, role, branch_id AS "branchId",
+        admin_level AS "adminLevel",
         referral_code AS "referralCode", is_subscribed AS "isSubscribed",
         package_id AS "packageId", package_name AS "packageName", joined_at AS "joinedAt",
         first_subscribed_at AS "firstSubscribedAt",
         first_subscription_branch_id AS "firstSubscriptionBranchId",
         subscription_expires_at AS "subscriptionExpiresAt",
         renewal_count AS "renewalCount", points, status
-    `, [id, email, username, passwordHash, name, age, phone, role, branchId, referralCode]);
+    `, [id, email, username, passwordHash, name, age, phone, role, branchId, referralCode, requestedAdminLevel]);
     await client.query("INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)", [
       id,
       JSON.stringify({ referrals: [], appointments: [], medicalHistory: [], transactions: [], preferredLanguage: "en" })
@@ -109,7 +140,7 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
       INSERT INTO audit_events (id, actor_user_id, event_type, entity_type, entity_id, branch_id, details)
       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
     `, [
-      randomUUID(), req.session.user.id, role === "staff" ? "staff.created" : "patient.created",
+      randomUUID(), req.session.user.id, `${role}.created`,
       role, id, branchId, JSON.stringify({ email })
     ]);
     await client.query("COMMIT");
@@ -125,7 +156,7 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
   }
 });
 
-router.put("/admin/medicines/:id", requireRole("admin"), async (req, res) => {
+router.put("/admin/medicines/:id", requireRole("admin"), mainAdminOnly, async (req, res) => {
   const id = String(req.params.id || "").slice(0, 100);
   const name = String(req.body?.name || "").trim();
   const category = String(req.body?.category || "").trim();
@@ -174,7 +205,7 @@ router.put("/admin/medicines/:id", requireRole("admin"), async (req, res) => {
   }
 });
 
-router.delete("/admin/medicines/:id", requireRole("admin"), async (req, res) => {
+router.delete("/admin/medicines/:id", requireRole("admin"), mainAdminOnly, async (req, res) => {
   const id = String(req.params.id || "").slice(0, 100);
   const client = await pool.connect();
   try {
@@ -631,6 +662,8 @@ router.post("/staff/claims/:claimCode", requireRole("staff", "admin"), async (re
   if (!["Approved", "Rejected"].includes(decision)) return res.status(400).json({ error: "Choose Approved or Rejected." });
   const client = await pool.connect();
   try {
+    const access = await branchAccess(client, req.session.user);
+    if (access.error) return res.status(access.status).json({ error: access.error });
     await client.query("BEGIN");
     const result = await client.query("SELECT * FROM redemption_claims WHERE claim_code = $1 FOR UPDATE", [req.params.claimCode]);
     if (!result.rowCount) {
@@ -638,12 +671,9 @@ router.post("/staff/claims/:claimCode", requireRole("staff", "admin"), async (re
       return res.status(404).json({ error: "Claim not found." });
     }
     const row = result.rows[0];
-    if (req.session.user.role === "staff") {
-      const assigned = await client.query(`SELECT branch_id FROM users WHERE id = $1 AND role = 'staff'`, [req.session.user.id]);
-      if (assigned.rows[0]?.branch_id !== row.branch_id) {
-        await client.query("ROLLBACK");
-        return res.status(403).json({ error: "This claim belongs to another branch." });
-      }
+    if (access.restricted && access.branchId !== row.branch_id) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({ error: "This claim belongs to another branch." });
     }
     if (row.status !== "Pending") {
       await client.query("ROLLBACK");
@@ -687,7 +717,7 @@ router.post("/staff/claims/:claimCode", requireRole("staff", "admin"), async (re
         : `Your claim for ${claim.itemName} was declined. ${claim.pointsCost} points have been refunded.`
     ]);
     await client.query("COMMIT");
-    if (req.session.user.role === "staff") {
+    if (access.restricted) {
       const { patientEmail, ...staffClaim } = claim;
       return res.json({ claim: staffClaim });
     }
@@ -706,6 +736,8 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
   if (!branchIds.has(branchId) || !periods.has(period)) {
     return res.status(400).json({ error: "Select a valid branch and reporting period." });
   }
+  const access = await branchAccess(pool, req.session.user, branchId);
+  if (access.error) return res.status(access.status).json({ error: access.error });
   const now = new Date();
   const start = new Date(now);
   if (period === "daily") start.setHours(0, 0, 0, 0);

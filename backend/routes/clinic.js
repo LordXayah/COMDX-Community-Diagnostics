@@ -143,6 +143,11 @@ export function clinicRoutes(pool) {
         return res.status(404).json({ error: "Appointment not found." });
       }
       const record = result.rows[0];
+      const access = await branchAccess(pool, req.session.user, record.branch_id);
+      if (access.error) {
+        await client.query("ROLLBACK");
+        return res.status(access.status).json({ error: access.error });
+      }
       const stateResult = await client.query("SELECT state FROM user_state WHERE user_id = $1 FOR UPDATE", [record.user_id]);
       const state = stateResult.rows[0]?.state || {};
       if (deleting) {

@@ -1440,6 +1440,12 @@
         role: null, // null | 'user' | 'staff' | 'admin'
         user: null
       },
+      isMainAdmin() {
+        return this.session.role === "admin" && this.session.user?.adminLevel !== "secondary";
+      },
+      isSecondaryAdmin() {
+        return this.session.role === "admin" && this.session.user?.adminLevel === "secondary";
+      },
 
       // Clinic-wide Announcements Broadcast List (Created by Admin)
       announcements: [
@@ -1870,8 +1876,8 @@
     const BranchController = {
       setBranch(branchId) {
         if (!Object.prototype.hasOwnProperty.call(BranchData, branchId)) return;
-        if (AppState.session?.role === "staff") {
-          UIRenderer.showToast("Staff accounts are assigned to one branch.", "info");
+        if (AppState.session?.role === "staff" || AppState.isSecondaryAdmin()) {
+          UIRenderer.showToast("This account is assigned to one branch.", "info");
           document.getElementById("branchSelector").value = AppState.selectedBranch;
           return;
         }
@@ -1979,11 +1985,11 @@
         const branchSelect = document.getElementById("calendarEventBranch");
         if (canManage && branchSelect) {
           const options = Object.entries(BranchData)
-            .filter(([id]) => AppState.session.role === "admin" || id === AppState.session.user.branchId)
+            .filter(([id]) => AppState.isMainAdmin() || id === AppState.session.user.branchId)
             .map(([id, branch]) => `<option value="${UIRenderer.escapeHTML(id)}">${UIRenderer.escapeHTML(branch.name)}</option>`)
             .join("");
           branchSelect.innerHTML = options;
-          branchSelect.disabled = AppState.session.role === "staff";
+          branchSelect.disabled = AppState.session.role === "staff" || AppState.isSecondaryAdmin();
         }
         if (window.lucide) lucide.createIcons();
       },
@@ -2107,7 +2113,7 @@
           } catch (err) {
             console.warn("Could not save selected branch:", err);
           }
-          if (AppState.session.role === "admin" && !bootstrap.preview && !bootstrap.adminState) {
+          if (AppState.isMainAdmin() && !bootstrap.preview && !bootstrap.adminState) {
             await AppState.saveAdminData();
           }
           UIRenderer.navigateTo(login.preview ? "messages" :
@@ -2642,6 +2648,7 @@
       },
 
       setCrudTab(tab) {
+        if (!AppState.isMainAdmin() && tab !== "users") return;
         AppState.adminCrudTab = tab;
         UIRenderer.renderAdminCrud();
       },
@@ -2773,7 +2780,7 @@
         };
 
         AppState.managedUsers.unshift(patient);
-        const directorySaved = await AppState.saveAdminData();
+        const directorySaved = AppState.isMainAdmin() ? await AppState.saveAdminData() : true;
 
         this.closeCrudModal();
         AppState.adminUserCategory = "patients";
@@ -2900,6 +2907,10 @@
       openCrudModal(entityType, id = null) {
         if (AppState.session.role !== "admin") {
           UIRenderer.showToast("Access Denied: Only Clinic Admin can manage catalog items.", "error");
+          return;
+        }
+        if (!AppState.isMainAdmin() && !["patient-account", "staff-account"].includes(entityType)) {
+          UIRenderer.showToast("This action is available to the Main Admin only.", "error");
           return;
         }
 
@@ -3107,6 +3118,44 @@
               </button>
             </form>
           `;
+        } else if (entityType === "admin-account") {
+          titleEl.textContent = "Register Administrator";
+          bodyEl.innerHTML = `
+            <form onsubmit="AdminController.saveAdminAccount(event)" class="space-y-4">
+              <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs leading-5 text-indigo-950">
+                <strong>Administrator access:</strong> Main Admins can access every branch and all global functions. Secondary Admins are restricted to their assigned branch and cannot create administrators or change global settings.
+              </div>
+              <div>
+                <label for="crudAdminLevel" class="block text-xs font-bold text-slate-700 mb-1">Admin type</label>
+                <select id="crudAdminLevel" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                  <option value="secondary" selected>Secondary Admin — one branch only</option>
+                  <option value="main">Main Admin — all branches and global functions</option>
+                </select>
+              </div>
+              <div>
+                <label for="crudAdminName" class="block text-xs font-bold text-slate-700 mb-1">Administrator full name</label>
+                <input id="crudAdminName" type="text" required maxlength="160" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="Your full name">
+              </div>
+              <div>
+                <label for="crudAdminEmail" class="block text-xs font-bold text-slate-700 mb-1">Administrator email</label>
+                <input id="crudAdminEmail" type="email" required maxlength="160" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="yourname@comdx.ph">
+              </div>
+              <div>
+                <label for="crudAdminBranch" class="block text-xs font-bold text-slate-700 mb-1">Primary / assigned branch</label>
+                <select id="crudAdminBranch" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                  ${Object.entries(BranchData).map(([branchId, branch]) => `<option value="${branchId}" ${AppState.selectedBranch === branchId ? "selected" : ""}>${branch.name}</option>`).join("")}
+                </select>
+                <p class="mt-1 text-[11px] text-slate-500">For a Secondary Admin, access is limited to this branch. A Main Admin can switch to every branch.</p>
+              </div>
+              <div>
+                <label for="crudAdminPassword" class="block text-xs font-bold text-slate-700 mb-1">Initial password</label>
+                <input id="crudAdminPassword" type="password" required minlength="8" maxlength="200" autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="At least 8 characters">
+              </div>
+              <button type="submit" class="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white transition hover:bg-slate-800">
+                Create Administrator Account
+              </button>
+            </form>
+          `;
         }
 
         modal.classList.remove("hidden");
@@ -3282,13 +3331,55 @@
           checkupsUsed: "N/A",
           points: 0
         });
-        const saved = await AppState.saveAdminData();
+        const saved = AppState.isMainAdmin() ? await AppState.saveAdminData() : true;
         this.closeCrudModal();
         UIRenderer.renderAll();
         UIRenderer.showToast(
           saved ? `Registered Clinic Staff account: ${name}` : "Staff account created, but the admin directory snapshot could not be updated.",
           saved ? "success" : "warning"
         );
+      },
+
+      async saveAdminAccount(e) {
+        e.preventDefault();
+        if (!AppState.isMainAdmin()) {
+          UIRenderer.showToast("Access denied: only the permanent Main Admin can create a Secondary Admin.", "error");
+          return;
+        }
+        const name = document.getElementById("crudAdminName").value.trim();
+        const email = document.getElementById("crudAdminEmail").value.trim().toLowerCase();
+        const password = document.getElementById("crudAdminPassword").value;
+        const branchId = document.getElementById("crudAdminBranch").value;
+        const adminLevel = document.getElementById("crudAdminLevel").value;
+        try {
+          const result = await window.ComdxApi.createPatientAccount({
+            name,
+            email,
+            username: email.split("@")[0],
+            password,
+            role: "admin",
+            adminLevel,
+            branchId
+          });
+          AppState.managedUsers.unshift({
+            ...result.user,
+            name,
+            email,
+            checkupsUsed: "N/A",
+            points: 0
+          });
+          const saved = await AppState.saveAdminData();
+          this.closeCrudModal();
+          UIRenderer.renderAll();
+          UIRenderer.showToast(
+            saved
+              ? `${adminLevel === "main" ? "Main" : "Secondary"} Admin account created for ${name}.`
+              : "Administrator account created, but the directory snapshot could not be updated.",
+            saved ? "success" : "warning"
+          );
+        } catch (error) {
+          UIRenderer.showToast(error.message || "Administrator account could not be created.", "error");
+        }
       }
     };
 
@@ -3483,11 +3574,13 @@
         const badge = document.getElementById("notifBadge");
         const branchSelector = document.getElementById("branchSelector");
         if (branchSelector) {
-          const staffBranch = AppState.session.role === "staff" ? AppState.session.user?.branchId : null;
-          if (staffBranch && BranchData[staffBranch]) AppState.selectedBranch = staffBranch;
+          const assignedBranch = AppState.session.role === "staff" || AppState.isSecondaryAdmin()
+            ? AppState.session.user?.branchId
+            : null;
+          if (assignedBranch && BranchData[assignedBranch]) AppState.selectedBranch = assignedBranch;
           branchSelector.value = AppState.selectedBranch;
-          branchSelector.disabled = Boolean(staffBranch);
-          branchSelector.title = staffBranch ? "Staff accounts are assigned to one branch." : "";
+          branchSelector.disabled = Boolean(assignedBranch);
+          branchSelector.title = assignedBranch ? "This account is assigned to one branch." : "";
           const name = document.getElementById("branchCurrentName");
           if (name && branchSelector.selectedOptions?.[0]) name.textContent = branchSelector.selectedOptions[0].textContent;
         }
@@ -3527,7 +3620,7 @@
         }
 
         const roleBadge = AppState.session.role === "admin"
-          ? `<span class="text-[10px] font-bold text-indigo-700">ADMIN</span>`
+          ? `<span class="text-[10px] font-bold text-indigo-700">${AppState.isMainAdmin() ? "MAIN ADMIN" : "SECONDARY ADMIN"}</span>`
           : AppState.session.role === "staff"
             ? `<span class="text-[10px] font-bold text-amber-700">STAFF</span>`
             : `<span class="text-[10px] font-semibold text-medical-700">${user.points} pts</span>`;
@@ -3966,7 +4059,9 @@
 
         if (AppState.session.user && (AppState.session.role === "staff" || AppState.session.role === "admin")) {
           const user = AppState.session.user;
-          const role = AppState.session.role === "admin" ? "Admin" : "Clinic Staff";
+          const role = AppState.session.role === "admin"
+            ? (AppState.isMainAdmin() ? "Main Admin" : "Secondary Admin")
+            : "Clinic Staff";
           container.innerHTML = `
             <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
               <h3 class="font-display font-bold text-slate-900">Account information</h3>
@@ -5178,6 +5273,9 @@
           return;
         }
 
+        if (!AppState.isMainAdmin() && AppState.adminCrudTab !== "users") {
+          AppState.adminCrudTab = "users";
+        }
         const tab = AppState.adminCrudTab;
         const selectedBranch = BranchData[AppState.selectedBranch];
         const branchMedicines = CatalogData.medicines.filter(medicine =>
@@ -5463,6 +5561,9 @@
                     <button onclick="AdminController.openCrudModal('staff-account')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
                       <i data-lucide="user-plus" class="w-4 h-4"></i> Register Staff
                     </button>
+                    ${AppState.isMainAdmin() ? `<button onclick="AdminController.openCrudModal('admin-account')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                      <i data-lucide="shield-plus" class="w-4 h-4"></i> Register Admin
+                    </button>` : ""}
                   </div>
                 </div>
 
@@ -5534,7 +5635,11 @@
                         </td>
                         <td class="py-3.5 px-5">
                           <span class="px-2.5 py-0.5 rounded-full uppercase font-bold text-[10px] ${u.role === 'admin' ? 'bg-indigo-100 text-indigo-800' : u.role === 'staff' ? 'bg-amber-100 text-amber-800' : UIRenderer.isSubscriptionActive(u) ? 'bg-medical-100 text-medical-800' : 'bg-slate-100 text-slate-700'}">
-                            ${u.role === 'user' ? (UIRenderer.isSubscriptionActive(u) ? 'Patient • Subscribed' : u.isSubscribed ? 'Patient • Expired' : 'Patient') : this.escapeHTML(u.role)}
+                            ${u.role === 'user'
+                              ? (UIRenderer.isSubscriptionActive(u) ? 'Patient • Subscribed' : u.isSubscribed ? 'Patient • Expired' : 'Patient')
+                              : u.role === 'admin'
+                                ? (u.adminLevel === 'secondary' ? 'Secondary Admin' : 'Main Admin')
+                                : this.escapeHTML(u.role)}
                           </span>
                         </td>
                         <td class="py-3.5 px-5 font-semibold text-slate-800">${this.escapeHTML(u.packageName || "—")}</td>
@@ -5551,7 +5656,7 @@
                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${u.role === "user" && u.isSubscribed && !UIRenderer.isSubscriptionActive(u) ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-100 text-slate-600 border-slate-200"} text-[11px] font-semibold border">
                               ${u.role === "user" && u.isSubscribed && !UIRenderer.isSubscriptionActive(u) ? "Expired" : this.escapeHTML(u.status || "Active")}
                             </span>
-                            ${u.role === "user" ? `<button type="button" onclick="AdminController.openDirectMessage('${this.escapeHTML(u.email)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold">Notify</button>` : ""}
+                            ${u.role === "user" && AppState.isMainAdmin() ? `<button type="button" onclick="AdminController.openDirectMessage('${this.escapeHTML(u.email)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold">Notify</button>` : ""}
                           </div>
                         </td>
                       </tr>
@@ -5575,18 +5680,18 @@
               </div>
 
               <div class="flex flex-wrap bg-slate-200/70 p-1 rounded-xl self-start gap-1">
-                <button onclick="AdminController.setCrudTab('services')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'services' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
+                ${AppState.isMainAdmin() ? `<button onclick="AdminController.setCrudTab('services')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'services' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
                   Services
-                </button>
-                <button onclick="AdminController.setCrudTab('packages')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'packages' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
+                </button>` : ""}
+                ${AppState.isMainAdmin() ? `<button onclick="AdminController.setCrudTab('packages')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'packages' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
                   Packages
-                </button>
-                <button onclick="AdminController.setCrudTab('medicines')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'medicines' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
+                </button>` : ""}
+                ${AppState.isMainAdmin() ? `<button onclick="AdminController.setCrudTab('medicines')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'medicines' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
                   Pharmacy
-                </button>
-                <button onclick="AdminController.setCrudTab('announcements')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'announcements' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
+                </button>` : ""}
+                ${AppState.isMainAdmin() ? `<button onclick="AdminController.setCrudTab('announcements')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'announcements' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
                   Announcements
-                </button>
+                </button>` : ""}
                 <button onclick="AdminController.setCrudTab('users')" class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition ${tab === 'users' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">
                   Directory
                 </button>

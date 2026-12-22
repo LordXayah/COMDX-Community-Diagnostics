@@ -107,7 +107,9 @@ test("service claims use server prices and rejection refunds only once", async t
     if (sql.includes("INSERT INTO redemption_claims")) claim = JSON.parse(params[3]);
     if (sql.includes("SELECT state FROM user_state")) return { rows: [{ state }] };
     if (sql.includes("INSERT INTO user_state")) state = JSON.parse(params[1]);
-    if (sql.includes("SELECT branch_id FROM users WHERE id = $1 AND role = 'staff'")) return { rows: [{ branch_id: staffBranch }] };
+    if (sql.includes("admin_level AS") && sql.includes("FROM users WHERE id")) {
+      return { rows: [{ branchId: staffBranch, adminLevel: null, role: "staff" }] };
+    }
     if (sql.includes("SELECT * FROM redemption_claims")) {
       return claim && claim.claimCode === params[0]
         ? { rowCount: 1, rows: [{ claim_code: claim.claimCode, user_id: "patient-id", branch_id: "baguio", status: claim.status, data: { ...claim } }] }

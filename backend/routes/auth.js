@@ -17,6 +17,7 @@ function publicUser(record) {
     age: record.age,
     phone: record.phone,
     role: record.role,
+    adminLevel: record.admin_level,
     branchId: record.branch_id,
     preferredLanguage: record.preferred_language,
     referralCode: record.referral_code,

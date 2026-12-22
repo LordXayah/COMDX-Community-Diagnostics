@@ -8,6 +8,7 @@
     "dev": "node --watch backend/server.js",
     "preview": "node frontend/preview-server.js",
     "db:migrate": "node backend/db/migrate.js",
+    "db:set-password": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/set-database-password.ps1",
     "db:seed": "node backend/db/seed.js",
     "test": "node --test"
   },

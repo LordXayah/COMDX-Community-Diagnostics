@@ -22,7 +22,9 @@ function fixture() {
     }
     if (sql.includes("FROM clinic_messages WHERE")) return { rows: [] };
     if (sql.includes("INSERT INTO clinic_messages")) return { rows: [{ body: params[4], senderRole: params[3] }] };
-    if (sql.includes("AS \"branchId\" FROM users")) return { rows: [{ branchId: "baguio" }] };
+    if (sql.includes('admin_level AS "adminLevel"') && sql.includes("FROM users WHERE id")) {
+      return { rows: [{ branchId: "baguio", adminLevel: params[1] === "admin" ? "main" : null, role: params[1] }] };
+    }
     if (sql.includes("FROM branches ORDER BY name")) return { rows: [{ id: "baguio", name: "Baguio City" }, { id: "cavite", name: "Cavite" }] };
     if (sql.includes("FROM branches WHERE id = $1")) {
       const names = { baguio: "Baguio City", cavite: "Cavite" };

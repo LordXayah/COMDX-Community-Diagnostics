@@ -52,7 +52,7 @@ const ClinicController = {
     const container = document.getElementById("clinicMessages");
     const userId = AppState.session.user.id;
     const isPatient = AppState.session.role === "user";
-    const isStaff = AppState.session.role === "staff";
+    const isStaff = AppState.session.role === "staff" || AppState.isSecondaryAdmin?.();
     const patientId = this.patientId;
     const branchId = this.defaultBranchId();
     container.textContent = "Loading messages...";

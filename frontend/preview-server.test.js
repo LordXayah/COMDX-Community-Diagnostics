@@ -45,8 +45,12 @@ test("service provider pages show categorized prices and unavailable radiology",
   }
 });
 
-test("Home starts with the welcome note and branches while About Us presents interactive statements and values", () => {
+test("Home starts with the welcome note while About Us presents branches, interactive statements, and values", () => {
   const html = readFileSync(new URL("./COMDX.html", import.meta.url), "utf8");
+  assert.match(html, /Register Admin/);
+  assert.match(html, /Main Admin — all branches and global functions/);
+  assert.match(html, /Secondary Admin — one branch only/);
+  assert.match(html, /saveAdminAccount/);
   const landing = html.slice(html.indexOf('<section id="view-landing"'), html.indexOf("<!-- Hero Showcase -->"));
   assert.match(landing, /Welcome Note/);
   assert.doesNotMatch(landing, /Baguio City|Porac, Pampanga/);
@@ -514,4 +518,51 @@ test("preview calendar is readable by patients and managed only by staff", async
   assert.equal((await fetch(`${base}/api/calendar-events/${event.id}`, {
     method: "DELETE", headers: { cookie: staffCookie }
   })).status, 204);
+});
+
+test("preview admin can create an administrator account that can sign in", async t => {
+  const server = createPreviewApp().listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const adminLogin = await fetch(`${base}/api/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "admin@example.test", password: "preview-only" })
+  });
+  const cookie = adminLogin.headers.get("set-cookie").split(";")[0];
+  const created = await fetch(`${base}/api/admin/users`, {
+    method: "POST", headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({
+      name: "Portal Owner", email: "owner@example.test", username: "owner",
+      password: "owner-password", role: "admin", branchId: "baguio"
+    })
+  });
+  assert.equal(created.status, 201);
+  const secondary = (await created.json()).user;
+  assert.equal(secondary.role, "admin");
+  assert.equal(secondary.adminLevel, "secondary");
+  const login = await fetch(`${base}/api/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.test", password: "owner-password" })
+  });
+  assert.equal(login.status, 200);
+  assert.equal((await login.json()).user.name, "Portal Owner");
+  const secondaryCookie = login.headers.get("set-cookie").split(";")[0];
+  const blocked = await fetch(`${base}/api/admin/users`, {
+    method: "POST", headers: { "content-type": "application/json", cookie: secondaryCookie },
+    body: JSON.stringify({
+      name: "Another Admin", email: "another@example.test", username: "another",
+      password: "owner-password", role: "admin", branchId: "baguio"
+    })
+  });
+  assert.equal(blocked.status, 403);
+  const secondMain = await fetch(`${base}/api/admin/users`, {
+    method: "POST", headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({
+      name: "Second Main Admin", email: "main2@example.test", username: "main2",
+      password: "main2-password", role: "admin", adminLevel: "main", branchId: "cavite"
+    })
+  });
+  assert.equal(secondMain.status, 201);
+  assert.equal((await secondMain.json()).user.adminLevel, "main");
 });

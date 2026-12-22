@@ -61,7 +61,9 @@ test("calendar events are visible to users and branch-locked for staff", async t
   const originalQuery = pool.query;
   const events = [];
   pool.query = async (sql, params = []) => {
-    if (sql.includes('AS "branchId" FROM users')) return { rows: [{ branchId: "baguio" }] };
+    if (sql.includes('admin_level AS "adminLevel"') && sql.includes("FROM users WHERE id")) {
+      return { rows: [{ branchId: "baguio", adminLevel: null, role: "staff" }] };
+    }
     if (sql.includes("FROM branches WHERE id = $1")) return { rows: [{ id: "baguio", name: "Baguio City" }] };
     if (sql.includes("INSERT INTO calendar_events")) {
       const event = {
@@ -109,4 +111,65 @@ test("calendar events are visible to users and branch-locked for staff", async t
   assert.equal(event.branch, "Baguio City");
   assert.equal((await (await request("/calendar-events", "user")).json()).events.length, 1);
   assert.equal((await request(`/calendar-events/${event.id}`, "staff", { method: "DELETE" })).status, 204);
+});
+
+test("only an administrator can register another administrator", async t => {
+  const originalConnect = pool.connect;
+  let insertedRole;
+  let insertedAdminLevel;
+  let auditType;
+  let creatorLevel = "main";
+  const originalQuery = pool.query;
+  pool.query = async sql => {
+    if (sql.includes("admin_level AS")) return { rows: [{ adminLevel: creatorLevel, branchId: "baguio" }] };
+    return { rows: [] };
+  };
+  pool.connect = async () => ({
+    async query(sql, params = []) {
+      if (sql.includes("INSERT INTO users")) {
+        insertedRole = params[7];
+        insertedAdminLevel = params[10];
+        return {
+          rows: [{
+            id: params[0], email: params[1], username: params[2], name: params[4],
+            role: insertedRole, branchId: params[8], referralCode: params[9]
+          }]
+        };
+      }
+      if (sql.includes("INSERT INTO audit_events")) auditType = params[2];
+      return { rows: [], rowCount: 0 };
+    },
+    release() {}
+  });
+  t.after(() => {
+    pool.connect = originalConnect;
+    pool.query = originalQuery;
+  });
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const role = req.get("x-test-role");
+    req.session = { user: role ? { id: "00000000-0000-4000-8000-000000000099", role } : null };
+    next();
+  });
+  app.use(apiRoutes);
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const request = role => fetch(`http://127.0.0.1:${server.address().port}/admin/users`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-test-role": role },
+    body: JSON.stringify({
+      name: "Portal Owner", email: "owner@example.test", username: "owner",
+      password: "password123", role: "admin", adminLevel: "main", branchId: "baguio"
+    })
+  });
+  assert.equal((await request("staff")).status, 403);
+  const response = await request("admin");
+  assert.equal(response.status, 201);
+  assert.equal(insertedRole, "admin");
+  assert.equal(insertedAdminLevel, "main");
+  assert.equal(auditType, "admin.created");
+  creatorLevel = "secondary";
+  assert.equal((await request("admin")).status, 403);
 });

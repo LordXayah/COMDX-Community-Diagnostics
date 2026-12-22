@@ -17,7 +17,8 @@ const staff = {
 };
 const admin = {
   id: "33333333-3333-4333-8333-333333333333",
-  name: "Alex Admin", email: "admin@example.test", username: "admin", role: "admin", branchId: "baguio"
+  name: "Alex Admin", email: "admin@example.test", username: "admin", role: "admin",
+  adminLevel: "main", branchId: "baguio"
 };
 const demoAccounts = { subscriber: patient, staff, admin };
 const demoBranch = { id: "baguio", name: "Baguio City" };
@@ -57,6 +58,10 @@ export function createPreviewApp() {
       registrationUrl: "https://forms.gle/Spf2WHC9z5mauVBC6"
     }
   ];
+  const previewAccounts = [];
+  const isBranchRestricted = user =>
+    user?.role === "staff" || (user?.role === "admin" && user?.adminLevel === "secondary");
+  const isMainAdmin = user => user?.role === "admin" && user?.adminLevel !== "secondary";
 
   app.use(express.json({ limit: "16kb" }));
   app.use(session({
@@ -74,8 +79,11 @@ export function createPreviewApp() {
   }
   app.post("/api/auth/login", (req, res, next) => {
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-    const user = [patient, staff, admin].find(account => account.email === email);
-    if (!user || req.body?.password !== "preview-only") {
+    const account = [...[patient, staff, admin], ...previewAccounts].find(item => item.email === email);
+    const expectedPassword = account?.previewPassword || "preview-only";
+    const user = account ? { ...account } : null;
+    if (user) delete user.previewPassword;
+    if (!user || req.body?.password !== expectedPassword) {
       return res.status(401).json({ error: "Email or password is incorrect." });
     }
     signIn(req, res, next, user, user.branchId);
@@ -109,6 +117,48 @@ export function createPreviewApp() {
     req.session.readNotificationIds = readIds;
     res.status(204).end();
   });
+  app.put("/api/state/admin", (req, res) => {
+    if (!isMainAdmin(req.session.user)) return res.status(403).json({ error: "Main Admin access required." });
+    res.status(204).end();
+  });
+  app.post("/api/admin/users", (req, res) => {
+    if (req.session.user?.role !== "admin") return res.status(403).json({ error: "Admin access required." });
+    const name = String(req.body?.name || "").trim();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const username = String(req.body?.username || email.split("@")[0]).trim();
+    const password = String(req.body?.password || "");
+    const role = String(req.body?.role || "user");
+    const branchId = String(req.body?.branchId || "");
+    if (role === "admin" && !isMainAdmin(req.session.user)) {
+      return res.status(403).json({ error: "Only a Main Admin can create another administrator." });
+    }
+    if (isBranchRestricted(req.session.user) && branchId !== req.session.user.branchId) {
+      return res.status(403).json({ error: "You can only create accounts for your assigned branch." });
+    }
+    if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        username.length < 2 || password.length < 8 || password.length > 200 ||
+        !["user", "staff", "admin"].includes(role) ||
+        !demoBranches.some(branch => branch.id === branchId)) {
+      return res.status(400).json({ error: "Enter valid account details, role, branch, and a password of at least 8 characters." });
+    }
+    if ([patient, staff, admin, ...previewAccounts].some(account => account.email === email || account.username === username)) {
+      return res.status(409).json({ error: "An account already uses that email or username." });
+    }
+    const branch = demoBranches.find(item => item.id === branchId);
+    const account = {
+      id: randomUUID(), name, email, username, role,
+      adminLevel: role === "admin"
+        ? (["main", "secondary"].includes(String(req.body?.adminLevel)) ? String(req.body.adminLevel) : "secondary")
+        : undefined,
+      branchId,
+      referralCode: `COMDX-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`,
+      previewPassword: password, isSubscribed: false,
+      packageName: role === "admin" ? "Admin Role" : role === "staff" ? "Staff Role" : "Not Subscribed",
+      points: 0, status: "Active", joinedAt: new Date().toISOString()
+    };
+    previewAccounts.push(account);
+    res.status(201).json({ user: { ...account, previewPassword: undefined, branch: branch.name }, preview: true });
+  });
   app.get("/api/calendar-events", (req, res) => {
     if (!req.session.user) return res.status(403).json({ error: "Choose a demo account first." });
     res.json({ events: calendarEvents.slice().sort((a, b) => a.date.localeCompare(b.date)) });
@@ -116,10 +166,10 @@ export function createPreviewApp() {
   app.post("/api/calendar-events", (req, res) => {
     if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
     const requestedBranch = String(req.body?.branchId || "");
-    if (req.session.user.role === "staff" && requestedBranch && requestedBranch !== req.session.user.branchId) {
+    if (isBranchRestricted(req.session.user) && requestedBranch && requestedBranch !== req.session.user.branchId) {
       return res.status(403).json({ error: "You can only manage calendar events for your assigned branch." });
     }
-    const branchId = req.session.user.role === "staff" ? req.session.user.branchId : requestedBranch;
+    const branchId = isBranchRestricted(req.session.user) ? req.session.user.branchId : requestedBranch;
     if (!demoBranches.some(branch => branch.id === branchId)) return res.status(400).json({ error: "Choose a valid branch." });
     const title = String(req.body?.title || "").trim();
     const date = String(req.body?.date || "");
@@ -139,7 +189,7 @@ export function createPreviewApp() {
   app.delete("/api/calendar-events/:id", (req, res) => {
     if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
     const index = calendarEvents.findIndex(event =>
-      event.id === req.params.id && (req.session.user.role === "admin" || event.branchId === req.session.user.branchId)
+      event.id === req.params.id && (!isBranchRestricted(req.session.user) || event.branchId === req.session.user.branchId)
     );
     if (index < 0) return res.status(404).json({ error: "Calendar event not found for your branch." });
     calendarEvents.splice(index, 1);
@@ -148,13 +198,14 @@ export function createPreviewApp() {
   app.get("/api/staff/patients", (req, res) => {
     if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
     const search = String(req.query.search || "").trim().toLowerCase();
-    res.json({ patients: patient.name.toLowerCase().includes(search) ? [{
+    const canSeePatient = !isBranchRestricted(req.session.user) || req.session.user.branchId === patient.branchId;
+    res.json({ patients: canSeePatient && patient.name.toLowerCase().includes(search) ? [{
       id: patient.id, name: patient.name, isSubscribed: patient.isSubscribed, packageName: patient.packageName
     }] : [] });
   });
   app.get("/api/staff/conversations", (req, res) => {
     if (!["staff", "admin"].includes(req.session.user?.role)) return res.status(403).json({ error: "Staff access required." });
-    const branchId = req.session.user.role === "staff" ? req.session.user.branchId : null;
+    const branchId = isBranchRestricted(req.session.user) ? req.session.user.branchId : null;
     const conversations = [...new Set(messages.filter(message => !branchId || message.branchId === branchId).map(message => message.branchId))]
       .map(id => ({ id: patient.id, name: patient.name, displayName: `${patient.name} - ${demoBranch.name}`, branchId: id, branchName: demoBranches.find(branch => branch.id === id)?.name || id }));
     res.json({ conversations });
@@ -173,14 +224,16 @@ export function createPreviewApp() {
     })
     .get((req, res) => {
       const requested = String(req.query.branchId || "");
-      if (req.session.user.role === "staff" && requested && requested !== req.session.user.branchId) {
+      if (isBranchRestricted(req.session.user) && requested && requested !== req.session.user.branchId) {
         return res.status(403).json({ error: "You can only access your assigned branch." });
       }
-      const branchId = req.session.user.role === "staff" ? req.session.user.branchId : requested || patient.branchId;
+      const branchId = isBranchRestricted(req.session.user) ? req.session.user.branchId : requested || patient.branchId;
       const branch = demoBranches.find(item => item.id === branchId);
       return res.json({
         branch,
-        branches: req.session.user.role === "staff" ? [demoBranch] : demoBranches,
+        branches: isBranchRestricted(req.session.user)
+          ? demoBranches.filter(branch => branch.id === req.session.user.branchId)
+          : demoBranches,
         patient: { id: patient.id, name: patient.name, homeBranchName: demoBranch.name },
         messages: messages.filter(message => message.branchId === branch?.id).slice(-200)
       });
@@ -189,13 +242,13 @@ export function createPreviewApp() {
       if (publicDemo) return res.status(403).json({ error: "Sending messages is disabled in the public demo." });
       const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
       if (!body || body.length > 2000) return res.status(400).json({ error: "Enter a message of up to 2000 characters." });
-      const branchId = req.session.user.role === "staff"
+      const branchId = isBranchRestricted(req.session.user)
         ? req.session.user.branchId
         : String(req.body?.branchId || patient.branchId);
       if (!demoBranches.some(branch => branch.id === branchId)) return res.status(400).json({ error: "Choose a valid branch." });
       const message = {
         id: randomUUID(), patientId: patient.id,
-        senderRole: req.session.user.role === "user" ? "user" : "staff",
+        senderRole: req.session.user.role,
         senderName: req.session.user.name, branchId, body, createdAt: new Date().toISOString()
       };
       messages.push(message);

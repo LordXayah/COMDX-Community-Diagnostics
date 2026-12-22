@@ -3,6 +3,11 @@ import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { pool } from "./pool.js";
 
+const mainAdminEmail = String(process.env.MAIN_ADMIN_EMAIL || "admin@comdx.ph").trim().toLowerCase();
+const mainAdminName = String(process.env.MAIN_ADMIN_NAME || "Dr. Rafael Mendoza").trim();
+const mainAdminUsername = String(process.env.MAIN_ADMIN_USERNAME || mainAdminEmail.split("@")[0]).trim();
+const mainAdminBranch = String(process.env.MAIN_ADMIN_BRANCH || "baguio").trim();
+
 const branches = [
   ["baguio", "Baguio City", "Session Road, Baguio City", "Monday–Saturday, 7:00 AM–5:00 PM"],
   ["la-trinidad", "La Trinidad / Benguet", "Pico Road, La Trinidad, Benguet", "Monday–Saturday, 7:00 AM–5:00 PM"],
@@ -61,7 +66,7 @@ const patients = [
   { email: "elena.b@comdx.ph", username: "elena.b", name: "Elena Bautista", role: "user", branchId: "cavite", referralCode: "COMDX-ELENA772", packageId: "pkg-senior-1800", packageName: "Golden Years Senior Care Bundle", joinedAt: "2024-06-14T08:30:00.000Z", firstSubscribedAt: "2024-06-14T08:30:00.000Z", subscriptionExpiresAt: "2027-06-16T08:30:00.000Z", renewalCount: 2, points: 280 },
   { email: "roberto.v@comdx.ph", username: "roberto.v", name: "Roberto Villanueva", role: "user", branchId: "pampanga", referralCode: "COMDX-ROBERTO721", packageId: "pkg-diag-2400", packageName: "Executive Diagnostic & Lab Bundle", joinedAt: "2025-02-02T08:30:00.000Z", firstSubscribedAt: "2025-02-02T08:30:00.000Z", subscriptionExpiresAt: "2027-02-03T08:30:00.000Z", renewalCount: 1, points: 500 },
   { email: "clara.staff@comdx.ph", username: "clara.staff", name: "Nurse Clara Reyes", role: "staff", branchId: "baguio", referralCode: "COMDX-STAFF2026", packageName: "Staff Role" },
-  { email: "admin@comdx.ph", username: "admin", name: "Dr. Rafael Mendoza", role: "admin", branchId: "baguio", referralCode: "COMDX-ADMIN2026", packageName: "Admin Role" }
+  { email: mainAdminEmail, username: mainAdminUsername, name: mainAdminName, role: "admin", adminLevel: "main", branchId: mainAdminBranch, referralCode: "COMDX-ADMIN2026", packageName: "Main Admin" }
 ];
 
 const referrals = [
@@ -171,6 +176,15 @@ try {
       "INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb) ON CONFLICT (user_id) DO NOTHING",
       [userId, JSON.stringify({ referrals: [], appointments: [], medicalHistory: [], transactions: [], preferredLanguage: "en" })]
     );
+    if (item.adminLevel === "main") {
+      await client.query(`
+        UPDATE users
+        SET username = $2, password_hash = $3, name = $4, role = 'admin',
+          branch_id = $5, package_name = 'Main Admin', admin_level = 'main',
+          updated_at = now()
+        WHERE id = $1
+      `, [userId, item.username, passwordHash, item.name, item.branchId]);
+    }
   }
 
   for (const item of patients.filter(patient => patient.firstSubscribedAt && patient.packageId)) {

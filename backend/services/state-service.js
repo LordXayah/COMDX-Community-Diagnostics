@@ -249,7 +249,8 @@ export async function getBootstrap(sessionUser) {
   if (!sessionUser) return response;
 
   const userResult = await pool.query(`
-    SELECT id, email, username, name, age, phone, role, branch_id AS "branchId",
+    SELECT id, email, username, name, age, phone, role, admin_level AS "adminLevel",
+      branch_id AS "branchId",
       preferred_language AS "preferredLanguage", referral_code AS "referralCode",
       (is_subscribed AND subscription_expires_at > now()) AS "isSubscribed",
       package_id AS "packageId", package_name AS "packageName",
@@ -298,6 +299,9 @@ export async function getBootstrap(sessionUser) {
     `, [sessionUser.id]).then(result => result.rows);
   }
   if (sessionUser.role === "admin") {
+    const secondaryBranch = response.sessionUser.adminLevel === "secondary"
+      ? response.sessionUser.branchId
+      : null;
     const stateResult = await pool.query("SELECT data FROM state_snapshots WHERE snapshot_key = 'admin'");
     response.adminState = stateResult.rows[0]?.data || {
       managedUsers: [],
@@ -317,7 +321,8 @@ export async function getBootstrap(sessionUser) {
     };
     {
       const usersResult = await pool.query(`
-        SELECT email, username, name, age, phone, role, branch_id AS "branchId",
+        SELECT id, email, username, name, age, phone, role, admin_level AS "adminLevel",
+          branch_id AS "branchId",
           referral_code AS "referralCode",
           (is_subscribed AND subscription_expires_at > now()) AS "isSubscribed",
           package_id AS "packageId", package_name AS "packageName",
@@ -325,8 +330,10 @@ export async function getBootstrap(sessionUser) {
           first_subscription_branch_id AS "firstSubscriptionBranchId",
           subscription_expires_at AS "subscriptionExpiresAt",
           renewal_count AS "renewalCount", points, status, joined_at AS "joinedAt"
-        FROM users ORDER BY joined_at DESC
-      `);
+        FROM users
+        WHERE ($1::text IS NULL OR branch_id = $1 OR (role = 'admin' AND id = $2))
+        ORDER BY joined_at DESC
+      `, [secondaryBranch, sessionUser.id]);
       const referralsResult = await pool.query(`
         SELECT referrer.email, r.referred_name AS name, r.created_at AS date
         FROM referrals r JOIN users referrer ON referrer.id = r.referrer_user_id
@@ -352,11 +359,19 @@ export async function getBootstrap(sessionUser) {
         FROM renewals r
         JOIN users u ON u.id = r.user_id
         JOIN packages p ON p.id = r.package_id
+        WHERE ($1::text IS NULL OR r.branch_id = $1)
         ORDER BY r.renewed_at DESC
-      `);
+      `, [secondaryBranch]);
       response.adminState.renewalHistory = renewalResult.rows;
-      const claimsResult = await pool.query("SELECT data FROM redemption_claims ORDER BY created_at DESC");
+      const claimsResult = await pool.query(
+        "SELECT data FROM redemption_claims WHERE ($1::text IS NULL OR branch_id = $1) ORDER BY created_at DESC",
+        [secondaryBranch]
+      );
       response.adminState.redemptionQueue = claimsResult.rows.map(row => row.data);
+      if (secondaryBranch) {
+        response.adminState.directNotifications = [];
+        response.adminState.notifications = [];
+      }
     }
   }
   if (sessionUser.role === "staff") {
