@@ -13,6 +13,7 @@
     "db:migrate": "node backend/db/migrate.js",
     "db:set-password": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/set-database-password.ps1",
     "db:seed": "node backend/db/seed.js",
+    "db:backup": "node backend/db/backup.js",
     "admin:create": "node backend/db/create-main-admin.js",
     "test": "node --test"
   },

@@ -7,7 +7,7 @@ import { getBootstrap, saveAdminSnapshot, savePatientProfile } from "../services
 import { demoAuthEnabled } from "../demo-auth.js";
 import { rewardServices } from "../services/reward-catalog.js";
 import { branchAccess } from "../services/branch-scope.js";
-import { withTransaction, httpError } from "../services/http.js";
+import { withTransaction, httpError, setActor } from "../services/http.js";
 import { assertMainAdminSlot } from "../services/main-admin.js";
 import { manilaDate, startOfPeriod, TIME_ZONE } from "../services/time.js";
 import { loadUserState, storeUserState } from "../services/user-state.js";
@@ -254,6 +254,7 @@ router.delete("/admin/medicines/:id", requireRole("admin"), mainAdminOnly, async
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "This medicine cannot be removed while a claim is awaiting staff verification." });
     }
+    await setActor(client, req.session.user.id);
     await client.query("DELETE FROM branch_medicines WHERE medicine_id = $1", [id]);
     await client.query("DELETE FROM medicines WHERE id = $1", [id]);
     await client.query(`
@@ -355,10 +356,13 @@ router.delete("/calendar-events/:id", requireRole("staff", "admin"), async (req,
   if (!uuidPattern.test(id)) return res.status(400).json({ error: "Choose a valid calendar event." });
   const access = await branchAccess(pool, req.session.user);
   if (access.error) return res.status(access.status).json({ error: access.error });
-  const result = await pool.query(
-    "DELETE FROM calendar_events WHERE id = $1 AND ($2::text IS NULL OR branch_id = $2) RETURNING id",
-    [id, access.restricted ? access.branchId : null]
-  );
+  const result = await withTransaction(pool, async client => {
+    await setActor(client, req.session.user.id);
+    return client.query(
+      "DELETE FROM calendar_events WHERE id = $1 AND ($2::text IS NULL OR branch_id = $2) RETURNING id",
+      [id, access.restricted ? access.branchId : null]
+    );
+  });
   if (!result.rowCount) return res.status(404).json({ error: "Calendar event not found for your branch." });
   res.status(204).end();
 });

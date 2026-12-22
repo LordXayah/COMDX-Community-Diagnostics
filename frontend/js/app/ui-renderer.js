@@ -133,6 +133,7 @@
         this.renderAll();
         if (viewName === "calendar") void CalendarController.load();
         if (viewName === "messages" || viewName === "clinic-operations") ClinicController.open(viewName);
+        if (viewName === "records") void RecordsController.load();
         if (viewName === "payments") void PaymentController.loadView();
         else if (AppState.session.role === "staff" || AppState.session.role === "admin") void PaymentController.refreshBadge();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -326,7 +327,7 @@
         const views = [
           "landing", "auth", "services", "packages", "profile", "dashboard", "medical",
           "transactions", "referrals", "notifications", "messages", "clinic-operations",
-          "staff-queue", "payments", "admin-analytics", "admin-crud", "calendar", "info"
+          "staff-queue", "payments", "records", "admin-analytics", "admin-crud", "calendar", "info"
         ];
         const infoViews = ["about", "products", "service", "partners", "genealogy", "jobs", "business",
           "infomercials", "academy", "gallery", "certificates", "faqs", "customer-care"];
@@ -348,6 +349,7 @@
         });
         document.getElementById("messagesNav").classList.toggle("hidden", !AppState.session.role);
         document.getElementById("myPaymentsNav")?.classList.toggle("hidden", AppState.session.role !== "user");
+        document.getElementById("recordsNav")?.classList.toggle("hidden", AppState.session.role !== "admin" || AppState.isSecondaryAdmin());
         ["genealogy", "academy", "gallery", "certificates"].forEach(view => {
           document.querySelector(`.sidebar-nav-btn[data-nav="${view}"]`)?.classList.toggle("hidden", this.isSubscriberLocked());
         });

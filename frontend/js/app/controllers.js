@@ -377,6 +377,7 @@
             referralCode: refCode,
             branchId,
             privacyConsent: document.getElementById("regConsent").checked,
+            guidelinesAccepted: document.getElementById("regGuidelines").checked,
             preferredLanguage: "en"
           });
           const bootstrap = await window.ComdxApi.bootstrap();

@@ -40,6 +40,7 @@
     paymentSettings: () => request("/payment-settings"),
     savePaymentSettings: settings => request("/payment-settings", { method: "PUT", body: JSON.stringify(settings) }),
     payments: () => request("/payments"),
+    records: (kind, search, page) => request(`/records/${encodeURIComponent(kind)}?${new URLSearchParams({ q: search, page })}`),
     submitPayment: payment => request("/payments", { method: "POST", body: JSON.stringify(payment) }),
     decidePayment: (id, decision, reason) => request(`/payments/${encodeURIComponent(id)}/decision`, { method: "POST", body: JSON.stringify({ decision, reason }) }),
     createPatientAccount: account => request("/admin/users", { method: "POST", body: JSON.stringify(account) }),

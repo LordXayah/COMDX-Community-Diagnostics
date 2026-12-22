@@ -134,3 +134,15 @@ Render generates `SESSION_SECRET`. Share the Render service URL, not a GitHub Pa
 ## Verification
 
 Run the automated checks with `npm.cmd test`. PostgreSQL integration tests are skipped unless `TEST_DATABASE_URL` points to a dedicated database named `comdx_reset_test` using a numeric loopback address (`127.0.0.1` or `::1`) and no connection options; they create and remove temporary schemas in that database. Never point `TEST_DATABASE_URL` at real data. The server also exposes `GET /api/health` to verify its PostgreSQL connection.
+
+## Backups, history and archive
+
+Run `npm run db:backup` to save a copy of the database to `backups/`. It uses `DATABASE_URL` from `.env` and needs `pg_dump` (same or newer version than the server; set `PG_DUMP` if it is not found). The file holds personal and health data: keep it private and never commit it. Back up before every deployment.
+
+To restore into an empty database:
+
+```
+pg_restore --no-owner --no-privileges -d "postgresql://USER@HOST:5432/DATABASE" backups/FILE.dump
+```
+
+Main Admins have a **History & archive** page with account activity, payment requests, transactions and deleted records. Deleted records are captured by database triggers (migration 009), from the date that migration is applied.

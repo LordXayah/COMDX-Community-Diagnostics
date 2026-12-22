@@ -80,7 +80,9 @@ test("calendar events are visible to users and branch-locked for staff", async t
     }
     return { rows: [], rowCount: 0 };
   };
-  t.after(() => { pool.query = originalQuery; });
+  const originalConnect = pool.connect;
+  pool.connect = async () => ({ query: (sql, params) => pool.query(sql, params), release() {} });
+  t.after(() => { pool.query = originalQuery; pool.connect = originalConnect; });
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {

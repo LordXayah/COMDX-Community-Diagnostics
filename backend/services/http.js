@@ -3,6 +3,11 @@ export function httpError(statusCode, message) {
   return Object.assign(new Error(message), { statusCode });
 }
 
+// Lasts until the transaction ends; the archive triggers read it.
+export function setActor(client, userId) {
+  return client.query("SELECT set_config('comdx.actor', $1, true)", [String(userId)]);
+}
+
 export async function withTransaction(pool, work) {
   const client = await pool.connect();
   try {

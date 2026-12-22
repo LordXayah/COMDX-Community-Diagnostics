@@ -1,3 +1,4 @@
+import { setActor } from "../services/http.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { requireRole } from "../middleware/auth.js";
@@ -157,6 +158,7 @@ export function clinicRoutes(pool) {
       }
       const stateResult = await client.query("SELECT state FROM user_state WHERE user_id = $1 FOR UPDATE", [record.user_id]);
       const state = stateResult.rows[0]?.state || {};
+      await setActor(client, req.session.user.id);
       if (deleting) {
         await client.query("DELETE FROM appointments WHERE id = $1", [req.params.id]);
         state.appointments = (state.appointments || []).filter(item => item.id !== req.params.id);

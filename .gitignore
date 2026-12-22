@@ -9,3 +9,4 @@ prod-ca-*.crt
 *.pfx
 npm-debug.log*
 coverage/
+backups/

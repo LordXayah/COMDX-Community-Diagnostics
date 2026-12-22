@@ -111,6 +111,10 @@
               <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
               <span>Analytics</span>
             </button>
+            <button type="button" id="recordsNav" onclick="UIRenderer.navigateTo('records')" data-nav="records" class="hidden sidebar-nav-btn">
+              <i data-lucide="archive" class="w-4 h-4 shrink-0"></i>
+              <span>History &amp; archive</span>
+            </button>
             <button onclick="UIRenderer.navigateTo('admin-crud')" data-nav="admin-crud" class="sidebar-nav-btn">
               <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
               <span>Admin</span>
@@ -540,7 +544,11 @@
                 </div>
                 <label class="flex items-start gap-2 text-xs text-slate-600">
                   <input type="checkbox" id="regConsent" required class="mt-0.5">
-                  <span>I agree to the <button type="button" onclick="LegalController.open('privacy')" class="font-semibold text-medical-700 underline">Privacy Policy</button> and to COMDX processing my personal and health information.</span>
+                  <span>I have read the <button type="button" onclick="LegalController.open('privacy')" class="font-semibold text-medical-700 underline">Privacy Policy</button> and I consent to COMDX collecting and processing my personal and health information under the Data Privacy Act of 2012 (RA 10173).</span>
+                </label>
+                <label class="flex items-start gap-2 text-xs text-slate-600">
+                  <input type="checkbox" id="regGuidelines" required class="mt-0.5">
+                  <span>I agree to follow the COMDX guidelines: the <button type="button" onclick="LegalController.open('terms')" class="font-semibold text-medical-700 underline">Terms of Use</button>, <button type="button" onclick="LegalController.open('disclaimer')" class="font-semibold text-medical-700 underline">Disclaimer</button> and <button type="button" onclick="LegalController.open('spam')" class="font-semibold text-medical-700 underline">Spam Policy</button>.</span>
                 </label>
                 <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm shadow-lg shadow-medical-600/25 transition">
                   <span data-i18n="createAccountBtn">Create Patient Account</span>
@@ -657,6 +665,19 @@
 
         <section id="view-payments" class="hidden fade-in space-y-6">
           <div id="paymentsContent" class="space-y-6"></div>
+        </section>
+
+        <section id="view-records" class="hidden fade-in space-y-4">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">History &amp; archive</h2>
+            <p class="text-xs text-slate-500">Visible to Main Admins only. These records cannot be edited or erased here.</p>
+          </div>
+          <div id="recordsTabs" class="flex flex-wrap gap-2"></div>
+          <form onsubmit="RecordsController.search(event)" class="flex gap-2">
+            <input id="recordsSearch" type="search" maxlength="100" placeholder="Search name, email, item or reference" aria-label="Search records" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-medical-600 text-white text-sm font-semibold">Search</button>
+          </form>
+          <div id="recordsContent" class="space-y-2"></div>
         </section>
 
         <section id="view-clinic-operations" class="hidden fade-in space-y-6">
@@ -861,6 +882,7 @@
   <script src="/js/app/admin-controller.js"></script>
   <script src="/js/app/ui-renderer.js"></script>
   <script src="/js/app/payments.js"></script>
+  <script src="/js/app/records.js"></script>
   <script src="/js/app/main.js"></script>
   <script src="/js/clinic.js"></script>
 </body>

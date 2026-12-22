@@ -124,11 +124,12 @@ test("manual payments, branch scope, and admin rules work end to end", {
     name: "Maria Santos", email: "maria@example.test", username: "maria", password, phone: "09171234567", branchId: "baguio"
   };
   assert.equal(await patient.status("/api/auth/register", "POST", registration), 400, "consent required");
-  assert.equal(await patient.status("/api/auth/register", "POST", { ...registration, privacyConsent: true, name: "<img src=x>" }), 400);
-  assert.equal(await patient.status("/api/auth/register", "POST", { ...registration, privacyConsent: true }), 201);
+  assert.equal(await patient.status("/api/auth/register", "POST", { ...registration, privacyConsent: true }), 400, "guidelines required");
+  assert.equal(await patient.status("/api/auth/register", "POST", { ...registration, privacyConsent: true, guidelinesAccepted: true, name: "<img src=x>" }), 400);
+  assert.equal(await patient.status("/api/auth/register", "POST", { ...registration, privacyConsent: true, guidelinesAccepted: true }), 201);
   const stranger = client();
   assert.equal(await stranger.status("/api/auth/register", "POST",
-    { ...registration, privacyConsent: true, email: "other@example.test", username: "other" }), 201);
+    { ...registration, privacyConsent: true, guidelinesAccepted: true, email: "other@example.test", username: "other" }), 201);
 
   // Payment details are set by a Main Admin only
   const tomorrow = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
@@ -243,6 +244,37 @@ test("manual payments, branch scope, and admin rules work end to end", {
   assert.equal(await client().status("/api/auth/login", "POST", { email: "cavite.staff@example.test", password }), 403);
   assert.equal(await owner.status(`/api/admin/users/${staffId}/reactivate`, "POST"), 204);
   await signIn("cavite.staff@example.test");
+
+  // Deleted items are archived with who removed them; catalog saves are not mistaken for deletions
+  const archive = async q => (await owner.json(`/api/records/archive?q=${q}`)).rows;
+  assert.equal((await archive("services")).length, 0, "re-saved services are not deletions");
+  assert.equal((await archive("packages")).length, 0);
+  const latest = (await owner.json("/api/bootstrap")).adminState;
+  const removedService = latest.branchServices.baguio.shift();
+  latest.announcements = latest.announcements.filter(item => item.id !== "ann-Clinic Staff");
+  latest.broadcastNotifications = latest.broadcastNotifications.filter(item => item.id !== "ann-Clinic Staff");
+  assert.equal(await owner.status("/api/state/admin", "PUT", { state: latest, version: latest.version }), 200, output);
+  const removed = await archive("");
+  assert.deepEqual(removed.map(row => row.title).sort(),
+    ["announcements: Clinic Staff", "notifications: Clinic Staff", `services: ${removedService.name}`].sort());
+  assert.ok(removed.every(row => row.person.includes("owner@example.test")), "deleter is named");
+
+  const event = await staff.json("/api/calendar-events", "POST", {
+    title: "Archive me", date: "2027-03-01", startTime: "09:00", endTime: "10:00", audience: "All", location: "Lobby", topic: "Test", branchId: "baguio"
+  });
+  assert.equal(await staff.status(`/api/calendar-events/${event.event.id}`, "DELETE"), 204);
+  const [eventRow] = await archive("Archive%20me");
+  assert.match(eventRow.person, /clara\.staff@comdx\.ph/);
+  assert.doesNotMatch(JSON.stringify(await archive("")), /password_hash|proof_data/);
+
+  const history = (await owner.json("/api/records/history?q=calendar")).rows;
+  assert.deepEqual(history.map(row => row.title), ["Deleted a calendar event", "Added a calendar event"]);
+  assert.ok((await owner.json("/api/records/payments")).rows.length > 0);
+  assert.ok((await owner.json("/api/records/transactions")).rows.length > 0);
+  assert.doesNotMatch(JSON.stringify(await owner.json("/api/records/history")), new RegExp(password));
+  for (const outsider of [secondary, staff, patient]) assert.equal(await outsider.status("/api/records/history"), 403);
+  assert.equal(await anonymous.status("/api/records/archive"), 403);
+  assert.equal(await owner.status("/api/records/nothing"), 404);
 
   // Repeated password guesses are blocked
   let last;

@@ -61,7 +61,7 @@ test("registration validates codes and awards only the eligible direct referrer"
     }
     return { rows: [] };
   });
-  const account = { name: "New Patient", email: "new@example.test", username: "new", password: "password123", phone: "09171234567", branchId: "baguio", privacyConsent: true };
+  const account = { name: "New Patient", email: "new@example.test", username: "new", password: "password123", phone: "09171234567", branchId: "baguio", privacyConsent: true, guidelinesAccepted: true };
   assert.equal((await request("/auth/register", { ...account, branchId: undefined })).status, 400);
   assert.equal(inserted, undefined);
   const malformed = await request("/auth/register", { ...account, referralCode: "wrong" });

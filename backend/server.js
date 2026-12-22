@@ -13,6 +13,8 @@ import { passwordResetRoutes } from "./routes/password-reset.js";
 import { requireCurrentSession } from "./middleware/session-version.js";
 import { requireAuth, requireRole } from "./middleware/auth.js";
 import { paymentRoutes } from "./routes/payments.js";
+import { recordRoutes } from "./routes/records.js";
+import { activityLog } from "./services/activity-log.js";
 import { rateLimit } from "./services/rate-limit.js";
 import { createResetMailer } from "./services/reset-mailer.js";
 
@@ -70,6 +72,8 @@ app.use("/api/state/admin", requireRole("admin"), express.json({ limit: "10mb" }
 app.use("/api/state/me", requireRole("user"), express.json({ limit: "1mb" }));
 app.use(express.json({ limit: "100kb" }));
 
+app.use("/api", activityLog(pool));
+
 const resetMailer = createResetMailer();
 if (!resetMailer) console.warn("Password reset is unavailable until APP_BASE_URL and SMTP settings are configured.");
 app.use("/api/auth", passwordResetRoutes({ pool, mailer: resetMailer, secret: sessionSecret }));
@@ -84,6 +88,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api", requireCurrentSession(pool));
 app.use("/api", clinicRoutes(pool));
 app.use("/api", paymentRoutes(pool, sessionSecret));
+app.use("/api", recordRoutes(pool));
 app.use("/api", apiRoutes);
 app.use("/js", express.static(path.join(frontendDirectory, "js"), { fallthrough: false }));
 app.get("/reset-password.html", (_req, res) => {

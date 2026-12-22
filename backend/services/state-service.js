@@ -1,3 +1,4 @@
+import { setActor } from "./http.js";
 import { createHash, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { pool } from "../db/pool.js";
@@ -146,6 +147,7 @@ export async function saveAdminSnapshot(actorUserId, rawSnapshot, version) {
     if (current.rows[0] && current.rows[0].version !== version) {
       throw httpError(409, "Another admin saved changes. Reload the page, then make your change again.");
     }
+    await setActor(client, actorUserId);
     await storeAttachments(client, actorUserId, snapshot);
     await syncPackages(client, snapshot.packages);
     await syncBranchCatalog(client, snapshot);

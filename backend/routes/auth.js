@@ -102,7 +102,10 @@ router.post("/register", async (req, res) => {
     return res.status(400).json({ error: "Enter a valid name, email, phone number, and username." });
   }
   if (req.body?.privacyConsent !== true) {
-    return res.status(400).json({ error: "Please agree to the Privacy Policy to create an account." });
+    return res.status(400).json({ error: "Please give your consent under the Data Privacy Act (RA 10173) to create an account." });
+  }
+  if (req.body?.guidelinesAccepted !== true) {
+    return res.status(400).json({ error: "Please agree to the COMDX guidelines to create an account." });
   }
   if (!branches.has(branchId)) {
     return res.status(400).json({ error: "Select a branch for the patient account." });
@@ -138,8 +141,8 @@ router.post("/register", async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 12);
     const generatedReferralCode = await generateReferralCode(client);
     const result = await client.query(`
-      INSERT INTO users (id, email, username, password_hash, name, phone, role, branch_id, preferred_language, referral_code, referred_by_user_id, points, privacy_consent_at)
-      VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, $9, $10, $11, now())
+      INSERT INTO users (id, email, username, password_hash, name, phone, role, branch_id, preferred_language, referral_code, referred_by_user_id, points, privacy_consent_at, guidelines_accepted_at, consent_version)
+      VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, $9, $10, $11, now(), now(), '2026-12-22')
       RETURNING *
     `, [id, email, username, passwordHash, name, phone, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0]);
     await client.query("INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)", [
