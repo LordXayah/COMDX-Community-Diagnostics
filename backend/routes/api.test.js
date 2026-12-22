@@ -56,3 +56,57 @@ test("notification read status is saved and restored separately for every role",
     assert.deepEqual((await response.json()).readNotificationIds, [`${id}-update`]);
   }
 });
+
+test("calendar events are visible to users and branch-locked for staff", async t => {
+  const originalQuery = pool.query;
+  const events = [];
+  pool.query = async (sql, params = []) => {
+    if (sql.includes('AS "branchId" FROM users')) return { rows: [{ branchId: "baguio" }] };
+    if (sql.includes("FROM branches WHERE id = $1")) return { rows: [{ id: "baguio", name: "Baguio City" }] };
+    if (sql.includes("INSERT INTO calendar_events")) {
+      const event = {
+        id: params[0], branchId: params[1], title: params[2], date: params[3],
+        startTime: params[4], endTime: params[5], audience: params[6],
+        location: params[7], topic: params[8], registrationUrl: params[9]
+      };
+      events.push(event);
+      return { rows: [event] };
+    }
+    if (sql.includes("FROM calendar_events e")) return { rows: events };
+    if (sql.includes("DELETE FROM calendar_events")) {
+      return { rowCount: events.findIndex(event => event.id === params[0] && (!params[1] || event.branchId === params[1])) >= 0 ? 1 : 0, rows: [{ id: params[0] }] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+  t.after(() => { pool.query = originalQuery; });
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const role = req.get("x-test-role");
+    req.session = { user: role ? { id: "00000000-0000-4000-8000-000000000099", role } : null };
+    next();
+  });
+  app.use(apiRoutes);
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const request = (path, role, options = {}) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+    ...options,
+    headers: { "content-type": "application/json", ...(role ? { "x-test-role": role } : {}) }
+  });
+  assert.equal((await request("/calendar-events", null)).status, 401);
+  assert.equal((await request("/calendar-events", "user", {
+    method: "POST", body: JSON.stringify({ branchId: "baguio", title: "Event", date: "2027-01-10" })
+  })).status, 403);
+  assert.equal((await request("/calendar-events", "staff", {
+    method: "POST", body: JSON.stringify({ branchId: "cavite", title: "Event", date: "2027-01-10" })
+  })).status, 403);
+  const created = await request("/calendar-events", "staff", {
+    method: "POST", body: JSON.stringify({ branchId: "baguio", title: "Wellness Day", date: "2027-01-10" })
+  });
+  assert.equal(created.status, 201);
+  const { event } = await created.json();
+  assert.equal(event.branch, "Baguio City");
+  assert.equal((await (await request("/calendar-events", "user")).json()).events.length, 1);
+  assert.equal((await request(`/calendar-events/${event.id}`, "staff", { method: "DELETE" })).status, 204);
+});

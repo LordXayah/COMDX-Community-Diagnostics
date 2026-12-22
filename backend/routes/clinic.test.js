@@ -12,11 +12,22 @@ function fixture() {
   let state = { appointments: [{ id: "APT-1", doctor: "Consultation", date: "old", fee: "0" }] };
   const query = async (sql, params = []) => {
     calls.push({ sql, params });
-    if (sql.includes("SELECT id FROM users")) {
-      return { rowCount: [patientId, otherPatientId].includes(params[0]) ? 1 : 0, rows: [] };
+    if (sql.includes("FROM users u LEFT JOIN branches b")) {
+      return {
+        rowCount: [patientId, otherPatientId].includes(params[0]) ? 1 : 0,
+        rows: [patientId, otherPatientId].includes(params[0])
+          ? [{ id: params[0], name: "Patient", homeBranchName: "Imus City / Cavite" }]
+          : []
+      };
     }
     if (sql.includes("FROM clinic_messages WHERE")) return { rows: [] };
     if (sql.includes("INSERT INTO clinic_messages")) return { rows: [{ body: params[4], senderRole: params[3] }] };
+    if (sql.includes("AS \"branchId\" FROM users")) return { rows: [{ branchId: "baguio" }] };
+    if (sql.includes("FROM branches ORDER BY name")) return { rows: [{ id: "baguio", name: "Baguio City" }, { id: "cavite", name: "Cavite" }] };
+    if (sql.includes("FROM branches WHERE id = $1")) {
+      const names = { baguio: "Baguio City", cavite: "Cavite" };
+      return names[params[0]] ? { rows: [{ id: params[0], name: names[params[0]] }] } : { rows: [] };
+    }
     if (sql.includes("SELECT user_id, data, branch_id")) {
       return params[0] === "APT-1"
         ? { rowCount: 1, rows: [{ user_id: patientId, branch_id: "baguio", data: state.appointments[0] }] }
@@ -32,7 +43,7 @@ function fixture() {
   app.use(express.json());
   app.use((req, _res, next) => {
     const role = req.get("x-test-role");
-    req.session = { user: role ? { role, id: role === "user" ? patientId : staffId } : null };
+    req.session = { user: role ? { role, id: role === "user" ? patientId : staffId, name: role === "user" ? "" : "Maria Staff" } : null };
     next();
   });
   app.use(clinicRoutes(pool));
@@ -63,23 +74,43 @@ test("patient directory and appointments require staff and omit personal fields"
   assert.doesNotMatch(sql, /\b(email|phone|age|health_profile)\b/i);
 });
 
-test("patients can only read and send their own conversation", async t => {
+test("patients message a chosen branch and only see that branch's thread", async t => {
   const app = fixture();
   t.after(() => app.server.close());
-  assert.equal((await app.request(`/messages?patientId=${otherPatientId}`, "user")).status, 200);
-  assert.equal(app.calls.find(call => call.sql.includes("FROM clinic_messages WHERE")).params[0], patientId);
+  assert.equal((await app.request(`/messages?patientId=${otherPatientId}&branchId=cavite`, "user")).status, 200);
+  const read = app.calls.find(call => call.sql.includes("FROM clinic_messages WHERE"));
+  assert.deepEqual(read.params, [patientId, "cavite"]);
+  assert.equal((await app.request("/messages", "user")).body.branch, null);
+  assert.equal((await app.request("/messages?branchId=unknown", "user")).status, 400);
   const sent = await app.request("/messages", "user", {
-    method: "POST", body: JSON.stringify({ patientId: otherPatientId, body: " Hello " })
+    method: "POST", body: JSON.stringify({ patientId: otherPatientId, branchId: "baguio", body: " Hello " })
   });
   assert.equal(sent.status, 201);
   const insert = app.calls.find(call => call.sql.includes("INSERT INTO clinic_messages"));
   assert.equal(insert.params[1], patientId);
   assert.equal(insert.params[4], "Hello");
-  assert.equal((await app.request("/messages", "user", { method: "POST", body: JSON.stringify({ body: " " }) })).status, 400);
-  assert.equal((await app.request("/messages", "user", { method: "POST", body: JSON.stringify({ body: "x".repeat(2001) }) })).status, 400);
+  assert.equal(insert.params[5], "baguio");
+  assert.equal(insert.params[6], "Patient");
+  assert.equal((await app.request("/messages", "user", { method: "POST", body: JSON.stringify({ branchId: "baguio", body: " " }) })).status, 400);
+  assert.equal((await app.request("/messages", "user", { method: "POST", body: JSON.stringify({ branchId: "baguio", body: "x".repeat(2001) }) })).status, 400);
   assert.equal((await app.request("/messages", null)).status, 403);
   assert.equal((await app.request("/messages?patientId=invalid", "staff")).status, 400);
-  assert.equal((await app.request("/messages", "staff", { method: "POST", body: JSON.stringify({ patientId: otherPatientId, body: "Reply" }) })).status, 201);
+});
+
+test("staff reply in their assigned branch with their name and cannot access other branches", async t => {
+  const app = fixture();
+  t.after(() => app.server.close());
+  const reply = await app.request("/messages", "staff", { method: "POST", body: JSON.stringify({ patientId: otherPatientId, body: "Reply" }) });
+  assert.equal(reply.status, 201);
+  const insert = app.calls.find(call => call.sql.includes("INSERT INTO clinic_messages"));
+  assert.equal(insert.params[3], "staff");
+  assert.equal(insert.params[5], "baguio");
+  assert.equal(insert.params[6], "Maria Staff");
+  assert.equal((await app.request(`/messages?patientId=${patientId}&branchId=cavite`, "staff")).status, 403);
+  assert.equal((await app.request("/staff/conversations?branchId=cavite", "staff")).status, 403);
+  const thread = await app.request(`/messages?patientId=${patientId}`, "staff");
+  assert.deepEqual(thread.body.branches, [{ id: "baguio", name: "Baguio City" }]);
+  assert.equal(thread.body.patient.homeBranchName, "Imus City / Cavite");
 });
 
 test("only admins can update and delete appointments, synchronizing patient state", async t => {

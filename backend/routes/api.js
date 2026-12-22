@@ -6,11 +6,14 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 import { getBootstrap, saveAdminSnapshot, savePatientProfile } from "../services/state-service.js";
 import { demoAuthEnabled } from "../demo-auth.js";
 import { rewardServices } from "../services/reward-catalog.js";
+import { branchAccess } from "../services/branch-scope.js";
+
 
 const router = Router();
 const branchIds = new Set(["baguio", "la-trinidad", "cavite", "la-union", "pampanga"]);
 const periods = new Set(["daily", "weekly", "monthly", "total"]);
 const paymentMethods = new Set(["GCash", "Maya", "Credit / Debit Card", "Clinic Over-the-Counter"]);
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isValidDate(value) {
   const date = new Date(value);
@@ -224,6 +227,77 @@ router.post("/notifications/read", requireAuth, async (req, res) => {
   } finally {
     client.release();
   }
+  res.status(204).end();
+});
+
+router.get("/calendar-events", requireAuth, async (_req, res) => {
+  const result = await pool.query(`
+    SELECT e.id, e.branch_id AS "branchId", b.name AS branch, e.title,
+      e.event_date AS date, e.start_time AS "startTime", e.end_time AS "endTime",
+      e.audience, e.location, e.topic, e.registration_url AS "registrationUrl"
+    FROM calendar_events e
+    JOIN branches b ON b.id = e.branch_id
+    ORDER BY e.event_date, e.start_time NULLS LAST, e.title
+  `);
+  res.json({ events: result.rows });
+});
+
+router.post("/calendar-events", requireRole("staff", "admin"), async (req, res) => {
+  const requestedBranchId = String(req.body?.branchId || "");
+  const access = await branchAccess(pool, req.session.user, requestedBranchId);
+  if (access.error) return res.status(access.status).json({ error: access.error });
+  const branchId = access.restricted ? access.branchId : requestedBranchId;
+  const title = String(req.body?.title || "").trim();
+  const date = String(req.body?.date || "");
+  const startTime = String(req.body?.startTime || "");
+  const endTime = String(req.body?.endTime || "");
+  const audience = String(req.body?.audience || "General Public").trim();
+  const location = String(req.body?.location || "").trim();
+  const topic = String(req.body?.topic || "").trim();
+  const registrationUrl = String(req.body?.registrationUrl || "").trim();
+  if (!branchIds.has(branchId) || title.length < 2 || title.length > 200 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00`).getTime()) ||
+      (startTime && !/^\d{2}:\d{2}$/.test(startTime)) ||
+      (endTime && !/^\d{2}:\d{2}$/.test(endTime)) ||
+      (startTime && endTime && endTime <= startTime) ||
+      audience.length > 120 || location.length > 300 || topic.length > 500 ||
+      registrationUrl.length > 2000) {
+    return res.status(400).json({ error: "Enter valid calendar event details, branch, and times." });
+  }
+  if (registrationUrl) {
+    try {
+      const url = new URL(registrationUrl);
+      if (url.protocol !== "https:") throw new Error("Registration links must use HTTPS.");
+    } catch {
+      return res.status(400).json({ error: "Registration link must be a valid HTTPS URL." });
+    }
+  }
+  const result = await pool.query(`
+    INSERT INTO calendar_events (
+      id, branch_id, title, event_date, start_time, end_time, audience,
+      location, topic, registration_url, created_by_user_id
+    ) VALUES ($1, $2, $3, $4::date, $5::time, $6::time, $7, $8, $9, $10, $11)
+    RETURNING id, branch_id AS "branchId", title, event_date AS date,
+      start_time AS "startTime", end_time AS "endTime", audience, location, topic,
+      registration_url AS "registrationUrl"
+  `, [
+    randomUUID(), branchId, title, date, startTime || null, endTime || null,
+    audience, location, topic, registrationUrl, req.session.user.id
+  ]);
+  const branch = access.branches.find(item => item.id === branchId);
+  res.status(201).json({ event: { ...result.rows[0], branch: branch?.name || branchId } });
+});
+
+router.delete("/calendar-events/:id", requireRole("staff", "admin"), async (req, res) => {
+  const id = String(req.params.id || "");
+  if (!uuidPattern.test(id)) return res.status(400).json({ error: "Choose a valid calendar event." });
+  const access = await branchAccess(pool, req.session.user);
+  if (access.error) return res.status(access.status).json({ error: access.error });
+  const result = await pool.query(
+    "DELETE FROM calendar_events WHERE id = $1 AND ($2::text IS NULL OR branch_id = $2) RETURNING id",
+    [id, access.restricted ? access.branchId : null]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: "Calendar event not found for your branch." });
   res.status(204).end();
 });
 
@@ -564,6 +638,13 @@ router.post("/staff/claims/:claimCode", requireRole("staff", "admin"), async (re
       return res.status(404).json({ error: "Claim not found." });
     }
     const row = result.rows[0];
+    if (req.session.user.role === "staff") {
+      const assigned = await client.query(`SELECT branch_id FROM users WHERE id = $1 AND role = 'staff'`, [req.session.user.id]);
+      if (assigned.rows[0]?.branch_id !== row.branch_id) {
+        await client.query("ROLLBACK");
+        return res.status(403).json({ error: "This claim belongs to another branch." });
+      }
+    }
     if (row.status !== "Pending") {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "This claim has already been processed." });

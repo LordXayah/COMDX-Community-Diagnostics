@@ -15,6 +15,7 @@
 
   <script src="/js/api-client.js"></script>
   <script src="/js/service-provider-catalog.js"></script>
+  <script src="/js/legal-policies.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -92,7 +93,7 @@
     #branchSelector { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
     #appHeader .header-branch:focus-within { outline: 2px solid #0d9488; outline-offset: 2px; }
     #clinicAnnouncementBanner > div > div:first-child > span { min-width: 0; max-width: 100%; flex-shrink: 1; overflow-wrap: anywhere; }
-    .zoom-controls { display: inline-flex; flex: 0 0 auto; align-items: center; gap: .125rem; padding: .125rem; border: 1px solid #e2e8f0; border-radius: .75rem; background: #f1f5f9; zoom: var(--zoom-control-scale); }
+    .zoom-controls { display: inline-flex; align-items: center; gap: .125rem; padding: .125rem; border: 1px solid #e2e8f0; border-radius: .75rem; background: #f1f5f9; zoom: var(--zoom-control-scale); }
     .zoom-controls button { min-width: 2rem; min-height: 2rem; padding: .125rem .25rem; border-radius: .5rem; color: #334155; font-size: .75rem; font-weight: 700; }
     .zoom-controls button:hover:not(:disabled) { background: white; }
     .zoom-controls button:focus-visible { outline: 2px solid #0d9488; outline-offset: 1px; }
@@ -128,6 +129,43 @@
     #cardDetailDialog .detail-body p + p, #cardDetailDialog .detail-body ul, #cardDetailDialog .detail-body h4 { margin-top: .75rem; }
     #cardDetailDialog .detail-body ul { list-style: disc; padding-left: 1.25rem; }
     #cardDetailDialog .detail-action { min-height: 44px; width: 100%; margin-top: 1rem; padding: .65rem 1rem; border-radius: .75rem; background: #0d9488; color: white; font-size: .875rem; font-weight: 700; }
+    #legalPolicyDialog {
+      padding: 0;
+      border: 0;
+      border-radius: 1.25rem;
+      background: #fff;
+      color: #1e293b;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgb(15 23 42 / .45);
+    }
+    #legalPolicyDialog::backdrop { background: rgb(15 23 42 / .72); backdrop-filter: blur(2px); }
+    #legalPolicyBody {
+      max-height: min(72vh, 46rem);
+      padding: clamp(1.25rem, 4vw, 2.5rem);
+      overflow-y: auto;
+      background: #fff;
+    }
+    #legalPolicyBody .legal-policy-section {
+      padding: 0 0 1.35rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    #legalPolicyBody .legal-policy-section:last-child { padding-bottom: 0; border-bottom: 0; }
+    #legalPolicyBody h4 {
+      margin: 0 0 .55rem;
+      color: #0f172a;
+      font-family: var(--font-display, inherit);
+      font-size: 1rem;
+      line-height: 1.4;
+      font-weight: 800;
+    }
+    #legalPolicyBody p {
+      margin: 0;
+      color: #334155;
+      font-size: .9375rem;
+      line-height: 1.75;
+      text-wrap: pretty;
+    }
+    #legalPolicyBody a { color: #0f766e; text-decoration: underline; }
     @container (max-width: 360px) {
       main .sm\:grid-cols-2, main .sm\:grid-cols-3, main .md\:grid-cols-2, main .md\:grid-cols-3 { grid-template-columns: minmax(0, 1fr); }
       main :is(input, select, textarea) { min-width: 0; max-width: 100%; }
@@ -264,7 +302,6 @@
             <button type="button" class="sidebar-nav-btn" data-nav="about" onclick="UIRenderer.navigateTo('about')"><i data-lucide="info" class="w-4 h-4"></i><span>About Us</span></button>
             <button type="button" class="sidebar-nav-btn" data-nav="services" onclick="UIRenderer.navigateTo('services')"><i data-lucide="stethoscope" class="w-4 h-4"></i><span>Services</span></button>
             <button type="button" class="sidebar-nav-btn" data-nav="products" onclick="UIRenderer.navigateTo('products')"><i data-lucide="shopping-bag" class="w-4 h-4"></i><span>Products</span></button>
-            <button type="button" class="sidebar-nav-btn" data-nav="service" onclick="UIRenderer.navigateTo('service')"><i data-lucide="hand-heart" class="w-4 h-4"></i><span>Service</span></button>
             <button type="button" class="sidebar-nav-btn" data-nav="partners" onclick="UIRenderer.navigateTo('partners')"><i data-lucide="handshake" class="w-4 h-4"></i><span>Partners and Providers</span></button>
             </div>
             </div>
@@ -396,6 +433,31 @@
         <!-- VIEW 0: COMDX LANDING PAGE                                      -->
         <!-- =============================================================== -->
         <section id="view-landing" class="hidden fade-in space-y-8 sm:space-y-10">
+          <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+            <div class="bg-slate-50 p-6 sm:p-8">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-medical-600 text-white">
+                    <i data-lucide="heart-handshake" class="h-5 w-5"></i>
+                  </span>
+                  <div>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-medical-700">Welcome to COMDX</p>
+                    <h2 class="font-display text-xl font-extrabold text-slate-900 sm:text-2xl">Welcome Note</h2>
+                  </div>
+                </div>
+                <div class="mt-5 max-w-3xl space-y-3 text-sm leading-7 text-slate-700">
+                  <p class="font-semibold italic">Dear COMDX member,</p>
+                  <p>Thank you for choosing COMDX as your one-stop healthcare partner. Your health is our priority, and we are committed to providing accessible, quality community care through our network of branches and partners.</p>
+                  <p>We welcome you to a growing network dedicated to preventive care, compassionate service, and healthier communities. Whether you need diagnostics, health monitoring, consultations, or partner support, COMDX connects you with the right care.</p>
+                  <p>We hope our partnership with you will support a healthier, happier life for you and your family.</p>
+                </div>
+                <div class="mt-5 text-sm italic text-slate-600">
+                  <p>Sincerely yours,</p>
+                  <p class="mt-2 font-bold not-italic text-slate-800">ED. ANTONIO, RMT</p>
+                  <p class="text-xs font-semibold">Regulatory Affairs Director</p>
+                </div>
+            </div>
+          </section>
+
           <!-- Hero Showcase -->
           <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 text-white p-5 sm:p-10 shadow-xl">
             <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -552,24 +614,61 @@
                 <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i> COMDX-1774 COMMUNITY NETWORK
               </span>
               <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Community calendar</h2>
-              <p class="text-sm leading-relaxed text-medical-100">Search the sample calendar by activity, branch, date, or topic.</p>
+              <p class="text-sm leading-relaxed text-medical-100">View COMDX events across every branch. Staff can mark events for their assigned branch.</p>
             </div>
           </div>
 
           <div class="grid grid-cols-1 gap-5">
             <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-              <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 class="font-display text-lg font-bold text-slate-900">Community calendar</h3>
-                  <p class="text-xs text-slate-500">Illustrative entries from 2027; these are not confirmed events.</p>
+                  <h3 id="communityCalendarMonth" class="font-display text-lg font-bold text-slate-900">Community calendar</h3>
+                  <p class="text-xs text-slate-500">Events are visible to all signed-in patients and staff.</p>
                 </div>
-                <i data-lucide="calendar-days" class="w-5 h-5 text-medical-700"></i>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="CalendarController.changeMonth(-1)" aria-label="Previous month" class="rounded-lg border px-3 py-2 text-sm">&lsaquo;</button>
+                  <button type="button" onclick="CalendarController.goToToday()" class="rounded-lg border px-3 py-2 text-xs font-semibold">Current month</button>
+                  <button type="button" onclick="CalendarController.changeMonth(1)" aria-label="Next month" class="rounded-lg border px-3 py-2 text-sm">&rsaquo;</button>
+                </div>
               </div>
               <label for="communityCalendarSearch" class="sr-only">Search community calendar</label>
-              <input id="communityCalendarSearch" oninput="UIRenderer.filterCommunityCalendar(this.value)" placeholder="Search events, branch, or topic" class="mt-4 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-medical-500">
+              <input id="communityCalendarSearch" oninput="CalendarController.render()" placeholder="Search by date, event, branch, or topic" class="mt-4 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-medical-500">
+              <div id="communityCalendarGrid" class="mt-4"></div>
               <div id="communityCalendarList" class="mt-4 space-y-3"></div>
             </section>
-
+            <section id="calendarStaffPanel" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <h3 class="font-display text-lg font-bold text-slate-900">Mark a community event</h3>
+              <form id="calendarEventForm" onsubmit="CalendarController.create(event)" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="text-xs font-semibold">Branch
+                  <select id="calendarEventBranch" required class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal"></select>
+                </label>
+                <label class="text-xs font-semibold">Event title
+                  <input id="calendarEventTitle" required maxlength="200" class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal">
+                </label>
+                <label class="text-xs font-semibold">Date
+                  <input id="calendarEventDate" type="date" required class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal">
+                </label>
+                <label class="text-xs font-semibold">Audience
+                  <input id="calendarEventAudience" maxlength="120" value="General Public" class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal">
+                </label>
+                <label class="text-xs font-semibold">Start time
+                  <input id="calendarEventStart" type="time" class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal">
+                </label>
+                <label class="text-xs font-semibold">End time
+                  <input id="calendarEventEnd" type="time" class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal">
+                </label>
+                <label class="text-xs font-semibold">Location
+                  <input id="calendarEventLocation" maxlength="300" class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal">
+                </label>
+                <label class="text-xs font-semibold">Registration link
+                  <input id="calendarEventUrl" type="url" maxlength="2000" placeholder="https://..." class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal">
+                </label>
+                <label class="text-xs font-semibold sm:col-span-2">Topic
+                  <textarea id="calendarEventTopic" maxlength="500" rows="2" class="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal"></textarea>
+                </label>
+                <button type="submit" class="sm:col-span-2 rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Add event</button>
+              </form>
+            </section>
           </div>
         </section>
 
@@ -578,13 +677,7 @@
         <!-- =============================================================== -->
         <section id="view-auth" class="hidden fade-in">
           <div class="max-w-md mx-auto py-4 sm:py-8">
-            <div class="mb-4 flex justify-center">
-              <div class="zoom-controls" role="group" aria-label="Display zoom">
-                <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">−</button>
-                <button type="button" data-zoom="reset" aria-label="Reset zoom" title="Reset zoom">100%</button>
-                <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
-              </div>
-            </div>
+
             <div class="mb-4 flex items-center justify-center">
               <span class="text-[11px] font-bold text-medical-700 tracking-wide">COMDX CLINIC PORTAL</span>
             </div>
@@ -622,7 +715,7 @@
 
                 <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm shadow-lg shadow-medical-600/25 transition flex items-center justify-center gap-2">
                   <i data-lucide="log-in" class="w-4 h-4"></i>
-                  <span data-i18n="signInBtn">Sign In to Portal</span>
+                  <span data-i18n="signInBtn">Login</span>
                 </button>
 
                 <p id="previewLoginHelp" class="hidden pt-3 border-t border-slate-100 text-xs text-slate-600">
@@ -654,6 +747,17 @@
               <!-- Register Form -->
               <form id="registerForm" onsubmit="AuthController.handleRegister(event)" class="hidden space-y-4">
                 <div>
+                  <label for="regBranch" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Branch</label>
+                  <select id="regBranch" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none bg-white">
+                    <option value="" disabled selected>Select your branch</option>
+                    <option value="baguio">Baguio City</option>
+                    <option value="la-trinidad">La Trinidad / Benguet</option>
+                    <option value="cavite">Imus City / Cavite</option>
+                    <option value="la-union">San Fernando City / La Union</option>
+                    <option value="pampanga">Porac / Pampanga</option>
+                  </select>
+                </div>
+                <div>
                   <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="fullNameLabel">Full Name</label>
                   <input type="text" id="regName" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="Maria Clara Santos" />
                 </div>
@@ -661,7 +765,11 @@
                   <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="emailLabel">Email Address</label>
                   <input type="email" id="regEmail" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="maria@example.com" />
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="regPhone" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Phone Number</label>
+                  <input type="tel" id="regPhone" autocomplete="tel" minlength="6" maxlength="40" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="09XX XXX XXXX" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="passwordLabel">Password</label>
                     <input type="password" id="regPassword" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="Create password" />
@@ -780,7 +888,7 @@
 
         <section id="view-messages" class="hidden fade-in space-y-4">
           <h2 class="font-display text-2xl font-bold text-slate-900">Messages</h2>
-          <p class="text-sm text-slate-500">Messages are shared with clinic staff. Do not send urgent requests or sensitive medical information.</p>
+          <p class="text-sm text-slate-500">Choose the clinic branch you want to message. Staff replies show who answered and which branch they are from.</p>
           <div id="clinicMessages"></div>
         </section>
 
@@ -806,15 +914,6 @@
             <h2 class="font-display text-2xl font-bold text-slate-900">My Profile</h2>
             <p class="mt-1 text-sm text-slate-500">Manage your account and display settings.</p>
           </div>
-          <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs">
-            <h3 class="font-display font-bold text-slate-900">Display zoom</h3>
-            <p class="mt-1 text-xs text-slate-500">Adjust the interface size for this browser.</p>
-            <div class="zoom-controls mt-4" role="group" aria-label="Display zoom">
-              <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">−</button>
-              <button type="button" data-zoom="reset" aria-label="Reset zoom" title="Reset zoom">100%</button>
-              <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
-            </div>
-          </section>
           <div id="profileContent"></div>
         </section>
 
@@ -845,7 +944,13 @@
       <!-- MINIMALIST CENTERED FOOTER (Hidden on Auth View)                  -->
       <!-- ================================================================= -->
       <footer id="appFooter" class="bg-white border-t border-slate-200 mt-auto">
-        <div class="max-w-4xl mx-auto px-4 py-3.5 text-center">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 text-center space-y-2">
+          <nav aria-label="Legal policies" class="flex flex-wrap justify-center gap-x-4 gap-y-1">
+            <button type="button" onclick="LegalController.open('disclaimer')" class="text-[11px] font-semibold text-slate-600 hover:text-medical-700 underline">Disclaimer</button>
+            <button type="button" onclick="LegalController.open('privacy')" class="text-[11px] font-semibold text-slate-600 hover:text-medical-700 underline">Privacy Policy</button>
+            <button type="button" onclick="LegalController.open('spam')" class="text-[11px] font-semibold text-slate-600 hover:text-medical-700 underline">Spam Policy</button>
+            <button type="button" onclick="LegalController.open('terms')" class="text-[11px] font-semibold text-slate-600 hover:text-medical-700 underline">Terms of Use</button>
+          </nav>
           <p class="text-xs text-slate-500">
             &copy; 2026 COMDX: Community Diagnostics Clinic Philippines. All rights reserved.
           </p>
@@ -860,6 +965,22 @@
       <button type="button" class="shrink-0 rounded p-1 text-white" aria-label="Close details" onclick="document.getElementById('cardDetailDialog').close()">&#10005;</button>
     </div>
     <div id="cardDetailBody" class="detail-body"></div>
+  </dialog>
+
+  <dialog id="imageViewDialog" aria-labelledby="imageViewTitle" class="max-w-3xl w-[calc(100%-2rem)]">
+    <div class="bg-slate-900 text-white px-4 py-3 flex items-start justify-between gap-3">
+      <h3 id="imageViewTitle" class="font-display font-bold text-base"></h3>
+      <button type="button" class="shrink-0 rounded p-1 text-white" aria-label="Close image" onclick="document.getElementById('imageViewDialog').close()">&#10005;</button>
+    </div>
+    <img id="imageViewImg" alt="" class="block w-full h-auto bg-white">
+  </dialog>
+
+  <dialog id="legalPolicyDialog" aria-labelledby="legalPolicyTitle" class="max-w-3xl w-[calc(100%-2rem)] max-h-[85vh]">
+    <div class="sticky top-0 bg-slate-900 text-white px-4 py-3 flex items-start justify-between gap-3">
+      <h3 id="legalPolicyTitle" class="font-display font-bold text-base"></h3>
+      <button type="button" class="shrink-0 rounded p-1 text-white" aria-label="Close policy" onclick="document.getElementById('legalPolicyDialog').close()">&#10005;</button>
+    </div>
+    <div id="legalPolicyBody" class="space-y-5" tabindex="0"></div>
   </dialog>
 
   <!-- SERVICE APPOINTMENT REQUEST MODAL -->
@@ -969,11 +1090,20 @@
   <!-- ===================================================================== -->
   <script>
     const CommunityCalendar = [
-      { date: "2027-01-15", title: "Community Health Screening Day", branch: "Baguio City", topic: "Preventive care and basic diagnostics" },
-      { date: "2027-02-06", title: "Family Wellness Learning Session", branch: "La Trinidad / Benguet", topic: "Nutrition, blood pressure, and wellness" },
-      { date: "2027-03-20", title: "Women and Children's Health Forum", branch: "Imus City / Cavite", topic: "Maternal and child health" },
-      { date: "2027-04-17", title: "Healthy Heart Community Talk", branch: "San Fernando City / La Union", topic: "Cardiac risk awareness" },
-      { date: "2027-05-22", title: "Community Diagnostics Open House", branch: "Porac / Pampanga", topic: "Services, partners, and customer care" }
+      {
+        id: "00000000-0000-4000-8000-000000000027", branchId: "baguio", branch: "Baguio City",
+        title: "Soft Launching of COMDX-1774 Healthcare Network System", date: "2026-12-27",
+        startTime: "13:00", endTime: "17:00", audience: "General Public",
+        location: "Virtual Platform via Zoom", topic: "Soft launching",
+        registrationUrl: "https://forms.gle/Spf2WHC9z5mauVBC6"
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000028", branchId: "cavite", branch: "Imus City / Cavite",
+        title: "Soft Launching of COMDX-1774 Healthcare Network System", date: "2026-12-28",
+        startTime: "13:00", endTime: "17:00", audience: "General Public",
+        location: "ANADECO, Anabu 2F, Imus City Cavite", topic: "Soft launching",
+        registrationUrl: "https://forms.gle/Spf2WHC9z5mauVBC6"
+      }
     ];
 
     /**
@@ -1014,12 +1144,12 @@
         pillar2Desc: "Subscriber discounts vary by service: 50% on routine procedures and 30% on special procedures and vaccinations. Confirm prices with your branch.",
         pillar3Title: "COMDX Rewards",
         pillar3Desc: "Refer friends and family to earn CD points redeemable for eligible services, products and rewards.",
-        loginTab: "Sign In",
+        loginTab: "Login",
         registerTab: "New Patient",
-        emailLabel: "Email or Mobile Number",
+        emailLabel: "Email Address",
         passwordLabel: "Password",
         fullNameLabel: "Full Name",
-        signInBtn: "Sign In to Portal",
+        signInBtn: "Login",
         createAccountBtn: "Create Patient Account",
         continueGuestBtn: "Continue as Guest (View Features Only)",
         promoHeadline: "365 Days of Care — ₱999/Year",
@@ -1060,6 +1190,7 @@
       packages: [
         {
           id: "pkg-annual-999",
+          image: "assets/packages/genwell-profile.jpg",
           category: "general",
           badge: "BASE ANNUAL SUBSCRIPTION",
           badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
@@ -1081,6 +1212,7 @@
         },
         {
           id: "pkg-maternal-1500",
+          image: "assets/packages/antenatal-profile.jpg",
           category: "maternal",
           badge: "MATERNAL & CHILD CARE",
           badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
@@ -1101,6 +1233,7 @@
         },
         {
           id: "pkg-senior-1800",
+          image: "assets/packages/cardiovascular-risk-profile.jpg",
           category: "senior",
           badge: "SENIOR CITIZEN VITALITY",
           badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
@@ -1121,6 +1254,7 @@
         },
         {
           id: "pkg-diag-2400",
+          image: "assets/packages/biochemistry-profile.jpg",
           category: "diagnostics",
           badge: "COMPREHENSIVE LABS",
           badgeColor: "bg-purple-100 text-purple-800 border-purple-200",
@@ -1141,6 +1275,7 @@
         },
         {
           id: "pkg-family-3000",
+          image: "assets/packages/haematology-profile.jpg",
           category: "general",
           badge: "FAMILY SHARE (UP TO 4)",
           badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
@@ -1161,6 +1296,7 @@
         },
         {
           id: "pkg-cardio-2000",
+          image: "assets/packages/diabetic-profile.jpg",
           category: "diagnostics",
           badge: "HEART & METABOLIC",
           badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
@@ -1179,6 +1315,21 @@
           ],
           highlight: false
         }
+      ],
+
+      profileCards: [
+        { id: "acute-hepatitis", name: "Acute Hepatitis Screening", image: "assets/packages/acute-hepatitis-sreening-profile.jpg" },
+        { id: "amenorrhea", name: "Amenorrhea Profile", image: "assets/packages/amenorrhea-profile.jpg" },
+        { id: "anaemia", name: "Anaemia Profile", image: "assets/packages/anaemia-profile.jpg" },
+        { id: "andropause", name: "Andropause Profile", image: "assets/packages/andropause-profile.jpg" },
+        { id: "bone-screen", name: "Bone Screen Profile", image: "assets/packages/bone-screen-profile.jpg" },
+        { id: "chronic-fatigue", name: "Chronic Fatigue Syndrome Profile", image: "assets/packages/chronic-fatigue-syndrome-profile.jpg" },
+        { id: "coagulation", name: "Coagulation Profile", image: "assets/packages/coagulation-profile.jpg" },
+        { id: "erectile-dysfunction", name: "Erectile Dysfunction Profile", image: "assets/packages/erectile-dysfunction-profile.jpg" },
+        { id: "female-hormone", name: "Female Hormone Profile", image: "assets/packages/female-hormone-profile.jpg" },
+        { id: "post-travel", name: "Post-Travel Screen Profile", image: "assets/packages/post-travel-screen-profile.jpg" },
+        { id: "pre-travel", name: "Pre-Travel Screen Profile", image: "assets/packages/pre-travel-screen-profile.jpg" },
+        { id: "sti", name: "STI Profile", image: "assets/packages/sti-profile.jpg" }
       ],
 
       medicines: [
@@ -1274,6 +1425,10 @@
       rewardServices: [],
       rewardServicesLoaded: false,
       selectedBranch: "baguio",
+      calendarEvents: CommunityCalendar.map(event => ({ ...event })),
+      calendarLoaded: false,
+      calendarLoading: false,
+      calendarMonth: "2027-01",
       adminSalesPeriod: "monthly", // daily | weekly | monthly | total
       adminAnalyticsCache: null,
       adminAnalyticsLoadingKey: null,
@@ -1389,6 +1544,7 @@
             this.selectedBranch = savedBranch;
           }
           this.session = { role: null, user: null };
+          this.calendarLoaded = false;
         } catch (err) {
           console.warn("Could not load local preferences:", err);
         }
@@ -1405,13 +1561,15 @@
         document.getElementById("previewLoginHelp").classList.toggle("hidden", !data.preview);
         document.getElementById("loginRoles").classList.toggle("hidden", !data.demoAuthEnabled);
         document.getElementById("sidebarRoles").classList.toggle("hidden", !data.demoAuthEnabled);
-        document.getElementById("tabRegisterBtn").disabled = Boolean(data.preview);
-        document.getElementById("tabRegisterBtn").title = data.preview ? "Registration requires the full app." : "";
+        document.getElementById("tabRegisterBtn").disabled = false;
+        document.getElementById("tabRegisterBtn").title = "";
         const applyCatalog = source => {
           if (!source) return;
           if (Array.isArray(source.packages)) {
+            const localPackageImages = Object.fromEntries(CatalogData.packages.filter(pkg => pkg.image).map(pkg => [pkg.id, pkg.image]));
             CatalogData.packages = source.packages.map(pkg => ({
               ...pkg,
+              image: pkg.image || localPackageImages[pkg.id] || "",
               badgeColor: pkg.badgeColor || "bg-medical-100 text-medical-800 border-medical-200",
               inclusions: Array.isArray(pkg.inclusions) ? pkg.inclusions : [],
               branchIds: Array.isArray(pkg.branchIds) ? pkg.branchIds : []
@@ -1638,28 +1796,46 @@
               else if ([110, 120, 130, 140, 150].includes(level)) {
                 this.level = 100;
                 localStorage.setItem("comdx_display_zoom", "100");
+              } else {
+                console.warn("Invalid saved display zoom:", saved);
               }
-              else console.warn("Invalid saved display zoom:", saved);
             }
           } catch (error) {
             console.warn("Could not load display zoom:", error);
           }
-          this.apply();
+          this.syncSession();
         }
         this.renderControls();
       },
 
       apply() {
-        document.documentElement.style.zoom = String(this.level / 100);
-        document.documentElement.style.setProperty("--display-scale", String(this.level / 100));
-        document.documentElement.style.setProperty("--zoom-control-scale", String(100 / this.level));
+        const style = document.documentElement?.style;
+        if (!style) return;
+        style.zoom = String(this.level / 100);
+        style.setProperty("--display-scale", String(this.level / 100));
+        style.setProperty("--zoom-control-scale", String(100 / this.level));
+      },
+
+      syncSession() {
+        if (AppState.session?.role) {
+          this.apply();
+          return;
+        }
+        const style = document.documentElement?.style;
+        if (!style) return;
+        style.zoom = "1";
+        style.setProperty("--display-scale", "1");
+        style.setProperty("--zoom-control-scale", "1");
       },
 
       renderControls() {
+        if (typeof document.querySelectorAll !== "function") return;
         document.querySelectorAll(".zoom-controls").forEach(group => {
+          if (!group || typeof group.querySelector !== "function") return;
           const out = group.querySelector('[data-zoom="out"]');
           const reset = group.querySelector('[data-zoom="reset"]');
           const increase = group.querySelector('[data-zoom="in"]');
+          if (!out || !reset || !increase) return;
           out.disabled = !this.supported || this.level === this.levels[0];
           increase.disabled = !this.supported || this.level === this.levels[this.levels.length - 1];
           reset.disabled = !this.supported;
@@ -1694,6 +1870,11 @@
     const BranchController = {
       setBranch(branchId) {
         if (!Object.prototype.hasOwnProperty.call(BranchData, branchId)) return;
+        if (AppState.session?.role === "staff") {
+          UIRenderer.showToast("Staff accounts are assigned to one branch.", "info");
+          document.getElementById("branchSelector").value = AppState.selectedBranch;
+          return;
+        }
         AppState.selectedBranch = branchId;
         try {
           localStorage.setItem("comdx_branch", branchId);
@@ -1702,6 +1883,154 @@
         }
         UIRenderer.renderAll();
         UIRenderer.showToast(`${BranchData[branchId].name} branch selected.`, "info");
+      }
+    };
+
+    const LegalController = {
+      open(key) {
+        const policy = window.ComdxLegalPolicies?.[key];
+        if (!policy) {
+          UIRenderer.showToast("This policy is unavailable.", "error");
+          return;
+        }
+        document.getElementById("legalPolicyTitle").textContent = policy.title;
+        document.getElementById("legalPolicyBody").innerHTML = policy.sections
+          .map(([heading, text]) => `<section class="legal-policy-section"><h4>${UIRenderer.escapeHTML(heading)}</h4><p>${UIRenderer.escapeHTML(text)}</p></section>`)
+          .join("");
+        document.getElementById("legalPolicyDialog").showModal();
+      }
+    };
+
+    const CalendarController = {
+      async load(force = false) {
+        if (!AppState.session.role || AppState.calendarLoading || (AppState.calendarLoaded && !force)) return;
+        AppState.calendarLoading = true;
+        try {
+          const result = await window.ComdxApi.calendarEvents();
+          AppState.calendarEvents = Array.isArray(result.events) ? result.events : [];
+          AppState.calendarLoaded = true;
+          this.render();
+        } catch (error) {
+          UIRenderer.showToast(error.message || "Calendar events could not be loaded.", "error");
+        } finally {
+          AppState.calendarLoading = false;
+        }
+      },
+
+      changeMonth(offset) {
+        const [year, month] = AppState.calendarMonth.split("-").map(Number);
+        const date = new Date(year, month - 1 + offset, 1);
+        AppState.calendarMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+        this.render();
+      },
+
+      goToToday() {
+        const today = new Date();
+        AppState.calendarMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+        this.render();
+      },
+
+      normalizedEvents() {
+        return AppState.calendarEvents.map(event => ({
+          ...event,
+          id: String(event.id),
+          date: String(event.date).slice(0, 10),
+          branch: event.branch || BranchData[event.branchId]?.name || event.branchId
+        })).sort((a, b) => `${a.date}${a.startTime || ""}`.localeCompare(`${b.date}${b.startTime || ""}`));
+      },
+
+      render() {
+        const grid = document.getElementById("communityCalendarGrid");
+        const list = document.getElementById("communityCalendarList");
+        const monthLabel = document.getElementById("communityCalendarMonth");
+        const staffPanel = document.getElementById("calendarStaffPanel");
+        if (!grid || !list || !monthLabel) return;
+        const query = String(document.getElementById("communityCalendarSearch")?.value || "").trim().toLowerCase();
+        const allEvents = this.normalizedEvents();
+        const events = allEvents.filter(event =>
+          !query || `${event.date} ${event.title} ${event.branch} ${event.topic} ${event.location}`.toLowerCase().includes(query)
+        );
+        const [year, month] = AppState.calendarMonth.split("-").map(Number);
+        const monthDate = new Date(year, month - 1, 1);
+        const firstWeekday = monthDate.getDay();
+        const dayCount = new Date(year, month, 0).getDate();
+        monthLabel.textContent = monthDate.toLocaleDateString("en-PH", { month: "long", year: "numeric" });
+        const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const cells = Array.from({ length: firstWeekday }, () => '<div class="min-h-20 rounded-lg bg-slate-50"></div>');
+        for (let day = 1; day <= dayCount; day++) {
+          const date = `${AppState.calendarMonth}-${String(day).padStart(2, "0")}`;
+          const marked = events.filter(event => event.date === date);
+          cells.push(`<div class="min-h-20 rounded-lg border border-slate-200 p-1.5">
+            <span class="text-[11px] font-semibold text-slate-500">${day}</span>
+            <div class="mt-1 space-y-1">${marked.map(event => `<button type="button" class="block w-full truncate rounded bg-medical-100 px-1 py-0.5 text-left text-[10px] font-semibold text-medical-800" data-card-kind="event" data-card-id="${UIRenderer.escapeHTML(event.id)}">${UIRenderer.escapeHTML(event.title)}</button>`).join("")}</div>
+          </div>`);
+        }
+        grid.innerHTML = `<div class="grid grid-cols-7 gap-1 text-center">${dayNames.map(day => `<div class="py-1 text-[10px] font-bold uppercase text-slate-400">${day}</div>`).join("")}${cells.join("")}</div>`;
+        list.innerHTML = events.length
+          ? events.map(event => `<article class="detail-card rounded-xl border border-slate-200 bg-slate-50 p-3" data-card-kind="event" data-card-id="${UIRenderer.escapeHTML(event.id)}">
+              <button type="button" class="card-summary flex flex-wrap items-start justify-between gap-3">
+                <span class="text-left"><span class="block text-sm font-bold text-slate-900">${UIRenderer.escapeHTML(event.title)}</span><span class="card-detail-hint">${UIRenderer.escapeHTML(event.branch)} · ${UIRenderer.escapeHTML(event.location || event.topic)}</span></span>
+                <time datetime="${UIRenderer.escapeHTML(event.date)}" class="shrink-0 rounded-lg bg-medical-100 px-2 py-1 text-[11px] font-bold text-medical-800">${new Date(`${event.date}T00:00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}</time>
+              </button>
+            </article>`).join("")
+          : '<p class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No matching calendar events.</p>';
+        const canManage = ["staff", "admin"].includes(AppState.session.role);
+        staffPanel?.classList.toggle("hidden", !canManage);
+        const branchSelect = document.getElementById("calendarEventBranch");
+        if (canManage && branchSelect) {
+          const options = Object.entries(BranchData)
+            .filter(([id]) => AppState.session.role === "admin" || id === AppState.session.user.branchId)
+            .map(([id, branch]) => `<option value="${UIRenderer.escapeHTML(id)}">${UIRenderer.escapeHTML(branch.name)}</option>`)
+            .join("");
+          branchSelect.innerHTML = options;
+          branchSelect.disabled = AppState.session.role === "staff";
+        }
+        if (window.lucide) lucide.createIcons();
+      },
+
+      async create(submitEvent) {
+        submitEvent.preventDefault();
+        const form = submitEvent.currentTarget;
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+          const branchId = AppState.session.role === "staff"
+            ? AppState.session.user.branchId
+            : document.getElementById("calendarEventBranch").value;
+          const result = await window.ComdxApi.createCalendarEvent({
+            branchId,
+            title: document.getElementById("calendarEventTitle").value.trim(),
+            date: document.getElementById("calendarEventDate").value,
+            startTime: document.getElementById("calendarEventStart").value,
+            endTime: document.getElementById("calendarEventEnd").value,
+            audience: document.getElementById("calendarEventAudience").value.trim(),
+            location: document.getElementById("calendarEventLocation").value.trim(),
+            registrationUrl: document.getElementById("calendarEventUrl").value.trim(),
+            topic: document.getElementById("calendarEventTopic").value.trim()
+          });
+          AppState.calendarEvents = [result.event, ...AppState.calendarEvents];
+          AppState.calendarMonth = result.event.date.slice(0, 7);
+          form.reset();
+          this.render();
+          UIRenderer.showToast("Calendar event added.", "success");
+        } catch (error) {
+          UIRenderer.showToast(error.message || "Calendar event could not be added.", "error");
+        } finally {
+          button.disabled = false;
+        }
+      },
+
+      async remove(id) {
+        if (!window.confirm("Remove this calendar event?")) return;
+        try {
+          await window.ComdxApi.deleteCalendarEvent(id);
+          AppState.calendarEvents = AppState.calendarEvents.filter(event => String(event.id) !== String(id));
+          this.render();
+          document.getElementById("cardDetailDialog").close();
+          UIRenderer.showToast("Calendar event removed.", "success");
+        } catch (error) {
+          UIRenderer.showToast(error.message || "Calendar event could not be removed.", "error");
+        }
       }
     };
 
@@ -1772,6 +2101,12 @@
           const login = await window.ComdxApi.login({ email, password });
           const bootstrap = await window.ComdxApi.bootstrap();
           AppState.applyServerBootstrap(bootstrap);
+          AppState.selectedBranch = login.branchId;
+          try {
+            localStorage.setItem("comdx_branch", login.branchId);
+          } catch (err) {
+            console.warn("Could not save selected branch:", err);
+          }
           if (AppState.session.role === "admin" && !bootstrap.preview && !bootstrap.adminState) {
             await AppState.saveAdminData();
           }
@@ -1780,7 +2115,8 @@
               AppState.session.role === "staff" ? "staff-queue" :
                 AppState.session.user?.isSubscribed ? "dashboard" : "packages"
           );
-          UIRenderer.showToast(`Signed in as ${AppState.session.user.name}.`, "success");
+          UIRenderer.renderAll();
+          UIRenderer.showToast(`Signed in as ${AppState.session.user.name} at ${BranchData[login.branchId].name}.`, "success");
         } catch (error) {
           UIRenderer.showToast(error.message || "Sign-in failed.", "error");
         }
@@ -1792,14 +2128,17 @@
         const email = document.getElementById("regEmail").value.trim().toLowerCase();
         const password = document.getElementById("regPassword").value;
         const refCode = document.getElementById("regReferral").value.trim().toUpperCase();
+        const branchId = document.getElementById("regBranch").value;
+        const phone = document.getElementById("regPhone").value.trim();
         try {
           const result = await window.ComdxApi.register({
             name,
             email,
             username: email.split("@")[0],
             password,
+            phone,
             referralCode: refCode,
-            branchId: AppState.selectedBranch,
+            branchId,
             preferredLanguage: "en"
           });
           const bootstrap = await window.ComdxApi.bootstrap();
@@ -2959,6 +3298,15 @@
      * =========================================================================
      */
     const UIRenderer = {
+      openImageView(src, label) {
+        const dialog = document.getElementById("imageViewDialog");
+        document.getElementById("imageViewTitle").textContent = label;
+        const image = document.getElementById("imageViewImg");
+        image.src = src;
+        image.alt = label;
+        dialog.showModal();
+      },
+
       openCardDetails(kind, id) {
         const branch = BranchData[AppState.selectedBranch];
         const dialog = document.getElementById("cardDetailDialog");
@@ -3012,11 +3360,20 @@
             action = () => PharmacyController.redeemMedicine(item.id);
           }
         } else if (kind === "event") {
-          item = CommunityCalendar[Number(id)];
+          item = CalendarController.normalizedEvents().find(event => event.id === String(id));
           if (item) {
             const date = new Date(`${item.date}T00:00:00`).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" });
             content = `<p><strong>Date:</strong> ${escape(date)}</p><p><strong>Branch:</strong> ${escape(item.branch)}</p>
-              <p><strong>Topic:</strong> ${escape(item.topic)}</p><p>This is an illustrative calendar entry, not a confirmed event.</p>`;
+              ${item.startTime ? `<p><strong>Time:</strong> ${escape(item.startTime)}${item.endTime ? `–${escape(item.endTime)}` : ""}</p>` : ""}
+              <p><strong>Audience:</strong> ${escape(item.audience || "General Public")}</p>
+              ${item.location ? `<p><strong>Location:</strong> ${escape(item.location)}</p>` : ""}
+              ${item.topic ? `<p><strong>Topic:</strong> ${escape(item.topic)}</p>` : ""}
+              ${item.registrationUrl ? `<p><a href="${escape(item.registrationUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-medical-700 underline">Open registration link</a></p>` : ""}`;
+            if (AppState.session.role === "admin" ||
+                (AppState.session.role === "staff" && item.branchId === AppState.session.user.branchId)) {
+              actionLabel = "Remove event";
+              action = () => CalendarController.remove(item.id);
+            }
           }
         }
 
@@ -3068,6 +3425,7 @@
         if (group) this.setSidebarGroup(group);
         if (viewName === "admin-analytics") AppState.adminAnalyticsCache = null;
         this.renderAll();
+        if (viewName === "calendar") void CalendarController.load();
         if (viewName === "messages" || viewName === "clinic-operations") ClinicController.open(viewName);
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
@@ -3120,11 +3478,16 @@
       },
 
       renderHeaderSession() {
+        DisplayZoom.syncSession();
         const area = document.getElementById("headerUserArea");
         const badge = document.getElementById("notifBadge");
         const branchSelector = document.getElementById("branchSelector");
         if (branchSelector) {
+          const staffBranch = AppState.session.role === "staff" ? AppState.session.user?.branchId : null;
+          if (staffBranch && BranchData[staffBranch]) AppState.selectedBranch = staffBranch;
           branchSelector.value = AppState.selectedBranch;
+          branchSelector.disabled = Boolean(staffBranch);
+          branchSelector.title = staffBranch ? "Staff accounts are assigned to one branch." : "";
           const name = document.getElementById("branchCurrentName");
           if (name && branchSelector.selectedOptions?.[0]) name.textContent = branchSelector.selectedOptions[0].textContent;
         }
@@ -3341,11 +3704,19 @@
         const activePackageId = user && user.subscription ? user.subscription.packageId : null;
         const branchPackages = CatalogData.packages.filter(pkg => branch.packageIds.includes(pkg.id));
 
-        packagesGrid.innerHTML = branchPackages.map(pkg => {
+        packagesGrid.innerHTML = [...branchPackages.map(pkg => {
           const pricing = CatalogData.getEffectivePrice(pkg, isSubscribed);
           const activePlan = activePackageId === pkg.id;
           return `
             <article class="detail-card service-card bg-white rounded-2xl border ${pkg.highlight ? "border-medical-400 ring-1 ring-medical-200" : "border-slate-200"} p-5 shadow-xs flex flex-col" data-card-kind="package" data-card-id="${this.escapeHTML(pkg.id)}">
+              ${pkg.image ? `
+                <div class="relative -mx-5 -mt-5 mb-4 h-28 overflow-hidden rounded-t-2xl bg-slate-100">
+                  <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(pkg.image)}" data-image-label="${this.escapeHTML(pkg.name)}" aria-label="View full image: ${this.escapeHTML(pkg.name)}">
+                    <img src="${this.escapeHTML(pkg.image)}" alt="" loading="lazy" class="w-full h-full object-cover object-top">
+                  </button>
+                  <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
+                </div>
+              ` : ""}
               <button type="button" class="card-summary">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${pkg.badgeColor}">${this.escapeHTML(pkg.badge)}</span>
@@ -3363,7 +3734,18 @@
               </button>
             </article>
           `;
-        }).join("");
+        }), ...CatalogData.profileCards.map(profile => `
+          <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col">
+            <div class="relative -mx-5 -mt-5 mb-4 h-28 overflow-hidden rounded-t-2xl bg-slate-100">
+              <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(profile.image)}" data-image-label="${this.escapeHTML(profile.name)}" aria-label="View full image: ${this.escapeHTML(profile.name)}">
+                <img src="${this.escapeHTML(profile.image)}" alt="" loading="lazy" class="w-full h-full object-cover object-top">
+              </button>
+              <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
+            </div>
+            <h4 class="font-display font-bold text-slate-900">${this.escapeHTML(profile.name)}</h4>
+            <p class="mt-2 text-xs leading-relaxed text-slate-500">Tap the image to view the full profile. Ask staff for pricing and availability at your branch.</p>
+          </article>
+        `)].join("");
       },
 
       renderInfo() {
@@ -3387,7 +3769,81 @@
         if (!container || !page) return;
 
         let detail = `<p class="text-sm leading-relaxed text-slate-600">${this.escapeHTML(page[2])}</p>`;
-        if (AppState.currentView === "service" || AppState.currentView === "partners") {
+        if (AppState.currentView === "about") {
+          detail = `<div class="space-y-8">
+            <section>
+              <div class="grid gap-5 md:grid-cols-2">
+                <details class="group overflow-hidden rounded-2xl border border-medical-200 bg-white shadow-sm">
+                  <summary class="flex cursor-pointer list-none items-center justify-between gap-4 bg-gradient-to-r from-medical-50 to-emerald-50 p-5 sm:p-6">
+                    <span class="flex items-center gap-3">
+                      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-medical-600 text-white"><i data-lucide="telescope" class="h-5 w-5"></i></span>
+                      <span><span class="block text-[11px] font-bold uppercase tracking-[0.16em] text-medical-700">Our direction</span><span class="mt-0.5 block font-display text-xl font-extrabold text-slate-900">Vision</span></span>
+                    </span>
+                    <span class="text-xs font-bold text-medical-700">View statement</span>
+                  </summary>
+                  <div class="border-t border-medical-100 p-5 text-sm leading-7 text-slate-700 sm:p-6">To be the most trusted healthcare network in the nation, serving every community with accessible, excellent and compassionate care through an exceptional level of services, while maintaining the highest standards in healthcare delivery.</div>
+                </details>
+
+                <details class="group overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-sm">
+                  <summary class="flex cursor-pointer list-none items-center justify-between gap-4 bg-gradient-to-r from-indigo-50 to-slate-50 p-5 sm:p-6">
+                    <span class="flex items-center gap-3">
+                      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-700 text-white"><i data-lucide="heart-handshake" class="h-5 w-5"></i></span>
+                      <span><span class="block text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">Our purpose</span><span class="mt-0.5 block font-display text-xl font-extrabold text-slate-900">Mission</span></span>
+                    </span>
+                    <span class="text-xs font-bold text-indigo-700">View statement</span>
+                  </summary>
+                  <div class="border-t border-indigo-100 p-5 sm:p-6">
+                    <ul class="space-y-3 text-sm leading-6 text-slate-700">
+                      <li>We serve toward a collaborative partnership in attaining individual optimum levels of community health.</li>
+                      <li>To be a one-stop health care center serving the community without limits.</li>
+                      <li>To be a corporate partner in the health of every community stakeholder.</li>
+                      <li>To uphold private-public partnership by promoting health as a vested right of every person and as a shared community responsibility.</li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+            </section>
+
+            <section class="rounded-2xl border border-medical-100 bg-medical-50/35 p-5 sm:p-6">
+              <div class="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+                <div>
+                  <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-medical-700">The meaning of COMDX</p>
+                  <h3 class="mt-1 font-display text-xl font-extrabold text-slate-900">Five principles that guide how we serve</h3>
+                </div>
+                <p class="max-w-sm text-xs leading-5 text-slate-600">Our name reflects the standard we bring to every patient, partner and community.</p>
+              </div>
+              <div class="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                ${[
+                  ["C", "Commit", "Commit to service excellence."],
+                  ["O", "Observe", "Observe utmost honesty and treat each member of the community with respect."],
+                  ["M", "Maintain", "Maintain the highest degree of confidentiality."],
+                  ["D", "Demonstrate", "Demonstrate professional responsibility and personal accountability."],
+                  ["X", "X-Factor", "Bring the X-factor to every task with enthusiasm for continuous improvement."]
+                ].map(([letter, title, text]) => `<article class="rounded-xl border border-medical-200/80 bg-white/60 p-4 backdrop-blur-sm">
+                  <div class="flex items-center gap-2.5">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-medical-100 font-display text-lg font-black text-medical-700">${letter}</span>
+                    <h4 class="font-display text-sm font-extrabold text-medical-800">${title}</h4>
+                  </div>
+                  <p class="mt-2 text-xs leading-5 text-slate-600">${this.escapeHTML(text)}</p>
+                </article>`).join("")}
+              </div>
+            </section>
+
+            <section class="border-t border-slate-200 px-1 pt-5">
+              <div class="flex items-center gap-2">
+                <i data-lucide="map-pinned" class="h-4 w-4 text-medical-700"></i>
+                <h3 class="font-display text-sm font-extrabold text-slate-900">Branches</h3>
+              </div>
+              <p class="mt-2 text-sm leading-6 text-slate-600">
+                Baguio City <span class="px-1 text-medical-500">&middot;</span>
+                La Trinidad, Benguet <span class="px-1 text-medical-500">&middot;</span>
+                Imus City, Cavite <span class="px-1 text-medical-500">&middot;</span>
+                San Fernando City, La Union <span class="px-1 text-medical-500">&middot;</span>
+                Porac, Pampanga
+              </p>
+            </section>
+          </div>`;
+        } else if (AppState.currentView === "service" || AppState.currentView === "partners") {
           const groups = [
             ["Routine individual tests", "50% off for subscribers", ServiceProviderCatalog.routine, 0.5],
             ["Special individual tests", "30% off for subscribers", ServiceProviderCatalog.special, 0.7],
@@ -3396,6 +3852,17 @@
             ["Cardiac test procedures — 12-lead ECG", "Published subscriber prices", ServiceProviderCatalog.cardiac]
           ];
           const formatPrice = amount => amount === 0 ? "Free" : `₱${amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          const subscriber = Boolean(AppState.session.user?.isSubscribed);
+          const laboratoryPackages = [
+            ...CatalogData.packages.map(pkg => ({
+              ...pkg,
+              priceLabel: `₱${CatalogData.getEffectivePrice(pkg, subscriber).finalPrice.toLocaleString("en-PH")} ${this.escapeHTML(pkg.billing)}`
+            })),
+            ...CatalogData.profileCards.map(profile => ({
+              ...profile,
+              priceLabel: "Ask your selected branch for pricing"
+            }))
+          ];
           detail = `<div class="space-y-4">
             <div><h3 class="font-display text-lg font-bold text-slate-900">Service provider catalog</h3>
               <p class="mt-1 text-sm leading-relaxed text-slate-600">Prices are from the supplied service list and are informational; they do not set booking or checkout charges. Availability, final fees and subscriber eligibility vary by branch; please confirm before booking. Subscriber prices for individual tests are calculated from the stated discount.</p></div>
@@ -3408,7 +3875,19 @@
             </details>`).join("")}
             <details class="rounded-xl border border-slate-200 bg-slate-50">
               <summary class="cursor-pointer p-4 text-sm font-bold text-slate-900">Clinical laboratory package tests</summary>
-              <p class="border-t border-slate-200 p-4 text-sm text-slate-600">Contact your branch for package details and availability.</p>
+              <div class="grid gap-4 border-t border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                ${laboratoryPackages.map(pkg => `
+                  <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <button type="button" class="block h-32 w-full cursor-zoom-in overflow-hidden bg-slate-100" data-image-view="${this.escapeHTML(pkg.image)}" data-image-label="${this.escapeHTML(pkg.name)}" aria-label="View full image: ${this.escapeHTML(pkg.name)}">
+                      <img src="${this.escapeHTML(pkg.image)}" alt="" loading="lazy" class="h-full w-full object-cover object-top">
+                    </button>
+                    <div class="p-4">
+                      <h4 class="text-sm font-bold text-slate-900">${this.escapeHTML(pkg.name)}</h4>
+                      <p class="mt-2 text-xs font-semibold ${pkg.priceLabel.startsWith("₱") ? "text-medical-700" : "text-slate-500"}">${pkg.priceLabel}</p>
+                    </div>
+                  </article>
+                `).join("")}
+              </div>
             </details>
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4"><h4 class="text-sm font-bold text-slate-900">Radiology procedures</h4><p class="mt-1 text-sm text-slate-600">Not yet available.</p></div>
             <details class="rounded-xl border border-slate-200 bg-slate-50">
@@ -3472,26 +3951,13 @@
       renderCommunity() {
         const list = document.getElementById("communityCalendarList");
         if (!list) return;
-        this.filterCommunityCalendar(document.getElementById("communityCalendarSearch")?.value || "");
+        CalendarController.render();
       },
 
       filterCommunityCalendar(query) {
-        const list = document.getElementById("communityCalendarList");
-        if (!list) return;
-        const normalized = String(query || "").trim().toLowerCase();
-        const events = CommunityCalendar.filter(event =>
-          !normalized || `${event.date} ${event.title} ${event.branch} ${event.topic}`.toLowerCase().includes(normalized)
-        );
-        list.innerHTML = events.length
-          ? events.map(event => `
-            <article class="detail-card rounded-xl border border-slate-200 bg-slate-50 p-3" data-card-kind="event" data-card-id="${CommunityCalendar.indexOf(event)}">
-              <button type="button" class="card-summary flex flex-wrap items-start justify-between gap-3">
-                <span><span class="block text-sm font-bold text-slate-900">${this.escapeHTML(event.title)}</span><span class="card-detail-hint">View details</span></span>
-                <time datetime="${event.date}" class="shrink-0 rounded-lg bg-medical-100 px-2 py-1 text-[11px] font-bold text-medical-800">${new Date(`${event.date}T00:00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}</time>
-              </button>
-            </article>
-          `).join("")
-          : `<p class="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No matching community events yet.</p>`;
+        const input = document.getElementById("communityCalendarSearch");
+        if (input && query != null) input.value = query;
+        CalendarController.render();
       },
 
       renderProfile() {
@@ -3508,7 +3974,17 @@
               <p class="text-xs text-slate-500">${this.escapeHTML(user.email)}</p>
               <p class="text-xs font-semibold text-medical-700">${role}</p>
             </section>
+            <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+              <h3 class="font-display font-bold text-slate-900">Display zoom</h3>
+              <p class="mt-1 text-xs text-slate-500">Adjust the signed-in interface size for this browser.</p>
+              <div class="zoom-controls mt-4" role="group" aria-label="Display zoom">
+                <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+                <button type="button" data-zoom="reset" aria-label="Reset zoom">100%</button>
+                <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+              </div>
+            </section>
           `;
+          DisplayZoom.renderControls();
           return;
         }
 
@@ -3576,17 +4052,29 @@
               </form>
             </section>
 
-            <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs h-fit">
-              <div class="flex items-center gap-2">
-                <i data-lucide="map-pin" class="w-5 h-5 text-medical-700"></i>
-                <h3 class="font-display font-bold text-slate-900">Selected branch</h3>
-              </div>
-              <div class="mt-4 rounded-2xl bg-medical-50 border border-medical-100 p-4">
-                <p class="mt-1 text-xs text-medical-800">${BranchData[AppState.selectedBranch].name}</p>
-              </div>
-            </section>
+            <div class="space-y-5">
+              <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs h-fit">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="map-pin" class="w-5 h-5 text-medical-700"></i>
+                  <h3 class="font-display font-bold text-slate-900">Selected branch</h3>
+                </div>
+                <div class="mt-4 rounded-2xl bg-medical-50 border border-medical-100 p-4">
+                  <p class="mt-1 text-xs text-medical-800">${BranchData[AppState.selectedBranch].name}</p>
+                </div>
+              </section>
+              <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+                <h3 class="font-display font-bold text-slate-900">Display zoom</h3>
+                <p class="mt-1 text-xs text-slate-500">Adjust the signed-in interface size for this browser.</p>
+                <div class="zoom-controls mt-4" role="group" aria-label="Display zoom">
+                  <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+                  <button type="button" data-zoom="reset" aria-label="Reset zoom">100%</button>
+                  <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+                </div>
+              </section>
+            </div>
           </div>
         `;
+        DisplayZoom.renderControls();
       },
 
       renderPackages() {
@@ -3612,12 +4100,21 @@
 
         const isSubscribed = Boolean(AppState.session.user?.isSubscribed);
         const activePkgId = AppState.session.user?.subscription?.packageId;
+        const profileCards = AppState.selectedCategory === "all" ? CatalogData.profileCards : [];
 
-        grid.innerHTML = filtered.map(pkg => {
+        grid.innerHTML = [...filtered.map(pkg => {
           const isCurrentPlan = activePkgId === pkg.id;
           const pricing = CatalogData.getEffectivePrice(pkg, isSubscribed);
           return `
             <article class="detail-card bg-white rounded-3xl border ${pkg.highlight ? 'border-medical-500 ring-2 ring-medical-500/20' : 'border-slate-200'} p-6 flex flex-col justify-between shadow-xs hover:shadow-md transition" data-card-kind="package" data-card-id="${this.escapeHTML(pkg.id)}">
+              ${pkg.image ? `
+                <div class="relative -mx-6 -mt-6 mb-4 h-32 overflow-hidden rounded-t-3xl bg-slate-100">
+                  <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(pkg.image)}" data-image-label="${this.escapeHTML(pkg.name)}" aria-label="View full image: ${this.escapeHTML(pkg.name)}">
+                    <img src="${this.escapeHTML(pkg.image)}" alt="" loading="lazy" class="w-full h-full object-cover object-top">
+                  </button>
+                  <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
+                </div>
+              ` : ''}
               <button type="button" class="card-summary">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${pkg.badgeColor}">
@@ -3647,7 +4144,18 @@
               </div>
             </article>
           `;
-        }).join("");
+        }), ...profileCards.map(profile => `
+            <article class="bg-white rounded-3xl border border-slate-200 p-6 flex flex-col justify-between shadow-xs">
+              <div class="relative -mx-6 -mt-6 mb-4 h-32 overflow-hidden rounded-t-3xl bg-slate-100">
+                <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(profile.image)}" data-image-label="${this.escapeHTML(profile.name)}" aria-label="View full image: ${this.escapeHTML(profile.name)}">
+                  <img src="${this.escapeHTML(profile.image)}" alt="" loading="lazy" class="w-full h-full object-cover object-top">
+                </button>
+                <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
+              </div>
+              <h4 class="font-display text-base font-bold text-slate-900">${this.escapeHTML(profile.name)}</h4>
+              <p class="mt-2 text-xs text-slate-500">Tap the image to view the full profile. Ask staff for pricing and availability at your branch.</p>
+            </article>
+          `)].join("");
       },
 
       renderDashboard() {
@@ -4161,7 +4669,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="font-display text-xl font-bold text-slate-900">Notifications &amp; Clinic Advisories</h2>
-                <p class="text-xs text-slate-500">Tap to expand. Double tap to mark as read.</p>
+                <p class="text-xs text-slate-500">Opening a notification automatically marks it as read.</p>
               </div>
               <button onclick="UIRenderer.markAllNotificationsRead()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition">
                 Mark all as read
@@ -5207,6 +5715,11 @@
           DisplayZoom.change(zoomButton.dataset.zoom);
           return;
         }
+        const imageButton = event.target.closest("[data-image-view]");
+        if (imageButton) {
+          UIRenderer.openImageView(imageButton.dataset.imageView, imageButton.dataset.imageLabel);
+          return;
+        }
         const demoButton = event.target.closest("[data-demo-role]");
         if (demoButton) {
           AuthController.quickDemoLogin(demoButton.dataset.demoRole);
@@ -5222,6 +5735,7 @@
           const open = summary.getAttribute("aria-expanded") !== "true";
           summary.setAttribute("aria-expanded", String(open));
           document.getElementById(summary.getAttribute("aria-controls")).hidden = !open;
+          if (open) UIRenderer.markNotificationRead(summary.closest("[data-notification-kind]"));
           return;
         }
         const markButton = event.target.closest("[data-notification-mark]");
@@ -5229,10 +5743,10 @@
           UIRenderer.markNotificationRead(markButton.closest("[data-notification-kind]"));
           return;
         }
-        const card = event.target.closest(".detail-card");
+        const card = event.target.closest(".detail-card, [data-card-kind][data-card-id]");
         if (!card) return;
         const control = event.target.closest("button, a, input, select, textarea");
-        if (control && !control.classList.contains("card-summary")) return;
+        if (control && !control.classList.contains("card-summary") && !control.matches("[data-card-kind]")) return;
         UIRenderer.openCardDetails(card.dataset.cardKind, card.dataset.cardId);
       });
       document.addEventListener("dblclick", event => {

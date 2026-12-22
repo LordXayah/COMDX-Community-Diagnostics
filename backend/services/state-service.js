@@ -168,8 +168,6 @@ export async function savePatientProfile(userId, body) {
   const age = profile.age === null || profile.age === "" ? null : Number(profile.age);
   const phone = String(profile.phone || "").trim();
   const preferredLanguage = String(profile.preferredLanguage || "en");
-  const branchId = allowedBranches.has(profile.branchId) ? profile.branchId : null;
-
   if (!name || name.length > 160 || !username || username.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error("Enter a valid name, username, and email address.");
   }
@@ -190,9 +188,9 @@ export async function savePatientProfile(userId, body) {
     };
     await client.query(`
       UPDATE users SET name = $2, username = $3, email = $4, age = $5, phone = $6,
-        branch_id = COALESCE($7, branch_id), preferred_language = $8, updated_at = now()
+        preferred_language = $7, updated_at = now()
       WHERE id = $1 AND role = 'user'
-    `, [userId, name, username, email, age, phone.slice(0, 40), branchId, preferredLanguage.slice(0, 16)]);
+    `, [userId, name, username, email, age, phone.slice(0, 40), preferredLanguage.slice(0, 16)]);
     if (currentUser.rows[0] && currentUser.rows[0].email.toLowerCase() !== email) {
       await client.query("UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL", [userId]);
     }
@@ -362,7 +360,7 @@ export async function getBootstrap(sessionUser) {
     }
   }
   if (sessionUser.role === "staff") {
-    const claimsResult = await pool.query("SELECT data FROM redemption_claims ORDER BY created_at DESC");
+    const claimsResult = await pool.query("SELECT data FROM redemption_claims WHERE branch_id = $1 ORDER BY created_at DESC", [response.sessionUser.branchId]);
     response.redemptionQueue = claimsResult.rows.map(({ data }) => {
       const { patientEmail, ...claim } = data;
       return claim;

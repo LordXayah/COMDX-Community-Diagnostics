@@ -67,7 +67,7 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
     if (response.headers.get("set-cookie")) cookie = response.headers.get("set-cookie").split(";")[0];
     return response;
   };
-  assert.equal((await request("/auth/login", "POST", { email: "patient@example.test", password: "old-password" })).status, 200);
+  assert.equal((await request("/auth/login", "POST", { email: "patient@example.test", password: "old-password", branchId: "baguio" })).status, 200);
   assert.equal((await request("/auth/forgot-password", "POST", { email: "patient@example.test" })).status, 202);
   const previousLink = sent[0];
   const profile = { name: "Patient", username: "patient", email: "new@example.test", age: null };
@@ -81,7 +81,7 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
   assert.equal((await request("/auth/reset-password", "POST", { token: sent[1], password: "new-password" })).status, 200);
   assert.equal((await pool.query("SELECT count(*)::int AS count FROM user_sessions")).rows[0].count, 0);
   assert.equal((await request("/me")).status, 401);
-  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "old-password" })).status, 401);
-  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "new-password" })).status, 200);
+  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "old-password", branchId: "baguio" })).status, 401);
+  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "new-password", branchId: "baguio" })).status, 200);
   assert.equal((await request("/me")).status, 200);
 });

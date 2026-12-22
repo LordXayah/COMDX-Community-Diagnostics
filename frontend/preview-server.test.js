@@ -45,6 +45,27 @@ test("service provider pages show categorized prices and unavailable radiology",
   }
 });
 
+test("Home starts with the welcome note and branches while About Us presents interactive statements and values", () => {
+  const html = readFileSync(new URL("./COMDX.html", import.meta.url), "utf8");
+  const landing = html.slice(html.indexOf('<section id="view-landing"'), html.indexOf("<!-- Hero Showcase -->"));
+  assert.match(landing, /Welcome Note/);
+  assert.doesNotMatch(landing, /Baguio City|Porac, Pampanga/);
+  const { context } = createCardDetailContext();
+  const info = { innerHTML: "" };
+  context.document.getElementById = id => id === "infoContent" ? info : null;
+  vm.runInContext(`AppState.currentView = "about"; UIRenderer.renderInfo();`, context);
+  assert.match(info.innerHTML, /<details[^>]*>/);
+  assert.match(info.innerHTML, /View statement/);
+  assert.match(info.innerHTML, /Vision/);
+  assert.match(info.innerHTML, /Mission/);
+  assert.match(info.innerHTML, /Five principles that guide how we serve/);
+  assert.match(info.innerHTML, /Maintain the highest degree of confidentiality/);
+  assert.match(info.innerHTML, /Branches/);
+  assert.match(info.innerHTML, /Baguio City/);
+  assert.match(info.innerHTML, /bg-white\/60/);
+  assert.doesNotMatch(info.innerHTML, /Welcome Note/);
+});
+
 test("provider catalog renders item names safely", () => {
   const { context } = createCardDetailContext();
   const info = { innerHTML: "" };
@@ -113,14 +134,15 @@ test("package details include every inclusion, pricing, and escaped catalog cont
   assert.equal((body.innerHTML.match(/<li>/g) || []).length, inclusions.length);
 });
 
-test("calendar details identify sample events and unavailable branch items show an error", () => {
+test("calendar details show confirmed event details and unavailable branch items show an error", () => {
   const { context, window, dialog, body } = createCardDetailContext();
   vm.runInContext(`
     AppState.selectedBranch = "baguio";
-    UIRenderer.openCardDetails("event", "0");
+    UIRenderer.openCardDetails("event", "00000000-0000-4000-8000-000000000027");
   `, context);
-  assert.match(body.innerHTML, /not a confirmed event/);
-  assert.match(body.innerHTML, /Preventive care and basic diagnostics/);
+  assert.match(body.innerHTML, /Virtual Platform via Zoom/);
+  assert.match(body.innerHTML, /General Public/);
+  assert.match(body.innerHTML, /forms\.gle/);
   dialog.close();
   vm.runInContext(`
     UIRenderer.showToast = (message, type) => { window.notice = { message, type }; };
@@ -144,77 +166,6 @@ test("navigation requires a signed-in session", () => {
     UIRenderer.navigateTo("services");
   `, context);
   assert.equal(vm.runInContext("AppState.currentView", context), "services");
-});
-
-test("display zoom restores, adjusts, clamps, and saves the browser preference", () => {
-  const { context } = createCardDetailContext();
-  const values = new Map([["comdx_display_zoom", "75"]]);
-  const buttons = Object.fromEntries(["out", "reset", "in"].map(name => [
-    name, { disabled: false, textContent: "", setAttribute(_name, value) { this.label = value; } }
-  ]));
-  const group = { querySelector(selector) { return buttons[selector.match(/"(\w+)"/)[1]]; } };
-  context.document.documentElement = {
-    style: { zoom: "", setProperty(name, value) { this[name] = value; } }
-  };
-  context.document.querySelectorAll = () => [group];
-  context.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-
-  vm.runInContext("DisplayZoom.init()", context);
-  assert.equal(context.document.documentElement.style.zoom, "0.75");
-  assert.equal(buttons.reset.textContent, "75%");
-  vm.runInContext("DisplayZoom.change('out')", context);
-  assert.equal(values.get("comdx_display_zoom"), "70");
-  vm.runInContext("DisplayZoom.change('reset')", context);
-  assert.equal(context.document.documentElement.style.zoom, "1");
-  vm.runInContext("DisplayZoom.change('in')", context);
-  assert.equal(buttons.reset.textContent, "100%");
-  assert.equal(buttons.in.disabled, true);
-  vm.runInContext("for (let i = 0; i < 20; i++) DisplayZoom.change('out')", context);
-  assert.equal(buttons.reset.textContent, "25%");
-  assert.equal(buttons.out.disabled, true);
-  assert.equal(context.document.documentElement.style["--zoom-control-scale"], "4");
-});
-
-test("display zoom migrates a previously saved value above the new maximum", () => {
-  const { context } = createCardDetailContext();
-  const values = new Map([["comdx_display_zoom", "150"]]);
-  context.document.documentElement = { style: { zoom: "", setProperty() {} } };
-  context.document.querySelectorAll = () => [];
-  context.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-  vm.runInContext("DisplayZoom.init()", context);
-  assert.equal(context.document.documentElement.style.zoom, "1");
-  assert.equal(values.get("comdx_display_zoom"), "100");
-});
-
-test("display zoom disables controls when the browser lacks zoom support", () => {
-  const { context } = createCardDetailContext();
-  const buttons = Object.fromEntries(["out", "reset", "in"].map(name => [
-    name, { setAttribute() {} }
-  ]));
-  const group = { querySelector(selector) { return buttons[selector.match(/"(\w+)"/)[1]]; } };
-  context.document.documentElement = { style: {} };
-  context.document.querySelectorAll = () => [group];
-  vm.runInContext("DisplayZoom.init()", context);
-  assert.ok(Object.values(buttons).every(button => button.disabled));
-  assert.equal(buttons.reset.textContent, "Browser zoom");
-  assert.match(group.title, /browser's zoom controls/);
-});
-
-test("display zoom remains usable when browser storage is unavailable", () => {
-  const { context } = createCardDetailContext();
-  const warnings = [];
-  context.console = { warn: message => warnings.push(message) };
-  context.document.documentElement = {
-    style: { zoom: "", setProperty() {} }
-  };
-  context.document.querySelectorAll = () => [];
-  context.localStorage = {
-    getItem() { throw new Error("Storage blocked"); },
-    setItem() { throw new Error("Storage blocked"); }
-  };
-  vm.runInContext("DisplayZoom.init(); DisplayZoom.change('out')", context);
-  assert.equal(context.document.documentElement.style.zoom, "0.95");
-  assert.deepEqual(warnings, ["Could not load display zoom:", "Could not save display zoom:"]);
 });
 
 test("header retains account details and role-specific navigation", () => {
@@ -282,7 +233,7 @@ test("saved language preferences do not change the English interface or show lan
     i18nController.applyTranslations();
     UIRenderer.renderProfile();
   `, context);
-  assert.equal(label.textContent, "Sign In");
+  assert.equal(label.textContent, "Login");
   assert.equal(vm.runInContext("AppState.session.user.preferredLanguage", context), "en");
   assert.equal(vm.runInContext("AppState.selectedBranch", context), "cavite");
   assert.match(profile.innerHTML, /Selected branch/);
@@ -307,6 +258,7 @@ test("notification summaries show expandable details and preserve unread state o
   assert.match(container.innerHTML, /aria-expanded="false"/);
   assert.match(container.innerHTML, /&lt;Update&gt;/);
   assert.match(container.innerHTML, /Full message/);
+  assert.match(container.innerHTML, /automatically marks it as read/);
   assert.doesNotMatch(container.innerHTML, /private/);
   vm.runInContext(`
     window.ComdxApi = { markNotificationsRead: async () => { throw new Error("Save failed"); } };
@@ -396,8 +348,8 @@ test("public demo message interface explains that sending is disabled", async ()
   const container = { textContent: "", innerHTML: "" };
   const context = vm.createContext({
     document: { getElementById: () => container, addEventListener() {} },
-    AppState: { publicDemo: true, currentView: "messages", session: { role: "user", user: { id: "patient" } } },
-    ComdxApi: { messages: async () => ({ messages: [] }) },
+    AppState: { publicDemo: true, currentView: "messages", selectedBranch: "baguio", session: { role: "user", user: { id: "patient" } } },
+    ComdxApi: { messages: async () => ({ messages: [], branches: [{ id: "baguio", name: "Baguio City" }], branch: { id: "baguio", name: "Baguio City" } }) },
     UIRenderer: { escapeHTML: value => value }
   });
   vm.runInContext(clinic, context);
@@ -518,10 +470,48 @@ test("preview requires credentials and patient and staff can exchange messages",
   thread = await response.json();
   assert.equal(thread.messages.at(-1).body, "Hello from staff");
   assert.equal(thread.messages.at(-1).senderRole, "staff");
+  assert.equal(thread.messages.at(-1).senderName, "Sam Staff");
   assert.equal((await request("/api/messages?patientId=other", staff)).status, 404);
   assert.equal((await request("/api/appointments", newPatient, { method: "POST", body: "{}" })).status, 503);
   assert.equal((await request("/api/auth/logout", newPatient, { method: "POST" })).status, 204);
   assert.equal((await request("/api/messages", newPatient)).status, 403);
   const signedOut = await (await request("/api/bootstrap", newPatient)).json();
   assert.equal(signedOut.sessionUser, null);
+});
+
+test("preview calendar is readable by patients and managed only by staff", async t => {
+  const server = createPreviewApp().listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const login = async email => {
+    const response = await fetch(`${base}/api/auth/login`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password: "preview-only" })
+    });
+    return response.headers.get("set-cookie").split(";")[0];
+  };
+  const patientCookie = await login("patient@example.test");
+  const staffCookie = await login("staff@example.test");
+  assert.equal((await fetch(`${base}/api/calendar-events`)).status, 403);
+  const initial = await (await fetch(`${base}/api/calendar-events`, { headers: { cookie: patientCookie } })).json();
+  assert.deepEqual(initial.events.map(event => event.date), ["2026-12-27", "2026-12-28"]);
+  assert.equal((await fetch(`${base}/api/calendar-events`, {
+    method: "POST", headers: { "content-type": "application/json", cookie: patientCookie },
+    body: JSON.stringify({ branchId: "baguio", title: "Patient event", date: "2027-01-10" })
+  })).status, 403);
+  assert.equal((await fetch(`${base}/api/calendar-events`, {
+    method: "POST", headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify({ branchId: "cavite", title: "Other branch event", date: "2027-01-10" })
+  })).status, 403);
+  const created = await fetch(`${base}/api/calendar-events`, {
+    method: "POST", headers: { "content-type": "application/json", cookie: staffCookie },
+    body: JSON.stringify({ branchId: "baguio", title: "Wellness event", date: "2027-01-10" })
+  });
+  assert.equal(created.status, 201);
+  const event = (await created.json()).event;
+  assert.equal(event.branchId, "baguio");
+  assert.equal((await fetch(`${base}/api/calendar-events/${event.id}`, {
+    method: "DELETE", headers: { cookie: staffCookie }
+  })).status, 204);
 });

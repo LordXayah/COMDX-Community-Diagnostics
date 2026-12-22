@@ -52,7 +52,7 @@ test("registration validates codes and awards eligible direct and indirect refer
     }
     if (sql.includes("INSERT INTO users")) {
       inserted = params;
-      return { rows: [{ id: params[0], referral_code: params[7] }] };
+      return { rows: [{ id: params[0], referral_code: params[8] }] };
     }
     if (sql.includes("INSERT INTO referrals")) referrals++;
     if (sql.includes("UPDATE users SET points = points +")) {
@@ -61,7 +61,9 @@ test("registration validates codes and awards eligible direct and indirect refer
     }
     return { rows: [] };
   });
-  const account = { name: "New Patient", email: "new@example.test", username: "new", password: "password123" };
+  const account = { name: "New Patient", email: "new@example.test", username: "new", password: "password123", phone: "09171234567", branchId: "baguio" };
+  assert.equal((await request("/auth/register", { ...account, branchId: undefined })).status, 400);
+  assert.equal(inserted, undefined);
   const malformed = await request("/auth/register", { ...account, referralCode: "wrong" });
   assert.equal(malformed.status, 400);
   const unknown = await request("/auth/register", { ...account, referralCode: "COMDX-MISSING" });
@@ -71,9 +73,11 @@ test("registration validates codes and awards eligible direct and indirect refer
   const response = await request("/auth/register", { ...account, referralCode: "comdx-valid" });
   assert.equal(response.status, 201);
   assert.equal((await response.json()).referredBy, "COMDX-VALID");
-  assert.match(inserted[7], /^COMDX-/);
-  assert.equal(inserted[8], direct);
-  assert.equal(inserted[9], 0);
+  assert.match(inserted[8], /^COMDX-\d{9}$/);
+  assert.equal(inserted[5], "09171234567");
+  assert.equal(inserted[6], "baguio");
+  assert.equal(inserted[9], direct);
+  assert.equal(inserted[10], 0);
   assert.equal(referrals, 1);
   assert.equal(totals.get(direct), 610);
   assert.equal(totals.get(indirect), 320);
@@ -82,13 +86,14 @@ test("registration validates codes and awards eligible direct and indirect refer
   assert.equal(totals.get(direct), 610);
   assert.equal(totals.get(indirect), 620);
   assert.equal((await request("/auth/register", account)).status, 201);
-  assert.equal(inserted[8], null);
+  assert.equal(inserted[9], null);
   assert.equal(totals.get(indirect), 620);
 });
 
 test("service claims use server prices and rejection refunds only once", async t => {
   let points = 500;
   let active = true;
+  let staffBranch = "baguio";
   let claim;
   let state = { transactions: [] };
   const calls = [];
@@ -102,9 +107,10 @@ test("service claims use server prices and rejection refunds only once", async t
     if (sql.includes("INSERT INTO redemption_claims")) claim = JSON.parse(params[3]);
     if (sql.includes("SELECT state FROM user_state")) return { rows: [{ state }] };
     if (sql.includes("INSERT INTO user_state")) state = JSON.parse(params[1]);
+    if (sql.includes("SELECT branch_id FROM users WHERE id = $1 AND role = 'staff'")) return { rows: [{ branch_id: staffBranch }] };
     if (sql.includes("SELECT * FROM redemption_claims")) {
       return claim && claim.claimCode === params[0]
-        ? { rowCount: 1, rows: [{ claim_code: claim.claimCode, user_id: "patient-id", status: claim.status, data: { ...claim } }] }
+        ? { rowCount: 1, rows: [{ claim_code: claim.claimCode, user_id: "patient-id", branch_id: "baguio", status: claim.status, data: { ...claim } }] }
         : { rowCount: 0, rows: [] };
     }
     if (sql.includes("UPDATE redemption_claims")) claim = JSON.parse(params[2]);
@@ -128,6 +134,9 @@ test("service claims use server prices and rejection refunds only once", async t
   const result = await response.json();
   assert.equal(result.claim.pointsCost, 150);
   assert.equal(result.points, 350);
+  staffBranch = "cavite";
+  assert.equal((await request(`/staff/claims/${claim.claimCode}`, { decision: "Approved" }, "staff")).status, 403);
+  staffBranch = "baguio";
   assert.equal(state.transactions[0].status, "Pending Staff Verification");
   assert.equal((await request(`/staff/claims/${claim.claimCode}`, { decision: "Rejected" }, "staff")).status, 200);
   assert.equal(points, 500);

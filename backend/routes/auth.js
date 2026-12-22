@@ -1,6 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { demoAccounts, demoAuthEnabled } from "../demo-auth.js";
 
@@ -33,6 +33,15 @@ function publicUser(record) {
   };
 }
 
+async function generateReferralCode(client) {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = `COMDX-${randomInt(100000000, 1000000000)}`;
+    const existing = await client.query("SELECT 1 FROM users WHERE referral_code = $1", [code]);
+    if (!existing.rows.length) return code;
+  }
+  throw new Error("Could not generate a unique referral code.");
+}
+
 function startSession(req, user) {
   return new Promise((resolve, reject) => {
     req.session.regenerate(error => {
@@ -55,7 +64,7 @@ router.post("/login", async (req, res) => {
     return res.status(401).json({ error: "Email or password is incorrect." });
   }
   await startSession(req, user);
-  res.json({ user: publicUser(user) });
+  res.json({ user: publicUser(user), branchId: user.branch_id });
 });
 
 router.post("/demo", async (req, res) => {
@@ -75,13 +84,18 @@ router.post("/register", async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
   const username = String(req.body?.username || email.split("@")[0]).trim();
-  const branchId = branches.has(req.body?.branchId) ? req.body.branchId : "baguio";
+  const phone = String(req.body?.phone || "").trim();
+  const branchId = req.body?.branchId;
   const preferredLanguage = String(req.body?.preferredLanguage || "en").slice(0, 16);
   const referralCode = typeof req.body?.referralCode === "string" ? req.body.referralCode.trim().toUpperCase() : "";
 
   if (name.length < 2 || name.length > 160 || !emailPattern.test(email) ||
-      password.length < 8 || password.length > 200 || username.length < 2 || username.length > 80) {
-    return res.status(400).json({ error: "Enter a valid name, email, username, and password (at least 8 characters)." });
+      password.length < 8 || password.length > 200 || username.length < 2 || username.length > 80 ||
+      phone.length < 6 || phone.length > 40) {
+    return res.status(400).json({ error: "Enter a valid name, email, phone number, username, and password (at least 8 characters)." });
+  }
+  if (!branches.has(branchId)) {
+    return res.status(400).json({ error: "Select a branch for the patient account." });
   }
   if ((req.body?.referralCode != null && typeof req.body.referralCode !== "string") ||
       (referralCode && !/^COMDX-[A-Z0-9]{1,40}$/.test(referralCode))) {
@@ -112,12 +126,12 @@ router.post("/register", async (req, res) => {
     }
     const id = randomUUID();
     const passwordHash = await bcrypt.hash(password, 12);
-    const generatedReferralCode = `COMDX-${id.replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+    const generatedReferralCode = await generateReferralCode(client);
     const result = await client.query(`
-      INSERT INTO users (id, email, username, password_hash, name, role, branch_id, preferred_language, referral_code, referred_by_user_id, points)
-      VALUES ($1, $2, $3, $4, $5, 'user', $6, $7, $8, $9, $10)
+      INSERT INTO users (id, email, username, password_hash, name, phone, role, branch_id, preferred_language, referral_code, referred_by_user_id, points)
+      VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, $9, $10, $11)
       RETURNING *
-    `, [id, email, username, passwordHash, name, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0]);
+    `, [id, email, username, passwordHash, name, phone, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0]);
     await client.query("INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)", [
       id,
       JSON.stringify({ referrals: [], appointments: [], medicalHistory: [], transactions: [], preferredLanguage })

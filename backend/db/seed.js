@@ -80,6 +80,11 @@ const historicalRenewals = [
   { id: "REN-SEED-ROBERTO-2026", email: "roberto.v@comdx.ph", expiredAt: "2026-02-02T08:30:00.000Z", renewedAt: "2026-02-03T08:30:00.000Z" }
 ];
 
+const calendarEvents = [
+  ["00000000-0000-4000-8000-000000000027", "baguio", "2026-12-27", "13:00", "17:00", "Virtual Platform via Zoom"],
+  ["00000000-0000-4000-8000-000000000028", "cavite", "2026-12-28", "13:00", "17:00", "ANADECO, Anabu 2F, Imus City Cavite"]
+];
+
 const client = await pool.connect();
 try {
   await client.query("BEGIN");
@@ -88,6 +93,17 @@ try {
       INSERT INTO branches (id, name, address, hours) VALUES ($1, $2, $3, $4)
       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, address = EXCLUDED.address, hours = EXCLUDED.hours
     `, [id, name, address, hours]);
+  }
+  for (const [id, branchId, date, startTime, endTime, location] of calendarEvents) {
+    await client.query(`
+      INSERT INTO calendar_events (
+        id, branch_id, title, event_date, start_time, end_time, audience,
+        location, topic, registration_url
+      ) VALUES ($1, $2, 'Soft Launching of COMDX-1774 Healthcare Network System',
+        $3::date, $4::time, $5::time, 'General Public', $6, 'Soft launching',
+        'https://forms.gle/Spf2WHC9z5mauVBC6')
+      ON CONFLICT (id) DO NOTHING
+    `, [id, branchId, date, startTime, endTime, location]);
   }
 
   for (const item of packages) {

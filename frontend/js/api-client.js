@@ -40,12 +40,21 @@
     deleteMedicine: id => request(`/admin/medicines/${encodeURIComponent(id)}`, { method: "DELETE" }),
     savePatientProfile: user => request("/state/me", { method: "PUT", body: JSON.stringify({ user }) }),
     markNotificationsRead: ids => request("/notifications/read", { method: "POST", body: JSON.stringify({ ids }) }),
+    calendarEvents: () => request("/calendar-events"),
+    createCalendarEvent: event => request("/calendar-events", { method: "POST", body: JSON.stringify(event) }),
+    deleteCalendarEvent: id => request(`/calendar-events/${encodeURIComponent(id)}`, { method: "DELETE" }),
     bookAppointment: appointment => request("/appointments", { method: "POST", body: JSON.stringify(appointment) }),
     bookFreeCheckup: checkup => request("/appointments/free-checkup", { method: "POST", body: JSON.stringify(checkup) }),
     searchPatients: search => request(`/staff/patients?search=${encodeURIComponent(search)}`),
     conversations: () => request("/staff/conversations"),
-    messages: patientId => request(`/messages${patientId ? `?patientId=${encodeURIComponent(patientId)}` : ""}`),
-    sendMessage: (patientId, body) => request("/messages", { method: "POST", body: JSON.stringify({ patientId, body }) }),
+    messages: (patientId, branchId) => {
+      const params = new URLSearchParams();
+      if (patientId) params.set("patientId", patientId);
+      if (branchId) params.set("branchId", branchId);
+      const query = params.toString();
+      return request(`/messages${query ? `?${query}` : ""}`);
+    },
+    sendMessage: (patientId, branchId, body) => request("/messages", { method: "POST", body: JSON.stringify({ patientId, branchId, body }) }),
     appointments: () => request("/staff/appointments"),
     updateAppointment: (id, appointment) => request(`/admin/appointments/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(appointment) }),
     deleteAppointment: id => request(`/admin/appointments/${encodeURIComponent(id)}`, { method: "DELETE" }),

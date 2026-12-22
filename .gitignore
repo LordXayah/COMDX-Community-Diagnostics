@@ -2,5 +2,9 @@ node_modules/
 .env
 .env.supabase
 supabase-ca.crt
+*.pem
+*.key
+*.p12
+*.pfx
 npm-debug.log*
 coverage/
