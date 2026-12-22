@@ -83,6 +83,7 @@ export function createPreviewApp() {
     const expectedPassword = account?.previewPassword || "preview-only";
     const user = account ? { ...account } : null;
     if (user) delete user.previewPassword;
+    if (user?.status === "Inactive") return res.status(403).json({ error: "This account has been revoked. Contact a Main Admin." });
     if (!user || req.body?.password !== expectedPassword) {
       return res.status(401).json({ error: "Email or password is incorrect." });
     }
@@ -158,6 +159,18 @@ export function createPreviewApp() {
     };
     previewAccounts.push(account);
     res.status(201).json({ user: { ...account, previewPassword: undefined, branch: branch.name }, preview: true });
+  });
+  app.delete("/api/admin/users/:id", (req, res) => {
+    if (!isMainAdmin(req.session.user)) return res.status(403).json({ error: "Main Admin access required." });
+    if (req.params.id === req.session.user.id) return res.status(409).json({ error: "A Main Admin cannot revoke their own account." });
+    const accounts = [admin, ...previewAccounts];
+    const activeMainAdmins = accounts.filter(account => account.role === "admin" && account.adminLevel === "main" && account.status !== "Inactive");
+    if (activeMainAdmins.length <= 1) return res.status(409).json({ error: "The final Main Admin cannot be revoked." });
+    const target = accounts.find(account => account.id === req.params.id && account.role === "admin" && account.adminLevel === "main" && account.status !== "Inactive");
+    if (!target) return res.status(404).json({ error: "Active Main Admin account not found." });
+    target.status = "Inactive";
+    target.authVersion = Number(target.authVersion || 0) + 1;
+    res.status(204).end();
   });
   app.get("/api/calendar-events", (req, res) => {
     if (!req.session.user) return res.status(403).json({ error: "Choose a demo account first." });

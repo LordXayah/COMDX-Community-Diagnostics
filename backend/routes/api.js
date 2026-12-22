@@ -156,6 +156,55 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
   }
 });
 
+router.delete("/admin/users/:id", requireRole("admin"), mainAdminOnly, async (req, res) => {
+  const targetId = String(req.params.id || "");
+  if (!uuidPattern.test(targetId)) return res.status(400).json({ error: "Choose a valid Main Admin account." });
+  if (targetId === req.session.user.id) {
+    return res.status(409).json({ error: "A Main Admin cannot revoke their own account." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const activeMainAdmins = await client.query(`
+      SELECT id FROM users
+      WHERE role = 'admin' AND admin_level = 'main' AND status = 'Active'
+      FOR UPDATE
+    `);
+    if (activeMainAdmins.rows.length <= 1) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "The final Main Admin cannot be revoked." });
+    }
+    const target = await client.query(`
+      SELECT id, name, email FROM users
+      WHERE id = $1 AND role = 'admin' AND admin_level = 'main' AND status = 'Active'
+      FOR UPDATE
+    `, [targetId]);
+    if (!target.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Active Main Admin account not found." });
+    }
+    await client.query(`
+      UPDATE users
+      SET status = 'Inactive', auth_version = auth_version + 1, updated_at = now()
+      WHERE id = $1
+    `, [targetId]);
+    await client.query(`
+      INSERT INTO audit_events (id, actor_user_id, event_type, entity_type, entity_id, branch_id, details)
+      VALUES ($1, $2, 'admin.revoked', 'admin', $3, NULL, $4::jsonb)
+    `, [
+      randomUUID(), req.session.user.id, targetId,
+      JSON.stringify({ email: target.rows[0].email, name: target.rows[0].name })
+    ]);
+    await client.query("COMMIT");
+    res.status(204).end();
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+});
+
 router.put("/admin/medicines/:id", requireRole("admin"), mainAdminOnly, async (req, res) => {
   const id = String(req.params.id || "").slice(0, 100);
   const name = String(req.body?.name || "").trim();

@@ -173,3 +173,51 @@ test("only an administrator can register another administrator", async t => {
   creatorLevel = "secondary";
   assert.equal((await request("admin")).status, 403);
 });
+
+test("a Main Admin can revoke another Main Admin but not themselves or the final one", async t => {
+  const actorId = "00000000-0000-4000-8000-000000000099";
+  const targetId = "00000000-0000-4000-8000-000000000098";
+  const originalQuery = pool.query;
+  const originalConnect = pool.connect;
+  let activeMainAdmins = [{ id: actorId }, { id: targetId }];
+  let revoked = false;
+  pool.query = async sql => {
+    if (sql.includes("admin_level FROM users")) return { rows: [{ admin_level: "main" }] };
+    return { rows: [] };
+  };
+  pool.connect = async () => ({
+    async query(sql, params = []) {
+      if (sql.includes("SELECT id FROM users") && sql.includes("admin_level = 'main'")) {
+        return { rows: activeMainAdmins };
+      }
+      if (sql.includes("SELECT id, name, email FROM users")) {
+        return params[0] === targetId
+          ? { rowCount: 1, rows: [{ id: targetId, name: "Previous Main Admin", email: "old-main@example.test" }] }
+          : { rowCount: 0, rows: [] };
+      }
+      if (sql.includes("UPDATE users") && params[0] === targetId) revoked = true;
+      return { rows: [], rowCount: 0 };
+    },
+    release() {}
+  });
+  t.after(() => {
+    pool.query = originalQuery;
+    pool.connect = originalConnect;
+  });
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    req.session = { user: { id: actorId, role: "admin" } };
+    next();
+  });
+  app.use(apiRoutes);
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const request = id => fetch(`http://127.0.0.1:${server.address().port}/admin/users/${id}`, { method: "DELETE" });
+  assert.equal((await request(actorId)).status, 409);
+  assert.equal((await request(targetId)).status, 204);
+  assert.equal(revoked, true);
+  activeMainAdmins = [{ id: actorId }];
+  assert.equal((await request(targetId)).status, 409);
+});

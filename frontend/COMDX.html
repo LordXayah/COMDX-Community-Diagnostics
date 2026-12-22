@@ -3380,6 +3380,21 @@
         } catch (error) {
           UIRenderer.showToast(error.message || "Administrator account could not be created.", "error");
         }
+      },
+
+      async revokeMainAdmin(id) {
+        if (!AppState.isMainAdmin()) return;
+        const account = AppState.managedUsers.find(user => user.id === id);
+        const name = account?.name || "this administrator";
+        if (!window.confirm(`Revoke Main Admin access for ${name}? The account will no longer be able to sign in or keep an active session.`)) return;
+        try {
+          await window.ComdxApi.revokeAdmin(id);
+          if (account) account.status = "Inactive";
+          UIRenderer.renderAdminCrud();
+          UIRenderer.showToast(`Main Admin access revoked for ${name}.`, "success");
+        } catch (error) {
+          UIRenderer.showToast(error.message || "Main Admin access could not be revoked.", "error");
+        }
       }
     };
 
@@ -5657,6 +5672,11 @@
                               ${u.role === "user" && u.isSubscribed && !UIRenderer.isSubscriptionActive(u) ? "Expired" : this.escapeHTML(u.status || "Active")}
                             </span>
                             ${u.role === "user" && AppState.isMainAdmin() ? `<button type="button" onclick="AdminController.openDirectMessage('${this.escapeHTML(u.email)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold">Notify</button>` : ""}
+                            ${u.role === "admin" && u.adminLevel !== "secondary" &&
+                              u.status !== "Inactive" && u.id !== AppState.session.user.id &&
+                              AppState.isMainAdmin()
+                                ? `<button type="button" onclick="AdminController.revokeMainAdmin('${this.escapeHTML(u.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">Revoke Main Admin</button>`
+                                : ""}
                           </div>
                         </td>
                       </tr>

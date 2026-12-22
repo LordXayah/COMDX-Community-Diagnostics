@@ -564,5 +564,18 @@ test("preview admin can create an administrator account that can sign in", async
     })
   });
   assert.equal(secondMain.status, 201);
-  assert.equal((await secondMain.json()).user.adminLevel, "main");
+  const secondMainAccount = (await secondMain.json()).user;
+  assert.equal(secondMainAccount.adminLevel, "main");
+  const secondMainLogin = await fetch(`${base}/api/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: secondMainAccount.email, password: "main2-password" })
+  });
+  const secondMainCookie = secondMainLogin.headers.get("set-cookie").split(";")[0];
+  assert.equal((await fetch(`${base}/api/admin/users/33333333-3333-4333-8333-333333333333`, {
+    method: "DELETE", headers: { cookie: secondMainCookie }
+  })).status, 204);
+  assert.equal((await fetch(`${base}/api/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "admin@example.test", password: "preview-only" })
+  })).status, 403);
 });

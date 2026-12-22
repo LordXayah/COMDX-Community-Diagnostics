@@ -64,6 +64,9 @@ router.post("/login", async (req, res) => {
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
     return res.status(401).json({ error: "Email or password is incorrect." });
   }
+  if (user.status && user.status !== "Active") {
+    return res.status(403).json({ error: "This account has been revoked. Contact a Main Admin." });
+  }
   await startSession(req, user);
   res.json({ user: publicUser(user), branchId: user.branch_id });
 });

@@ -36,6 +36,7 @@
     logout: () => request("/auth/logout", { method: "POST" }),
     saveAdminState: state => request("/state/admin", { method: "PUT", body: JSON.stringify({ state }) }),
     createPatientAccount: account => request("/admin/users", { method: "POST", body: JSON.stringify(account) }),
+    revokeAdmin: id => request(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
     saveMedicine: medicine => request(`/admin/medicines/${encodeURIComponent(medicine.id)}`, { method: "PUT", body: JSON.stringify(medicine) }),
     deleteMedicine: id => request(`/admin/medicines/${encodeURIComponent(id)}`, { method: "DELETE" }),
     savePatientProfile: user => request("/state/me", { method: "PUT", body: JSON.stringify({ user }) }),
