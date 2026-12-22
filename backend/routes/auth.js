@@ -123,7 +123,7 @@ router.post("/register", async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "Referral code not found. Check the code or leave it blank." });
     }
-    const recipients = referrer ? [referrer.id, referrer.referred_by_user_id].filter(Boolean) : [];
+    const recipients = referrer ? [referrer.id] : [];
     const lockedRecipients = recipients.length
       ? await client.query(`
           SELECT id, (is_subscribed AND subscription_expires_at > now()) AS eligible
@@ -153,10 +153,9 @@ router.post("/register", async (req, res) => {
       );
       for (const recipient of lockedRecipients.rows) {
         if (!recipient.eligible) continue;
-        const bonus = recipient.id === referrer.id ? 600 : 300;
         const pointsResult = await client.query(
           "UPDATE users SET points = points + $2, updated_at = now() WHERE id = $1 RETURNING points",
-          [recipient.id, bonus]
+          [recipient.id, 600]
         );
         await client.query(`
           INSERT INTO user_state (user_id, state) VALUES ($1, jsonb_build_object('points', $2::integer))

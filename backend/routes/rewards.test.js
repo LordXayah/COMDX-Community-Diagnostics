@@ -34,7 +34,7 @@ async function startApp(t, query) {
   });
 }
 
-test("registration validates codes and awards eligible direct and indirect referrers", async t => {
+test("registration validates codes and awards only the eligible direct referrer", async t => {
   const direct = "11111111-1111-4111-8111-111111111111";
   const indirect = "22222222-2222-4222-8222-222222222222";
   const totals = new Map([[direct, 10], [indirect, 20]]);
@@ -48,7 +48,7 @@ test("registration validates codes and awards eligible direct and indirect refer
       return { rows: params[0] === "COMDX-VALID" ? [{ id: direct, referred_by_user_id: indirect }] : [] };
     }
     if (sql.includes("FROM users WHERE id = ANY")) {
-      return { rows: [{ id: direct, eligible: directEligible }, { id: indirect, eligible: true }] };
+      return { rows: [{ id: direct, eligible: directEligible }, { id: indirect, eligible: true }].filter(row => params[0].includes(row.id)) };
     }
     if (sql.includes("INSERT INTO users")) {
       inserted = params;
@@ -80,14 +80,14 @@ test("registration validates codes and awards eligible direct and indirect refer
   assert.equal(inserted[10], 0);
   assert.equal(referrals, 1);
   assert.equal(totals.get(direct), 610);
-  assert.equal(totals.get(indirect), 320);
+  assert.equal(totals.get(indirect), 20);
   directEligible = false;
   assert.equal((await request("/auth/register", { ...account, referralCode: "COMDX-VALID" })).status, 201);
   assert.equal(totals.get(direct), 610);
-  assert.equal(totals.get(indirect), 620);
+  assert.equal(totals.get(indirect), 20);
   assert.equal((await request("/auth/register", account)).status, 201);
   assert.equal(inserted[9], null);
-  assert.equal(totals.get(indirect), 620);
+  assert.equal(totals.get(indirect), 20);
 });
 
 test("service claims use server prices and rejection refunds only once", async t => {

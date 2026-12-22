@@ -42,7 +42,7 @@
         perYear: "/ year",
         perk12Checkups: "12 FREE Doctor Check-ups per year (₱0 consultation fee)",
         perkDiscount: "Up to 50% Subscriber Discount on all diagnostic packages & lab tests",
-        perkPoints: "+600 CD Points for a direct referral; +300 for an indirect referral",
+        perkPoints: "+600 CD Points for a direct referral",
         perkRecords: "Digital Medical & Transaction History accessible 24/7",
         aboutComdxTag: "About COMDX Clinic",
         whyComdxTitle: "Why Families Trust COMDX: Community Diagnostics",
@@ -69,7 +69,7 @@
         twelveCheckupsTitle: "Care throughout the year",
         bullet1: "Basic nursing care and vital signs",
         bullet2: "Routine and special procedure discounts",
-        bullet3: "+600 CD Points for direct referrals (+300 indirect)",
+        bullet3: "+600 CD Points for direct referrals",
         packagesSectionTitle: "Diagnostic Packages & Subscription Bundles",
         packagesSectionSub: "Explore the annual pass and other packages offered at your selected branch.",
         catAll: "All Packages",
@@ -114,10 +114,24 @@
             "Monthly ECG, BMI monitoring and lean/body fat analysis",
             "Quarterly blood circulation stimulation",
             "50% off routine procedures and consultations; 30% off special procedures and vaccinations; 20% off specialty consultations",
-            "600 CD points for direct referrals and 300 for indirect referrals",
+            "600 CD points for direct referrals",
             "Digital medical and transaction history accessible 24/7"
           ],
           highlight: true
+        },
+        {
+          id: "pkg-premium-4999",
+          category: "general",
+          badge: "PREMIUM ANNUAL SUBSCRIPTION",
+          badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
+          name: "Annual Premium Health Pass",
+          regularPrice: 4999,
+          subscriberDiscountPct: 0,
+          billing: "/ year",
+          subscribersCount: 0,
+          description: "A year of the basic Community Care Pass plus quarterly laboratory checks.",
+          inclusions: ["Everything in the Annual Community Care Pass","Quarterly executive chemistry tests (Chem 10: fasting blood glucose, total cholesterol, triglycerides, LDL, VLDL, blood uric acid, blood urea nitrogen, serum creatinine, SGPT, alkaline phosphatase)","Quarterly kidney health check (creatinine clearance and routine urinalysis)","Quarterly anemia check (hematocrit and hemoglobin)","Privilege to travel in the COMDX health and wealth generation board for cash and point rewards"],
+          highlight: false
         },
         {
           id: "pkg-maternal-1500",
@@ -268,7 +282,7 @@
         name: "Baguio City",
         address: "Session Road, Baguio City",
         hours: "Monday–Saturday, 7:00 AM–5:00 PM",
-        packageIds: ["pkg-annual-999", "pkg-senior-1800", "pkg-diag-2400"],
+        packageIds: ["pkg-annual-999", "pkg-premium-4999", "pkg-senior-1800", "pkg-diag-2400"],
         services: [
           { id: "baguio-consult", name: "General Physician Consultation", description: "In-person assessment, health counseling, and a personalized care plan.", details: "Approx. 30 minutes · General Medicine", price: 650, icon: "stethoscope" },
           { id: "baguio-cbc", name: "Complete Blood Count", description: "Routine blood screening to support your preventive health check.", details: "Laboratory test · Fasting not required", price: 480, icon: "test-tube-2" },
@@ -279,7 +293,7 @@
         name: "La Trinidad / Benguet",
         address: "Pico Road, La Trinidad, Benguet",
         hours: "Monday–Saturday, 7:00 AM–5:00 PM",
-        packageIds: ["pkg-annual-999", "pkg-maternal-1500", "pkg-diag-2400"],
+        packageIds: ["pkg-annual-999", "pkg-premium-4999", "pkg-maternal-1500", "pkg-diag-2400"],
         services: [
           { id: "trinidad-consult", name: "Family Medicine Consultation", description: "Primary care consultation for adults and children, with follow-up guidance.", details: "Approx. 30 minutes · Family Medicine", price: 600, icon: "stethoscope" },
           { id: "trinidad-prenatal", name: "Prenatal Ultrasound", description: "Prenatal imaging appointment with a written report for your provider.", details: "By appointment · Bring referral if available", price: 1450, icon: "scan-heart" },
@@ -290,7 +304,7 @@
         name: "Imus City / Cavite",
         address: "Imus City, Cavite",
         hours: "Monday–Saturday, 7:00 AM–6:00 PM",
-        packageIds: ["pkg-annual-999", "pkg-maternal-1500", "pkg-family-3000"],
+        packageIds: ["pkg-annual-999", "pkg-premium-4999", "pkg-maternal-1500", "pkg-family-3000"],
         services: [
           { id: "cavite-consult", name: "General Physician Consultation", description: "A face-to-face health assessment with guidance on your next steps.", details: "Approx. 30 minutes · General Medicine", price: 700, icon: "stethoscope" },
           { id: "cavite-xray", name: "Chest X-Ray", description: "Chest radiography with a radiologist's report for your attending physician.", details: "Diagnostic imaging · Bring a referral if available", price: 850, icon: "scan" },
@@ -301,7 +315,7 @@
         name: "San Fernando City / La Union",
         address: "MacArthur Highway, San Fernando, La Union",
         hours: "Monday–Saturday, 7:00 AM–5:00 PM",
-        packageIds: ["pkg-annual-999", "pkg-senior-1800", "pkg-family-3000"],
+        packageIds: ["pkg-annual-999", "pkg-premium-4999", "pkg-senior-1800", "pkg-family-3000"],
         services: [
           { id: "launion-consult", name: "General Physician Consultation", description: "Primary care assessment and care recommendations for your health needs.", details: "Approx. 30 minutes · General Medicine", price: 600, icon: "stethoscope" },
           { id: "launion-urinalysis", name: "Urinalysis", description: "Routine urine screening with results for your healthcare provider.", details: "Laboratory test · Midstream sample recommended", price: 250, icon: "flask-conical" },
@@ -312,7 +326,7 @@
         name: "Porac / Pampanga",
         address: "Porac, Pampanga",
         hours: "Monday–Saturday, 7:00 AM–6:00 PM",
-        packageIds: ["pkg-annual-999", "pkg-diag-2400", "pkg-family-3000"],
+        packageIds: ["pkg-annual-999", "pkg-premium-4999", "pkg-diag-2400", "pkg-family-3000"],
         services: [
           { id: "pampanga-consult", name: "General Physician Consultation", description: "An in-person consultation with practical follow-up and preventive care guidance.", details: "Approx. 30 minutes · General Medicine", price: 700, icon: "stethoscope" },
           { id: "pampanga-chemistry", name: "Blood Chemistry Panel", description: "A multi-marker laboratory panel to help assess metabolic health.", details: "Laboratory test · Fasting may be required", price: 1200, icon: "test-tube-2" },

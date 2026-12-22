@@ -16,6 +16,7 @@
   <script src="/js/api-client.js"></script>
   <script src="/js/service-provider-catalog.js"></script>
   <script src="/js/legal-policies.js"></script>
+  <script src="/js/faq-content.js"></script>
   <script src="/js/tailwind-config.js"></script>
   <link rel="stylesheet" href="/css/app.css">
 </head>
@@ -153,7 +154,7 @@
           </div>
 
           <!-- Notifications Bell -->
-          <button onclick="UIRenderer.handleNotificationBellClick()" class="header-notifications relative p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-medical-50 text-slate-600 hover:text-medical-700 transition border border-slate-200" title="Notifications">
+          <button onclick="UIRenderer.handleNotificationBellClick()" class="header-notifications relative p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-medical-50 text-slate-600 hover:text-medical-700 transition border border-slate-200" title="Announcement and Notification" aria-label="Announcement and Notification">
             <i data-lucide="bell" class="w-4 h-4"></i>
             <span id="notifBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow">3</span>
           </button>
@@ -266,7 +267,7 @@
                     <li>Quarterly blood circulation stimulation</li>
                     <li>50% off routine procedures and routine medical consultations</li>
                     <li>30% off special procedures and vaccination services; 20% off specialty medical consultations</li>
-                    <li>600 CD points for direct referrals and 300 for indirect referrals, redeemable for services, products, and rewards</li>
+                    <li>600 CD points for direct referrals, redeemable for services, products, and rewards</li>
                     <li>Digital medical and transaction history accessible 24/7</li>
                   </ul>
                   <p class="mt-3 text-emerald-100">Benefits are listed from the amendment; existing checkout and check-up credits may differ. Confirm benefits and availability with your branch.</p>
@@ -588,7 +589,7 @@
                 <ul class="space-y-1.5 text-xs text-medical-100">
                   <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet1">12 General Physician Consultations (₱0 fee)</span></li>
                   <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet2">Up to 50% Off All Lab &amp; Diagnostic Services</span></li>
-                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet3">+600 CD Points for direct referrals (+300 indirect)</span></li>
+                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet3">+600 CD Points for direct referrals</span></li>
                 </ul>
               </div>
             </div>

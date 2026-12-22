@@ -96,7 +96,7 @@ test("rewards show service redemptions first and products as unavailable", () =>
   const container = { innerHTML: "" };
   context.document.getElementById = id => id === "referralsContent" ? container : null;
   vm.runInContext(`
-    AppState.session = { role: "user", user: { email: "patient@example.test", points: 200, referralCode: "COMDX-TEST" } };
+    AppState.session = { role: "user", user: { email: "patient@example.test", points: 200, referralCode: "COMDX-TEST", isSubscribed: true } };
     AppState.rewardServices = [{ id: "test", name: "Blood test", pointsCost: 150 }];
     AppState.rewardServicesLoaded = true;
     AppState.redemptionQueue = [{ patientEmail: "old@example.test", claimCode: "SVC-TEST", status: "Pending", itemName: "Blood test", pointsCost: 150, branchName: "Baguio", remarks: "Pending" }];
@@ -111,6 +111,9 @@ test("rewards show service redemptions first and products as unavailable", () =>
   assert.doesNotMatch(container.innerHTML, /PharmacyController\.redeemService/);
   vm.runInContext(`AppState.rewardServicesLoaded = false; UIRenderer.setRewardCategory("services");`, context);
   assert.match(container.innerHTML, /Service rewards could not be loaded/);
+  vm.runInContext(`AppState.session.user.isSubscribed = false; AppState.rewardServicesLoaded = true; UIRenderer.renderReferralsAndPharmacy();`, context);
+  assert.match(container.innerHTML, /for subscribers only/);
+  assert.doesNotMatch(container.innerHTML, /PharmacyController\.redeemService/);
 });
 
 test("service card details show the selected branch and retain the booking action", () => {

@@ -140,7 +140,7 @@
 
       handleNotificationBellClick() {
         if (!AppState.session.role) {
-          this.openAccountRequiredModal("Sign in to view clinic notifications, announcements, redemption approvals, and check-up reminders.");
+          this.openAccountRequiredModal("Sign in to view announcements, notifications, redemption approvals, and check-up reminders.");
           return;
         }
         this.navigateTo("notifications");
@@ -266,6 +266,18 @@
         `;
       },
 
+      // Patients without an active subscription; staff and admins keep access to manage these pages.
+      isSubscriberLocked() {
+        return AppState.session.role === "user" && !AppState.session.user?.isSubscribed;
+      },
+
+      subscriberOnlyCard(what) {
+        return `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <p class="text-sm font-semibold text-slate-800">${this.escapeHTML(what)} for subscribers only.</p>
+          <button type="button" onclick="UIRenderer.navigateTo('packages')" class="mt-3 rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">See Health Passes</button>
+        </div>`;
+      },
+
       renderNavigationState() {
         const isAuthView = AppState.currentView === "auth";
         document.getElementById("appSidebar").classList.toggle("hidden", isAuthView);
@@ -336,6 +348,9 @@
         });
         document.getElementById("messagesNav").classList.toggle("hidden", !AppState.session.role);
         document.getElementById("myPaymentsNav")?.classList.toggle("hidden", AppState.session.role !== "user");
+        ["genealogy", "academy", "gallery", "certificates"].forEach(view => {
+          document.querySelector(`.sidebar-nav-btn[data-nav="${view}"]`)?.classList.toggle("hidden", this.isSubscriberLocked());
+        });
       },
 
       // Only our own attachment URLs and inline base64 files may become links.
@@ -595,9 +610,9 @@
               <div class="grid gap-4 border-t border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-3">
                 ${laboratoryPackages.map(pkg => `
                   <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                    <button type="button" class="block h-32 w-full cursor-zoom-in overflow-hidden bg-slate-100" data-image-view="${this.escapeHTML(pkg.image)}" data-image-label="${this.escapeHTML(pkg.name)}" aria-label="View full image: ${this.escapeHTML(pkg.name)}">
+                    ${pkg.image ? `<button type="button" class="block h-32 w-full cursor-zoom-in overflow-hidden bg-slate-100" data-image-view="${this.escapeHTML(pkg.image)}" data-image-label="${this.escapeHTML(pkg.name)}" aria-label="View full image: ${this.escapeHTML(pkg.name)}">
                       <img src="${this.escapeHTML(pkg.image)}" alt="" loading="lazy" class="h-full w-full object-cover object-top">
-                    </button>
+                    </button>` : ""}
                     <div class="p-4">
                       <h4 class="text-sm font-bold text-slate-900">${this.escapeHTML(pkg.name)}</h4>
                       <p class="mt-2 text-xs font-semibold ${pkg.priceLabel.startsWith("₱") ? "text-medical-700" : "text-slate-500"}">${pkg.priceLabel}</p>
@@ -639,11 +654,12 @@
               : `<p class="text-sm text-slate-600">No direct referrals are recorded yet. Indirect referral details are not yet available.</p>`;
           }
         } else if (AppState.currentView === "faqs") {
-          detail = `<div class="space-y-3">
-            <details class="rounded-xl bg-slate-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-900">How do I use my Health Pass?</summary><p class="mt-2 text-sm text-slate-600">Sign in and open Health Pass to view your subscription and check-up credits.</p></details>
-            <details class="rounded-xl bg-slate-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-900">How do I request a reward?</summary><p class="mt-2 text-sm text-slate-600">Open Rewards to see the selected branch's pharmacy catalog. Requests require staff verification.</p></details>
-            <details class="rounded-xl bg-slate-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-900">Where can I find branch services?</summary><p class="mt-2 text-sm text-slate-600">Select a branch at the top of the page, then open Services.</p></details>
+          detail = `<div class="space-y-3">${window.ComdxFaqs.map(([question, answer]) => `
+            <details class="rounded-xl bg-slate-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-900">${this.escapeHTML(question)}</summary><p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">${this.escapeHTML(answer)}</p></details>`).join("")}
           </div>`;
+        }
+        if (["genealogy", "academy", "gallery", "certificates"].includes(AppState.currentView) && this.isSubscriberLocked()) {
+          detail = this.subscriberOnlyCard(`${page[0]} is`);
         }
         const actions = {
           about: `<button type="button" onclick="UIRenderer.navigateTo('services')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Explore services</button>`,
@@ -1222,7 +1238,7 @@
                 </span>
                 <h2 class="font-display text-2xl font-bold text-slate-900">Refer Friends &amp; Redeem Rewards</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
-                  Share your code for a new patient to enter during registration. Active subscribers earn <strong>600 CD Points</strong> for a direct referral and <strong>300 CD Points</strong> for an indirect referral when the account is created. Service claims require staff approval and branch availability.
+                  Share your code for a new patient to enter during registration. Active subscribers earn <strong>600 CD Points</strong> for a direct referral when the account is created. Service claims require staff approval and branch availability.
                 </p>
               </div>
 
@@ -1257,7 +1273,7 @@
           </div>
 
           <!-- Rewards catalog -->
-          <div class="space-y-4">
+          ${this.isSubscriberLocked() ? this.subscriberOnlyCard("Exchanging CD points is") : `<div class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 class="font-display text-xl font-bold text-slate-900">Exchange CD Points</h3>
@@ -1289,7 +1305,7 @@
                   </article>
                 `).join("") || '<p class="col-span-3 text-sm text-slate-500">No service rewards are currently listed.</p>'}
               </div>`}
-          </div>
+          </div>`}
 
           <!-- Patient's COMDX Pharmacy Redemption Requests (Pending / Approved / Rejected) -->
           ${isPatient && userClaims.length > 0 ? `
@@ -1340,8 +1356,8 @@
 
         if (!AppState.session.role) {
           container.innerHTML = this.buildAccountRequiredPreviewCard(
-            "Patient Notifications & Clinic Updates",
-            "Signed-in users receive real-time notifications for pharmacy claim approvals, lab advisories, and 12 free check-up reminders."
+            "Announcement and Notification",
+            "Sign in to read announcements from every branch, reward approvals, and check-up reminders."
           );
           return;
         }
@@ -1361,6 +1377,9 @@
             const icon = { direct: "mail", broadcast: "megaphone", general: "bell" }[kind];
             const attachment = notification.attachment;
             const href = this.attachmentHref(attachment);
+            const preview = href && /^image\/(png|jpe?g)$/i.test(attachment.type || "")
+              ? `<a href="${this.escapeHTML(href)}" target="_blank" rel="noopener"><img src="${this.escapeHTML(href)}" alt="${this.escapeHTML(attachment.name)}" loading="lazy" class="mt-2 max-h-[32rem] w-auto max-w-full rounded-lg border border-slate-200"></a>`
+              : "";
             const download = href
               ? `<a href="${this.escapeHTML(href)}" download="${this.escapeHTML(attachment.name)}" class="inline-block mt-2 text-xs font-semibold text-medical-700 underline">Download ${this.escapeHTML(attachment.name)}</a>`
               : attachment ? '<p class="mt-2 text-xs text-rose-700">Attachment unavailable.</p>' : "";
@@ -1379,6 +1398,7 @@
                 </button>
                 <div id="${detailsId}" class="notification-details" ${open ? "" : "hidden"}>
                   <p class="text-xs text-slate-600 whitespace-pre-wrap">${this.escapeHTML(notification.message)}</p>
+                  ${preview}
                   ${download}
                   ${notification.read ? "" : '<button type="button" data-notification-mark class="block mt-2 text-xs font-semibold text-medical-700 underline">Mark as read</button>'}
                 </div>
@@ -1388,7 +1408,7 @@
           <div class="max-w-3xl mx-auto space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="font-display text-xl font-bold text-slate-900">Notifications &amp; Clinic Advisories</h2>
+                <h2 class="font-display text-xl font-bold text-slate-900">Announcement and Notification</h2>
                 <p class="text-xs text-slate-500">Opening a notification automatically marks it as read.</p>
               </div>
               <button onclick="UIRenderer.markAllNotificationsRead()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition">

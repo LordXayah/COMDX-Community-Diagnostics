@@ -18,6 +18,7 @@ const branches = [
 
 const packages = [
   { id: "pkg-annual-999", name: "Annual Community Care Pass", category: "general", badge: "MOST POPULAR", regularPrice: 999, subscriberDiscountPct: 0, billing: "/ year", description: "12 free doctor check-ups and savings on diagnostic services.", inclusions: ["12 FREE Doctor Check-ups", "Up to 50% subscriber discount", "Referral medicine points"] },
+  { id: "pkg-premium-4999", name: "Annual Premium Health Pass", category: "general", badge: "PREMIUM ANNUAL SUBSCRIPTION", regularPrice: 4999, subscriberDiscountPct: 0, billing: "/ year", description: "A year of the basic Community Care Pass plus quarterly laboratory checks.", inclusions: ["Everything in the Annual Community Care Pass","Quarterly executive chemistry tests (Chem 10: fasting blood glucose, total cholesterol, triglycerides, LDL, VLDL, blood uric acid, blood urea nitrogen, serum creatinine, SGPT, alkaline phosphatase)","Quarterly kidney health check (creatinine clearance and routine urinalysis)","Quarterly anemia check (hematocrit and hemoglobin)","Privilege to travel in the COMDX health and wealth generation board for cash and point rewards"] },
   { id: "pkg-maternal-1500", name: "Mother & Child Wellness Bundle", category: "maternal", badge: "MATERNAL CARE", regularPrice: 1500, subscriberDiscountPct: 40, billing: "/ year", description: "Coordinated preventive care for mothers and children.", inclusions: ["Prenatal and wellness consultations", "Diagnostic screening", "Family care guidance"] },
   { id: "pkg-senior-1800", name: "Golden Years Senior Care Bundle", category: "senior", badge: "SENIOR WELLNESS", regularPrice: 1800, subscriberDiscountPct: 50, billing: "/ year", description: "Preventive screenings and physician support for older adults.", inclusions: ["12 FREE Doctor Check-ups", "Annual diagnostic tests", "Medication review"] },
   { id: "pkg-diag-2400", name: "Executive Diagnostic & Lab Bundle", category: "diagnostics", badge: "FULL DIAGNOSTICS", regularPrice: 2400, subscriberDiscountPct: 50, billing: "/ bundle", description: "A broad diagnostic bundle with discounted clinic services.", inclusions: ["CBC and chemistry panels", "ECG screening", "Physician review"] },
@@ -26,11 +27,11 @@ const packages = [
 ];
 
 const branchPackages = {
-  baguio: ["pkg-annual-999", "pkg-senior-1800", "pkg-diag-2400"],
-  "la-trinidad": ["pkg-annual-999", "pkg-maternal-1500", "pkg-diag-2400"],
-  cavite: ["pkg-annual-999", "pkg-maternal-1500", "pkg-family-3000"],
-  "la-union": ["pkg-annual-999", "pkg-senior-1800", "pkg-family-3000"],
-  pampanga: ["pkg-annual-999", "pkg-diag-2400", "pkg-family-3000"]
+  baguio: ["pkg-annual-999", "pkg-premium-4999", "pkg-senior-1800", "pkg-diag-2400"],
+  "la-trinidad": ["pkg-annual-999", "pkg-premium-4999", "pkg-maternal-1500", "pkg-diag-2400"],
+  cavite: ["pkg-annual-999", "pkg-premium-4999", "pkg-maternal-1500", "pkg-family-3000"],
+  "la-union": ["pkg-annual-999", "pkg-premium-4999", "pkg-senior-1800", "pkg-family-3000"],
+  pampanga: ["pkg-annual-999", "pkg-premium-4999", "pkg-diag-2400", "pkg-family-3000"]
 };
 
 const services = [
