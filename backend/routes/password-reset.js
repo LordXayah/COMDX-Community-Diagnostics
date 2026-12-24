@@ -1,14 +1,15 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { createHash, randomBytes } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
+import { mobileNumber } from "../services/notifier.js";
 import { withinLimit as consumeLimit } from "../services/rate-limit.js";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const tokenPattern = /^[a-f0-9]{64}$/;
-const invalidLink = "This reset link is invalid or expired. Request a new one.";
-const accepted = "If an account exists for this address, a reset link has been sent.";
+const invalidCode = "That code is wrong or has expired. Request a new one.";
+const CODE_MINUTES = 10;
+const MAX_ATTEMPTS = 5;
 
-export function passwordResetRoutes({ pool, mailer, secret }) {
+export function passwordResetRoutes({ pool, email: sendEmail, sms: sendSms, secret }) {
   const router = Router();
   router.use((_req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -16,35 +17,56 @@ export function passwordResetRoutes({ pool, mailer, secret }) {
   });
 
   const withinLimit = (kind, value, maximum, minutes) => consumeLimit(pool, secret, kind, value, maximum, minutes);
+  // A 6-digit code is short, so it is stored as a keyed hash that cannot be guessed from the database alone.
+  const hashCode = (address, code) => createHmac("sha256", secret).update(`reset:${address}:${code}`).digest("hex");
+  const readEmail = body => typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const unavailable = "Password reset is not configured. Contact the clinic.";
+
+  router.get("/reset-methods", (_req, res) => res.json({ email: Boolean(sendEmail), sms: Boolean(sendSms) }));
 
   router.post("/forgot-password", async (req, res) => {
-    if (!mailer) return res.status(503).json({ error: "Password reset is not configured. Contact the clinic." });
-    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-    if (email.length > 254 || !emailPattern.test(email)) {
+    if (!sendEmail && !sendSms) return res.status(503).json({ error: unavailable });
+    const address = readEmail(req.body);
+    const method = req.body?.method === "sms" ? "sms" : "email";
+    if (!(method === "sms" ? sendSms : sendEmail)) {
+      return res.status(503).json({ error: method === "sms" ? "Text message codes are not available yet. Choose email." : "Email codes are not available yet. Choose text message." });
+    }
+    if (address.length > 254 || !emailPattern.test(address)) {
       return res.status(400).json({ error: "Enter a valid email address." });
     }
     await pool.query("DELETE FROM password_reset_limits WHERE expires_at < now()");
     if (!await withinLimit("request-ip", req.ip, 10, 15) ||
-        !await withinLimit("request-email", email, 5, 15)) {
-      return res.status(429).json({ error: "Too many reset requests. Please try again later." });
+        !await withinLimit("request-email", address, 5, 15)) {
+      return res.status(429).json({ error: "Too many code requests. Please try again later." });
     }
     await pool.query("DELETE FROM password_reset_tokens WHERE expires_at < now()");
-    // Answer the same way whether or not the account exists, and do not wait for the mail server.
-    res.status(202).json({ message: accepted });
-    deliverResetLink(email).catch(() => console.error("Password reset email delivery failed."));
+    // Answer the same way whether or not the account exists, and do not wait for the provider.
+    res.status(202).json({
+      message: method === "sms"
+        ? "If an account exists with a mobile number for this email, a 6-digit code has been texted to it."
+        : "If an account exists for this address, a 6-digit code has been emailed to it."
+    });
+    deliverCode(address, method).catch(() => console.error("Password reset code delivery failed."));
   });
 
-  async function deliverResetLink(email) {
-    const token = randomBytes(32).toString("hex");
-    const hash = createHash("sha256").update(token).digest("hex");
-    const created = await pool.query(`
+  async function deliverCode(address, method) {
+    const found = await pool.query("SELECT id, phone FROM users WHERE lower(email) = $1", [address]);
+    const user = found.rows[0];
+    const number = method === "sms" ? mobileNumber(user?.phone) : null;
+    if (!user || (method === "sms" && !number)) return;
+    const code = String(randomInt(0, 1000000)).padStart(6, "0");
+    const hash = hashCode(address, code);
+    // Only the newest code works.
+    await pool.query("UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL", [user.id]);
+    await pool.query(`
       INSERT INTO password_reset_tokens (token_hash, user_id, email, expires_at)
-      SELECT $1, id, $2, now() + interval '15 minutes' FROM users WHERE lower(email) = $2
-      RETURNING token_hash
-    `, [hash, email]);
-    if (!created.rowCount) return;
+      VALUES ($1, $2, $3, now() + make_interval(mins => $4))
+      ON CONFLICT (token_hash) DO UPDATE SET expires_at = EXCLUDED.expires_at, used_at = NULL, attempts = 0
+    `, [hash, user.id, address, CODE_MINUTES]);
+    const text = `Your COMDX password reset code is ${code}. It expires in ${CODE_MINUTES} minutes. If you did not ask for it, ignore this message.`;
     try {
-      await mailer.sendReset(email, token);
+      if (method === "sms") await sendSms({ to: number, text });
+      else await sendEmail({ to: address, subject: "Your COMDX password reset code", text });
     } catch (error) {
       await pool.query("DELETE FROM password_reset_tokens WHERE token_hash = $1", [hash]);
       throw error;
@@ -52,39 +74,33 @@ export function passwordResetRoutes({ pool, mailer, secret }) {
   }
 
   router.post("/reset-password", async (req, res) => {
-    if (!mailer) return res.status(503).json({ error: "Password reset is not configured. Contact the clinic." });
-    const token = typeof req.body?.token === "string" ? req.body.token : "";
+    if (!sendEmail && !sendSms) return res.status(503).json({ error: unavailable });
+    const address = readEmail(req.body);
+    const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
     const password = typeof req.body?.password === "string" ? req.body.password : "";
-    if (!tokenPattern.test(token)) return res.status(400).json({ error: invalidLink });
+    if (!emailPattern.test(address) || !/^\d{6}$/.test(code)) return res.status(400).json({ error: invalidCode });
     if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
       return res.status(400).json({ error: "Choose a password with at least 8 characters and at most 72 UTF-8 bytes." });
     }
     await pool.query("DELETE FROM password_reset_limits WHERE expires_at < now()");
-    if (!await withinLimit("confirm-ip", req.ip, 20, 15)) {
+    if (!await withinLimit("confirm-ip", req.ip, 20, 15) || !await withinLimit("confirm-email", address, 10, 15)) {
       return res.status(429).json({ error: "Too many reset attempts. Please try again later." });
     }
 
-    const hash = createHash("sha256").update(token).digest("hex");
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const lookup = await client.query(`
-        SELECT user_id FROM password_reset_tokens
-        WHERE token_hash = $1 AND user_id IS NOT NULL AND used_at IS NULL AND expires_at > clock_timestamp()
-      `, [hash]);
-      if (!lookup.rows.length) {
-        await client.query("ROLLBACK");
-        return res.status(400).json({ error: invalidLink });
-      }
-      const userId = lookup.rows[0].user_id;
-      const user = await client.query("SELECT id, lower(email) AS email FROM users WHERE id = $1 FOR UPDATE", [userId]);
-      const locked = await client.query(`
-        SELECT user_id FROM password_reset_tokens
-        WHERE token_hash = $1 AND user_id = $2 AND email = $3 AND used_at IS NULL AND expires_at > clock_timestamp() FOR UPDATE
-      `, [hash, userId, user.rows[0]?.email || null]);
-      if (!user.rows.length || !locked.rows.length) {
-        await client.query("ROLLBACK");
-        return res.status(400).json({ error: invalidLink });
+      const user = await client.query("SELECT id FROM users WHERE lower(email) = $1 FOR UPDATE", [address]);
+      const userId = user.rows[0]?.id || null;
+      const current = await client.query(`
+        SELECT token_hash, attempts FROM password_reset_tokens
+        WHERE user_id = $1 AND email = $2 AND used_at IS NULL AND expires_at > clock_timestamp() FOR UPDATE
+      `, [userId, address]);
+      const token = current.rows[0];
+      if (!token || token.attempts >= MAX_ATTEMPTS || token.token_hash !== hashCode(address, code)) {
+        if (token) await client.query("UPDATE password_reset_tokens SET attempts = attempts + 1 WHERE token_hash = $1", [token.token_hash]);
+        await client.query("COMMIT");
+        return res.status(400).json({ error: invalidCode });
       }
       const passwordHash = await bcrypt.hash(password, 12);
       await client.query("UPDATE users SET password_hash = $1, auth_version = auth_version + 1, updated_at = now() WHERE id = $2", [passwordHash, userId]);

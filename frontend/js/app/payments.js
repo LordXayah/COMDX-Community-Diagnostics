@@ -10,7 +10,7 @@
 
       async initiateCheckout(packageId) {
         if (AppState.session.role !== "user") {
-          UIRenderer.openAccountRequiredModal("Please sign in or register as a patient to subscribe to care packages and unlock 12 free check-ups.");
+          UIRenderer.openAccountRequiredModal("Please sign in or register as a patient to subscribe to care packages and get subscriber discounts.");
           return;
         }
         const pkg = CatalogData.packages.find(item => item.id === packageId);

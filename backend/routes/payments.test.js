@@ -94,7 +94,7 @@ test("manual payments, branch scope, and admin rules work end to end", {
   for (const [, asset] of page.matchAll(/(?:src|href)="(\/(?:js|css)\/[^"]+)"/g)) {
     assert.equal(await anonymous.status(asset), 200, asset);
   }
-  for (const path of ["/admin.html", "/staff.html", "/patients.html", "/reset-password.html"]) {
+  for (const path of ["/admin.html", "/staff.html", "/patients.html"]) {
     assert.equal(await anonymous.status(path), 200, path);
   }
   assert.equal(await anonymous.status("/preview-server.js"), 404);
@@ -121,7 +121,7 @@ test("manual payments, branch scope, and admin rules work end to end", {
   // Registration
   const patient = client();
   const registration = {
-    name: "Maria Santos", email: "maria@example.test", username: "maria", password, phone: "09171234567", branchId: "baguio"
+    name: "Maria Santos", email: "maria@example.test", username: "maria", password, phone: "09171234567", branchId: "baguio", age: 30
   };
   assert.equal(await patient.status("/api/auth/register", "POST", registration), 400, "consent required");
   assert.equal(await patient.status("/api/auth/register", "POST", { ...registration, privacyConsent: true }), 400, "guidelines required");
@@ -193,19 +193,46 @@ test("manual payments, branch scope, and admin rules work end to end", {
   assert.equal(await owner.status(`/api/payments/${second.payment.id}/decision`, "POST", { decision: "Approved" }), 204);
   me = await patient.json("/api/bootstrap");
   assert.equal(me.sessionUser.isSubscribed, true);
-  assert.equal(me.sessionUser.points, 150);
-  assert.equal(me.userState.subscription.totalCheckups, 12);
+  assert.equal(me.sessionUser.points, 0, "subscribing gives no bonus points");
+  assert.equal(me.userState.subscription.totalCheckups, undefined);
 
-  // Free check-up: the credit is used only after the booking fee is approved
-  const checkup = await patient.json("/api/payments", "POST", {
+  // Free check-ups are not part of either Health Pass
+  assert.equal(await patient.status("/api/payments", "POST", {
     purpose: "booking", kind: "checkup", department: "General Medicine Check-up", date: tomorrow,
     method: "Clinic Over-the-Counter", proof: png("checkup-1")
-  });
-  assert.equal((await patient.json("/api/bootstrap")).userState.subscription.usedCheckups, 0);
-  assert.equal(await staff.status(`/api/payments/${checkup.payment.id}/decision`, "POST", { decision: "Approved" }), 204);
-  me = await patient.json("/api/bootstrap");
-  assert.equal(me.userState.subscription.usedCheckups, 1);
-  assert.equal(me.userState.medicalHistory.length, 1);
+  }), 400);
+
+  // A patient under 18 cannot sign in until an admin approves the consent form
+  const teen = client();
+  const minor = { ...registration, name: "Teen Patient", email: "teen@example.test", username: "teen", age: 15, privacyConsent: true, guidelinesAccepted: true };
+  assert.equal(await teen.status("/api/auth/register", "POST", minor), 400, "guardian required");
+  const guardian = { name: "Ana Parent", relationship: "Mother", phone: "09170000000", consentForm: png("consent") };
+  const applied = await teen.json("/api/auth/register", "POST", { ...minor, guardian });
+  assert.equal(applied.pendingApproval, true);
+  const credentials = { email: minor.email, password };
+  assert.equal(await teen.status("/api/auth/login", "POST", credentials), 403);
+  assert.equal((await teen.json("/api/bootstrap")).sessionUser, null);
+  assert.equal(await patient.status("/api/admin/minor-consents"), 403);
+  assert.equal(await staff.status("/api/admin/minor-consents"), 403);
+  assert.equal((await secondary.json("/api/admin/minor-consents")).requests.length, 0, "other branch");
+  let waiting = (await owner.json("/api/admin/minor-consents")).requests;
+  assert.equal(waiting.length, 1);
+  const review = `/api/admin/minor-consents/${waiting[0].id}`;
+  assert.equal((await owner(`${review}/file`)).status, 200);
+  assert.equal(await secondary.status(`${review}/file`), 404);
+  assert.equal(await secondary.status(`${review}/decision`, "POST", { decision: "Approved" }), 404);
+  assert.equal(await owner.status(`${review}/decision`, "POST", { decision: "Rejected" }), 400, "reason required");
+  assert.equal(await owner.status(`/api/admin/users/${waiting[0].id}/reactivate`, "POST"), 404, "only a review activates");
+  const rejected = await owner.json(`${review}/decision`, "POST", { decision: "Rejected", reason: "Form is not signed" });
+  assert.deepEqual(rejected, { status: "Rejected", emailSent: false });
+  const refused = await teen("/api/auth/login", "POST", credentials);
+  assert.equal(refused.status, 403);
+  // Registering again replaces the rejected request
+  await teen.json("/api/auth/register", "POST", { ...minor, guardian });
+  waiting = (await owner.json("/api/admin/minor-consents")).requests;
+  assert.equal(waiting.length, 1);
+  assert.equal(await owner.status(`/api/admin/minor-consents/${waiting[0].id}/decision`, "POST", { decision: "Approved" }), 200);
+  assert.equal(await teen.status("/api/auth/login", "POST", credentials), 200);
 
   // Genealogy: subscribers see the codes below them; non-subscribers can neither list nor redeem
   const join = async (name, email, referralCode) => {
@@ -274,8 +301,9 @@ test("manual payments, branch scope, and admin rules work end to end", {
   assert.equal(await owner.status("/api/state/admin", "PUT", { state: latest, version: latest.version }), 200, output);
   const removed = await archive("");
   assert.deepEqual(removed.map(row => row.title).sort(),
-    ["announcements: Clinic Staff", "notifications: Clinic Staff", `services: ${removedService.name}`].sort());
-  assert.ok(removed.every(row => row.person.includes("owner@example.test")), "deleter is named");
+    ["announcements: Clinic Staff", "notifications: Clinic Staff", `services: ${removedService.name}`, "users: Teen Patient"].sort());
+  // The replaced registration was removed by the applicant signing up again, so no admin is named on it.
+  assert.ok(removed.filter(row => row.title !== "users: Teen Patient").every(row => row.person.includes("owner@example.test")), "deleter is named");
 
   const event = await staff.json("/api/calendar-events", "POST", {
     title: "Archive me", date: "2027-03-01", startTime: "09:00", endTime: "10:00", audience: "All", location: "Lobby", topic: "Test", branchId: "baguio"

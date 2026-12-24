@@ -32,7 +32,7 @@
         navTransactions: "Transactions",
         navRewards: "Refer & Pharmacy",
         guestBadge: "Guest Preview",
-        guestBannerText: "You are viewing COMDX features in read-only mode. Sign in or register an account to subscribe, earn referral points, and claim 12 free check-ups.",
+        guestBannerText: "You are viewing COMDX features in read-only mode. Sign in or register an account to subscribe, and earn referral points.",
         signInNow: "Sign In / Register",
         backToHome: "Back to Home",
         landingIntro: "COMDX-1774 is a modern, community-centered digital network connecting community members to affordable healthcare for Filipino families. The network brings together clinical laboratory testing, ultrasound, health and wellness services, medical consultations, beauty services, naturopathy, gyms, sports coaches, mental health services, pharmacy and healthy food products, and other partners aligned with the COMDX-1774 vision, selected for subscribers.",
@@ -40,7 +40,6 @@
         guestPreviewBtn: "Preview as Guest",
         annualPassLabel: "Annual Community Care Pass",
         perYear: "/ year",
-        perk12Checkups: "12 FREE Doctor Check-ups per year (₱0 consultation fee)",
         perkDiscount: "Up to 50% Subscriber Discount on all diagnostic packages & lab tests",
         perkPoints: "+600 CD Points for a direct referral",
         perkRecords: "Digital Medical & Transaction History accessible 24/7",
@@ -78,13 +77,12 @@
         catSenior: "Senior Care",
         catDiagnostics: "Lab Diagnostics",
         selectPackageBtn: "Select & Subscribe",
-        freeCheckupTag: "12 FREE Check-ups Included",
         paymentPortalTitle: "COMDX Secure Payment Portal",
         guestModalTitle: "Member Account Required",
-        guestModalDesc: "You are currently browsing as a Guest. Please sign in or register an account to subscribe to packages, book free check-ups, view personal records, or redeem medicine points.",
+        guestModalDesc: "You are currently browsing as a Guest. Please sign in or register an account to subscribe to packages, view personal records, or redeem medicine points.",
         keepBrowsingBtn: "Continue Viewing",
         medHistoryTitle: "Patient Medical History & Clinical Records",
-        medHistorySub: "Complete log of your check-ups, vital signs, physician diagnoses, and laboratory findings.",
+        medHistorySub: "Complete log of your visits, vital signs, physician diagnoses, and laboratory findings.",
         txHistoryTitle: "Transaction History & Invoice Receipts",
         txHistorySub: "Track all your subscription payments, discounted lab services, and COMDX Pharmacy point redemptions."
       }
@@ -146,11 +144,9 @@
           subscribersCount: 168,
           description: "Comprehensive prenatal and pediatric diagnostic panel with pelvic ultrasound and lab workup.",
           inclusions: [
-            "Includes 12 FREE OB-GYN & Pediatric Check-ups",
             "2x Pelvic / Prenatal Ultrasound Sessions",
             "Complete Prenatal Lab Panel (CBC, Blood Typing, Urinalysis)",
-            "1x Newborn / Pediatric Wellness Assessment",
-            "+200 Bonus Medicine Points upon enrollment"
+            "1x Newborn / Pediatric Wellness Assessment"
           ],
           highlight: false
         },
@@ -167,11 +163,9 @@
           subscribersCount: 235,
           description: "Designed for adults aged 60+ focusing on cardiovascular, metabolic, and kidney health.",
           inclusions: [
-            "Includes 12 FREE Geriatric & Internal Medicine Check-ups",
             "12-Lead Electrocardiogram (ECG)",
             "Lipid Profile, Fasting Blood Sugar (FBS) & Uric Acid",
-            "Creatinine & Kidney Function Screening",
-            "+250 Bonus Medicine Points for maintenance meds"
+            "Creatinine & Kidney Function Screening"
           ],
           highlight: false
         },
@@ -186,13 +180,11 @@
           subscriberDiscountPct: 50,
           billing: "/ bundle",
           subscribersCount: 194,
-          description: "Full-body annual laboratory workup and imaging paired with 12 annual doctor consultations.",
+          description: "Full-body annual laboratory workup and imaging.",
           inclusions: [
-            "Includes 12 FREE Specialist & GP Check-ups",
             "Full Blood Chemistry (Liver, Kidney, Lipid, HbA1c)",
             "Chest X-Ray (PA View) & Thyroid Panel (TSH)",
-            "Complete Urinalysis & Fecalysis",
-            "+350 Bonus Medicine Points upon enrollment"
+            "Complete Urinalysis & Fecalysis"
           ],
           highlight: false
         },
@@ -207,13 +199,11 @@
           subscriberDiscountPct: 30,
           billing: "/ year",
           subscribersCount: 129,
-          description: "Cover up to 4 household members under one shared annual subscription with 12 free check-ups each.",
+          description: "Cover up to 4 household members under one shared annual subscription.",
           inclusions: [
-            "12 FREE Check-ups per Family Member (up to 4 members)",
             "4x Annual CBC, Urinalysis & Blood Sugar Tests",
             "Shared Family Medicine Points Wallet",
-            "24/7 Teleconsultation Hotline Access",
-            "+400 Bonus Medicine Points upon enrollment"
+            "24/7 Teleconsultation Hotline Access"
           ],
           highlight: false
         },
@@ -230,11 +220,9 @@
           subscribersCount: 146,
           description: "Targeted monitoring for hypertension and diabetes management with quarterly lab tests.",
           inclusions: [
-            "Includes 12 FREE Doctor Check-ups & BP Monitoring",
             "Quarterly HbA1c & Fasting Blood Glucose Tests",
             "12-Lead ECG & Complete Lipid Profile",
-            "Dietary & Lifestyle Counseling Session",
-            "+250 Bonus Medicine Points upon enrollment"
+            "Dietary & Lifestyle Counseling Session"
           ],
           highlight: false
         }
@@ -301,8 +289,8 @@
         packageIds: ["pkg-annual-999", "pkg-premium-4999", "pkg-senior-1800", "pkg-diag-2400"],
         services: [
           { id: "baguio-consult", name: "General Physician Consultation", description: "In-person assessment, health counseling, and a personalized care plan.", details: "Approx. 30 minutes · General Medicine", price: 650, icon: "stethoscope" },
-          { id: "baguio-cbc", name: "Complete Blood Count", description: "Routine blood screening to support your preventive health check.", details: "Laboratory test · Fasting not required", price: 480, icon: "test-tube-2" },
-          { id: "baguio-ecg", name: "12-Lead ECG", description: "A resting electrocardiogram recording for your physician to review.", details: "Diagnostic test · Approx. 15 minutes", price: 700, icon: "heart-pulse" }
+          { id: "baguio-cbc", name: "Complete Blood Count", description: "Routine blood screening to support your preventive health check.", details: "Laboratory test · Fasting not required", price: 250, icon: "test-tube-2" },
+          { id: "baguio-ecg", name: "12-Lead ECG", description: "A resting electrocardiogram recording for your physician to review.", details: "Diagnostic test · Approx. 15 minutes", price: 400, icon: "heart-pulse" }
         ]
       },
       "la-trinidad": {
@@ -313,7 +301,7 @@
         services: [
           { id: "trinidad-consult", name: "Family Medicine Consultation", description: "Primary care consultation for adults and children, with follow-up guidance.", details: "Approx. 30 minutes · Family Medicine", price: 600, icon: "stethoscope" },
           { id: "trinidad-prenatal", name: "Prenatal Ultrasound", description: "Prenatal imaging appointment with a written report for your provider.", details: "By appointment · Bring referral if available", price: 1450, icon: "scan-heart" },
-          { id: "trinidad-cbc", name: "Complete Blood Count", description: "Routine blood screening available for preventive and prenatal care.", details: "Laboratory test · Fasting not required", price: 450, icon: "test-tube-2" }
+          { id: "trinidad-cbc", name: "Complete Blood Count", description: "Routine blood screening available for preventive and prenatal care.", details: "Laboratory test · Fasting not required", price: 250, icon: "test-tube-2" }
         ]
       },
       cavite: {
@@ -335,7 +323,7 @@
         services: [
           { id: "launion-consult", name: "General Physician Consultation", description: "Primary care assessment and care recommendations for your health needs.", details: "Approx. 30 minutes · General Medicine", price: 600, icon: "stethoscope" },
           { id: "launion-urinalysis", name: "Urinalysis", description: "Routine urine screening with results for your healthcare provider.", details: "Laboratory test · Midstream sample recommended", price: 250, icon: "flask-conical" },
-          { id: "launion-ecg", name: "12-Lead ECG", description: "A resting electrocardiogram recording for physician review.", details: "Diagnostic test · Approx. 15 minutes", price: 680, icon: "heart-pulse" }
+          { id: "launion-ecg", name: "12-Lead ECG", description: "A resting electrocardiogram recording for physician review.", details: "Diagnostic test · Approx. 15 minutes", price: 400, icon: "heart-pulse" }
         ]
       },
       pampanga: {

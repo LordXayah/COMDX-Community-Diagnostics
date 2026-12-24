@@ -142,7 +142,6 @@
         const patient = {
           ...result.user,
           referrals: [],
-          checkupsUsed: "0 / 0",
           points: 0
         };
 
@@ -560,7 +559,6 @@
             subscribersCount: 0,
             description,
             inclusions: [
-              "Includes 12 FREE Doctor Check-ups",
               `Up to ${subscriberDiscountPct}% Subscriber Discount Applied`,
               "Priority Clinic Diagnostic Lane"
             ],
@@ -695,7 +693,6 @@
           ...result.user,
           name,
           email,
-          checkupsUsed: "N/A",
           points: 0
         });
         const saved = AppState.isMainAdmin() ? await AppState.saveAdminData() : true;
@@ -732,7 +729,6 @@
             ...result.user,
             name,
             email,
-            checkupsUsed: "N/A",
             points: 0
           });
           const saved = await AppState.saveAdminData();

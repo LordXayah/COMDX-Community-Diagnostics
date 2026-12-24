@@ -183,7 +183,7 @@ const ClinicController = {
   },
 
   async deleteAppointment(id) {
-    if (!window.confirm("Delete this appointment? Free check-up credits are not automatically refunded.")) return;
+    if (!window.confirm("Delete this appointment?")) return;
     try {
       await ComdxApi.deleteAppointment(id);
       UIRenderer.showToast("Appointment deleted.", "success");

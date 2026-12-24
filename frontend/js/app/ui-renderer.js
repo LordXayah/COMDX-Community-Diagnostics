@@ -134,6 +134,8 @@
         if (viewName === "calendar") void CalendarController.load();
         if (viewName === "messages" || viewName === "clinic-operations") ClinicController.open(viewName);
         if (viewName === "records") void RecordsController.load();
+        if (viewName === "minors") void MinorController.load();
+        else if (AppState.session.role === "admin") void MinorController.refreshBadge();
         if (viewName === "payments") void PaymentController.loadView();
         else if (AppState.session.role === "staff" || AppState.session.role === "admin") void PaymentController.refreshBadge();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -351,7 +353,7 @@
         const views = [
           "landing", "auth", "services", "packages", "profile", "dashboard", "medical",
           "transactions", "referrals", "notifications", "messages", "clinic-operations",
-          "staff-queue", "payments", "records", "admin-analytics", "admin-crud", "calendar", "info"
+          "staff-queue", "payments", "records", "minors", "admin-analytics", "admin-crud", "calendar", "info"
         ];
         const infoViews = ["about", "products", "service", "partners", "genealogy", "jobs", "business",
           "infomercials", "academy", "gallery", "certificates", "faqs", "customer-care"];
@@ -971,8 +973,8 @@
 
         if (AppState.session.role !== "user") {
           container.innerHTML = this.buildAccountRequiredPreviewCard(
-            "Digital Health Pass & 12 Free Annual Check-ups",
-            "Active COMDX subscribers receive a Digital Health Pass with 12 FREE doctor check-up credits per year and automatic up to 50% discounts on diagnostic services."
+            "Digital Health Pass",
+            "Active COMDX subscribers receive a Digital Health Pass and up to 50% discounts on diagnostic services."
           );
           return;
         }
@@ -984,9 +986,9 @@
               <div class="w-16 h-16 rounded-2xl bg-medical-50 text-medical-600 flex items-center justify-center mx-auto">
                 <i data-lucide="id-card" class="w-8 h-8"></i>
               </div>
-              <h2 class="font-display text-2xl font-bold text-slate-900">Activate Your 12 Free Check-ups Pass</h2>
+              <h2 class="font-display text-2xl font-bold text-slate-900">Activate Your Health Pass</h2>
               <p class="text-sm text-slate-600 leading-relaxed">
-                Hello, <strong>${UIRenderer.escapeHTML(user.name)}</strong>! Avail our <strong>₱999 Annual Community Care Pass</strong> to unlock <strong>12 FREE doctor check-ups</strong> this year plus <strong>up to 50% subscriber discounts</strong> on all diagnostic packages.
+                Hello, <strong>${UIRenderer.escapeHTML(user.name)}</strong>! Avail our <strong>₱999 Annual Community Care Pass</strong> for a year of care and <strong>up to 50% subscriber discounts</strong>.
               </p>
               <button onclick="PaymentController.initiateCheckout('pkg-annual-999')" class="px-6 py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-bold text-sm shadow-md transition">
                 Subscribe to ₱999 Annual Pass Now
@@ -995,17 +997,15 @@
             <section class="mx-auto mt-5 max-w-2xl space-y-4 rounded-3xl border border-dashed border-slate-300 bg-white p-6" aria-labelledby="healthPassPreviewTitle">
               <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Preview · View only</p>
               <h3 id="healthPassPreviewTitle" class="font-display text-lg font-bold text-slate-900">Digital Health Pass</h3>
-              <p class="text-sm text-slate-600">Free check-ups remaining: <strong>0 of 12</strong>. Subscribers book them here.</p>
               <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">${CatalogData.packages.find(pkg => pkg.id === "pkg-annual-999").inclusions.map(item => `<li>${this.escapeHTML(item)}</li>`).join("")}</ul>
-              <button type="button" disabled class="w-full cursor-not-allowed rounded-xl bg-medical-600 px-4 py-3 text-sm font-bold text-white opacity-50">Book a free check-up (subscribers only)</button>
+              <button type="button" disabled class="w-full cursor-not-allowed rounded-xl bg-medical-600 px-4 py-3 text-sm font-bold text-white opacity-50">Book a service with your discount (subscribers only)</button>
             </section>
           `;
           return;
         }
 
         const sub = user.subscription;
-        const remainingCheckups = Math.max(0, sub.totalCheckups - sub.usedCheckups);
-        const progressPct = Math.round((remainingCheckups / sub.totalCheckups) * 100);
+        const pass = CatalogData.packages.find(pkg => pkg.id === sub.packageId) || CatalogData.packages.find(pkg => pkg.id === "pkg-annual-999");
 
         container.innerHTML = `
           <div class="health-pass-layout grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1013,15 +1013,15 @@
               <div class="health-pass-card rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 text-white p-6 shadow-xl">
                 <div class="health-pass-header flex items-center justify-between border-b border-white/15 pb-4">
                   <div class="health-pass-brand flex items-center gap-2.5">
-                    <div class="health-pass-icon w-9 h-9 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center">
-                      <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                    <div class="health-pass-icon w-12 h-9 rounded-xl bg-white p-1 flex items-center justify-center">
+                      <img src="/assets/comdx-icon.svg" alt="" class="w-full h-full object-contain">
                     </div>
                     <div>
                       <div class="health-pass-title font-display font-bold text-sm">COMDX HEALTH PASS</div>
                       <div class="health-pass-subtitle text-[11px] text-emerald-300 font-semibold">UP TO 50% SERVICE DISCOUNT ACTIVE</div>
                     </div>
                   </div>
-                  <span class="health-pass-badge px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950 text-[10px] font-extrabold uppercase">12 CHECK-UPS</span>
+                  <span class="health-pass-badge px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950 text-[10px] font-extrabold uppercase">ACTIVE</span>
                 </div>
 
                 <div class="health-pass-body py-4 space-y-3">
@@ -1039,17 +1039,6 @@
                       <div class="font-semibold">${UIRenderer.escapeHTML(sub.validUntil)}</div>
                     </div>
                   </div>
-
-                  <div class="health-pass-progress bg-white/10 rounded-2xl p-3.5 space-y-2 border border-white/15">
-                    <div class="health-pass-progress-label flex items-center justify-between text-xs">
-                      <span class="font-semibold text-emerald-200">Annual Free Check-ups</span>
-                      <span class="font-display font-extrabold text-base text-white">${remainingCheckups} / ${UIRenderer.escapeHTML(sub.totalCheckups)} Left</span>
-                    </div>
-                    <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">
-                      <div class="h-full bg-emerald-400 rounded-full transition-all" style="width: ${progressPct}%"></div>
-                    </div>
-                    <p class="text-[11px] text-medical-100">${UIRenderer.escapeHTML(sub.usedCheckups)} used &bull; ${remainingCheckups} remaining (₱0.00 fee per visit)</p>
-                  </div>
                 </div>
 
                 <div class="health-pass-footer pt-3 border-t border-white/15 flex items-center justify-between text-xs">
@@ -1060,41 +1049,15 @@
             </div>
 
             <div class="health-pass-right lg:col-span-7 space-y-6">
-              <div class="health-pass-booking bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <h3 class="font-display text-lg font-bold text-slate-900">Book a FREE Clinic Check-up</h3>
-                    <p class="text-xs text-slate-500">Uses 1 of your 12 annual free check-up credits (₱0.00 consultation fee).</p>
-                  </div>
-                  <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">${remainingCheckups} Credits Left</span>
-                </div>
-
-                <form onsubmit="PharmacyController.bookFreeCheckup(event)" class="health-pass-booking-form grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Preferred Date</label>
-                    <input type="date" id="checkupDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-medical-500" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Clinic Department</label>
-                    <select id="checkupDept" onchange="this.nextElementSibling.textContent = 'Selected: ' + this.options[this.selectedIndex].textContent" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-medical-500">
-                      <option>General Medicine Check-up</option>
-                      <option>Annual CBC &amp; Urinalysis Review</option>
-                      <option>OB-GYN / Maternal Consult</option>
-                      <option>Senior Care &amp; BP Monitoring</option>
-                    </select>
-                    <p aria-hidden="true" class="mt-1 text-xs text-slate-600">Selected: General Medicine Check-up</p>
-                  </div>
-                  <div class="flex items-end">
-                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-xs transition shadow-xs">
-                      Use 1 Free Credit
-                    </button>
-                  </div>
-                </form>
+              <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
+                <h3 class="font-display text-lg font-bold text-slate-900">${this.escapeHTML(sub.packageName || pass.name)} inclusions</h3>
+                <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">${pass.inclusions.map(item => `<li>${this.escapeHTML(item)}</li>`).join("")}</ul>
+                <button type="button" onclick="UIRenderer.navigateTo('services')" class="rounded-xl bg-medical-600 hover:bg-medical-700 px-4 py-2.5 text-xs font-semibold text-white">Book a service</button>
               </div>
 
               <div class="health-pass-visits bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
                 <div class="flex items-center justify-between">
-                  <h4 class="font-display font-bold text-sm text-slate-900">Booked Free Check-up Visits</h4>
+                  <h4 class="font-display font-bold text-sm text-slate-900">Booked Visits</h4>
                   <button onclick="UIRenderer.navigateTo('medical')" class="text-xs text-medical-700 font-semibold hover:underline">Full Medical History &rarr;</button>
                 </div>
                 <div class="space-y-2.5">
@@ -1160,15 +1123,15 @@
 
             <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
               <div class="flex items-center justify-between">
-                <h3 class="font-display font-bold text-base text-slate-900">Clinical Check-ups &amp; Diagnostic Reports (${records.length})</h3>
-                <button onclick="UIRenderer.navigateTo('dashboard')" class="px-3.5 py-2 rounded-xl bg-medical-600 hover:bg-medical-700 text-white text-xs font-semibold transition">
-                  + Book Free Check-up
+                <h3 class="font-display font-bold text-base text-slate-900">Clinical Records &amp; Diagnostic Reports (${records.length})</h3>
+                <button onclick="UIRenderer.navigateTo('services')" class="px-3.5 py-2 rounded-xl bg-medical-600 hover:bg-medical-700 text-white text-xs font-semibold transition">
+                  + Book a Service
                 </button>
               </div>
 
               ${records.length === 0 ? `
                 <div class="text-center py-8 text-xs text-slate-500">
-                  No clinical records logged yet. Book one of your 12 free check-ups to begin your digital health chart.
+                  No clinical records logged yet.
                 </div>
               ` : `
                 <div class="space-y-4">
@@ -2346,7 +2309,6 @@
                       <th class="py-3.5 px-5">Subscribed / Expires</th>
                       <th class="py-3.5 px-5">Referrals</th>
                       <th class="py-3.5 px-5">Renewals</th>
-                      <th class="py-3.5 px-5">Check-up Credits</th>
                       <th class="py-3.5 px-5">Points Balance</th>
                       <th class="py-3.5 px-5 text-right">Status / Actions</th>
                     </tr>
@@ -2354,7 +2316,7 @@
                   <tbody class="divide-y divide-slate-100 text-xs">
                     ${filteredUsers.length === 0 ? `
                       <tr>
-                        <td colspan="11" class="py-8 px-5 text-center text-slate-500">
+                        <td colspan="10" class="py-8 px-5 text-center text-slate-500">
                           No matching records found for "${AppState.adminUserSearch}".
                         </td>
                       </tr>
@@ -2381,7 +2343,6 @@
                         </td>
                         <td class="py-3.5 px-5 text-center font-semibold text-slate-700">${(u.referrals || []).length || u.referralCount || 0}</td>
                         <td class="py-3.5 px-5 text-center font-semibold text-slate-700">${UIRenderer.escapeHTML(u.renewalCount || 0)}</td>
-                        <td class="py-3.5 px-5 text-slate-600 font-medium">${UIRenderer.escapeHTML(u.checkupsUsed || 'N/A')}</td>
                         <td class="py-3.5 px-5 font-bold text-medical-700">${UIRenderer.escapeHTML(u.points || 0)} pts</td>
                         <td class="py-3.5 px-5 text-right whitespace-nowrap">
                           <div class="inline-flex flex-col items-end gap-1.5">
@@ -2389,7 +2350,7 @@
                               ${u.role === "user" && u.isSubscribed && !UIRenderer.isSubscriptionActive(u) ? "Expired" : this.escapeHTML(u.status || "Active")}
                             </span>
                             ${u.role === "user" && AppState.isMainAdmin() ? `<button type="button" onclick="AdminController.openDirectMessage('${this.escapeHTML(u.email)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold">Notify</button>` : ""}
-                            ${AppState.isMainAdmin() && u.id !== AppState.session.user.id
+                            ${AppState.isMainAdmin() && u.id !== AppState.session.user.id && !["Pending Approval", "Rejected"].includes(u.status)
                               ? u.status === "Inactive"
                                 ? `<button type="button" onclick="AdminController.setAccountActive('${this.escapeHTML(u.id)}', true)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">Reactivate</button>`
                                 : `<button type="button" onclick="AdminController.setAccountActive('${this.escapeHTML(u.id)}', false)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">Deactivate</button>`

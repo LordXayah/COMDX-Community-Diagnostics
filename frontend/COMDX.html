@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COMDX-1774 Community Healthcare Network System</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/comdx-icon.svg">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -35,9 +36,7 @@
       <!-- Clinic Brand Header inside Sidebar -->
       <div id="sidebarBrand" class="h-16 px-4 border-b border-slate-200 flex items-center justify-between shrink-0">
         <div onclick="UIRenderer.navigateTo('landing')" class="flex items-center gap-1 sm:gap-3 cursor-pointer">
-          <div id="sidebarBrandIcon" class="w-10 h-10 lg:w-9 lg:h-9 rounded-xl bg-gradient-to-br from-medical-600 to-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
-            <i data-lucide="heart-pulse" class="w-5 h-5"></i>
-          </div>
+          <img id="sidebarBrandIcon" src="/assets/comdx-icon.svg" alt="" class="w-12 h-10 object-contain shrink-0">
           <div>
             <div class="flex items-center gap-1.5">
               <span id="sidebarBrandName" class="font-display font-extrabold text-lg tracking-tight text-slate-900">COMDX-1774</span>
@@ -111,6 +110,11 @@
             <button onclick="UIRenderer.navigateTo('admin-analytics')" data-nav="admin-analytics" class="sidebar-nav-btn">
               <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
               <span>Analytics</span>
+            </button>
+            <button type="button" onclick="UIRenderer.navigateTo('minors')" data-nav="minors" class="sidebar-nav-btn">
+              <i data-lucide="user-check" class="w-4 h-4 shrink-0"></i>
+              <span>Minor approvals</span>
+              <span id="minorPendingBadge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">0</span>
             </button>
             <button type="button" id="recordsNav" onclick="UIRenderer.navigateTo('records')" data-nav="records" class="hidden sidebar-nav-btn">
               <i data-lucide="archive" class="w-4 h-4 shrink-0"></i>
@@ -275,7 +279,7 @@
                     <li>600 CD points for direct referrals, redeemable for services, products, and rewards</li>
                     <li>Digital medical and transaction history accessible 24/7</li>
                   </ul>
-                  <p class="mt-3 text-emerald-100">Benefits are listed from the amendment; existing checkout and check-up credits may differ. Confirm benefits and availability with your branch.</p>
+                  <p class="mt-3 text-emerald-100">Benefits are listed from the amendment; existing checkout prices may differ. Confirm benefits and availability with your branch.</p>
                 </details>
               </div>
             </div>
@@ -448,9 +452,7 @@
 
             <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-200 p-6 sm:p-8">
               <div class="text-center mb-6 space-y-1">
-                <div class="w-12 h-12 rounded-2xl bg-medical-50 text-medical-600 flex items-center justify-center mx-auto mb-2">
-                  <i data-lucide="shield-check" class="w-6 h-6"></i>
-                </div>
+                <img src="/assets/comdx-logo.svg" alt="COMDX-1774 Community Healthcare Network System, 2011" class="w-full max-w-[16rem] h-auto mx-auto mb-3">
                 <h2 class="font-display text-xl font-bold text-slate-900">COMDX Clinic Portal</h2>
                 <p class="text-xs text-slate-500" data-i18n="mottoBadge">Accessible Care, Empowered Communities</p>
               </div>
@@ -489,14 +491,38 @@
 
               <form id="forgotPasswordForm" onsubmit="AuthController.handleForgotPassword(event)" class="hidden space-y-4">
                 <h3 class="font-display font-bold text-slate-900">Reset your password</h3>
-                <p class="text-xs text-slate-600">Enter your account email. If an account exists, we will send a reset link.</p>
+                <p class="text-xs text-slate-600">Enter your account email and choose where to receive your 6-digit code.</p>
                 <div>
                   <label for="resetRequestEmail" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Email address</label>
-                  <input type="email" id="resetRequestEmail" autocomplete="email" maxlength="254" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none" />
+                  <input type="email" id="resetRequestEmail" autocomplete="email" maxlength="254" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none bg-white" />
                 </div>
+                <fieldset class="space-y-2 text-sm text-slate-700">
+                  <legend class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Send my code by</legend>
+                  <label class="flex items-center gap-2"><input type="radio" name="resetMethod" value="email" checked> Email</label>
+                  <label class="flex items-center gap-2"><input type="radio" name="resetMethod" value="sms"> Text message to my contact number</label>
+                </fieldset>
                 <p id="resetRequestStatus" role="status" aria-live="polite" class="text-xs text-slate-600"></p>
-                <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm">Send reset link</button>
+                <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm">Send code</button>
                 <button type="button" onclick="AuthController.switchAuthTab('login')" class="text-xs font-semibold text-medical-700 underline">Back to sign in</button>
+              </form>
+
+              <form id="resetCodeForm" onsubmit="AuthController.handleResetCode(event)" class="hidden space-y-4">
+                <h3 class="font-display font-bold text-slate-900">Enter your code</h3>
+                <p id="resetCodeStatus" role="status" aria-live="polite" class="text-xs text-slate-600"></p>
+                <div>
+                  <label for="resetCode" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">6-digit code</label>
+                  <input type="text" id="resetCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none bg-white tracking-[0.5em] text-center" />
+                </div>
+                <div>
+                  <label for="resetPassword" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">New password</label>
+                  <input type="password" id="resetPassword" autocomplete="new-password" minlength="8" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none bg-white" />
+                </div>
+                <div>
+                  <label for="resetPasswordAgain" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Repeat new password</label>
+                  <input type="password" id="resetPasswordAgain" autocomplete="new-password" minlength="8" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none bg-white" />
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm">Change password</button>
+                <button type="button" onclick="AuthController.openForgotPassword()" class="text-xs font-semibold text-medical-700 underline">Send a new code</button>
               </form>
 
               <div id="loginRoles" class="hidden mt-4 border-t border-slate-100 pt-4">
@@ -529,6 +555,34 @@
                   <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5" data-i18n="emailLabel">Email Address</label>
                   <input type="email" id="regEmail" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="maria@example.com" />
                 </div>
+                <div>
+                  <label for="regAge" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Age of the patient</label>
+                  <input type="number" id="regAge" min="1" max="125" step="1" inputmode="numeric" required oninput="MinorController.toggleGuardianFields()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none bg-white" />
+                </div>
+                <fieldset id="guardianFields" disabled class="hidden space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                  <p class="text-xs text-amber-900"><strong>Under 18:</strong> a parent or guardian must give consent. An admin checks the form before the account can be used.</p>
+                  <div>
+                    <label for="guardianName" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Parent or guardian's full name</label>
+                    <input type="text" id="guardianName" minlength="2" maxlength="160" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none bg-white" />
+                  </div>
+                  <div>
+                    <label for="guardianRelationship" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Relationship</label>
+                    <select id="guardianRelationship" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none bg-white">
+                      <option value="" selected disabled>Select</option>
+                      <option>Mother</option>
+                      <option>Father</option>
+                      <option>Legal guardian</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="guardianPhone" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Parent or guardian's phone number</label>
+                    <input type="tel" id="guardianPhone" minlength="6" maxlength="40" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 text-sm outline-none bg-white" />
+                  </div>
+                  <div>
+                    <label for="guardianForm" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Signed consent form (PNG, JPG or PDF, up to 2 MB)</label>
+                    <input type="file" id="guardianForm" accept="image/png,image/jpeg,application/pdf" required class="block w-full text-xs text-slate-600" />
+                  </div>
+                </fieldset>
                 <div>
                   <label for="regPhone" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Phone Number</label>
                   <input type="tel" id="regPhone" autocomplete="tel" minlength="6" maxlength="40" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none" placeholder="09XX XXX XXXX" />
@@ -572,10 +626,10 @@
                   <span data-i18n="mottoBadge">Accessible Care, Empowered Communities</span>
                 </div>
                 <h2 class="font-display text-xl sm:text-3xl font-extrabold tracking-tight leading-tight" data-i18n="promoHeadline">
-                  Annual Community Care Pass — ₱999/Year (12 FREE Check-ups + Up to 50% Discounts!)
+                  Annual Community Care Pass — ₱999/Year (Up to 50% Discounts)
                 </h2>
                 <p class="text-medical-100 text-xs sm:text-sm max-w-2xl leading-relaxed" data-i18n="promoSubheadline">
-                  Avail our ₱999 annual subscription and receive 12 FREE doctor check-ups for the year, up to 50% subscriber discount on all diagnostic lab bundles, and referral points exchangeable for medicines at COMDX Pharmacy.
+                  Avail our ₱999 annual subscription and receive a year of care, up to 50% subscriber discount on all diagnostic lab bundles, and referral points exchangeable for medicines at COMDX Pharmacy.
                 </p>
                 <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
                   <button onclick="PaymentController.initiateCheckout('pkg-annual-999')" class="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2">
@@ -594,9 +648,9 @@
                   <span class="text-[11px] uppercase tracking-wider text-emerald-200 font-bold" data-i18n="includedBenefitLabel">Included Perks</span>
                   <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-xs font-bold">₱999 / year</span>
                 </div>
-                <div class="text-lg sm:text-xl font-display font-extrabold" data-i18n="twelveCheckupsTitle">12 Free Check-ups / Year</div>
+                <div class="text-lg sm:text-xl font-display font-extrabold" data-i18n="twelveCheckupsTitle">Care throughout the year</div>
                 <ul class="space-y-1.5 text-xs text-medical-100">
-                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet1">12 General Physician Consultations (₱0 fee)</span></li>
+                  <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet1">Basic nursing care and vital signs</span></li>
                   <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet2">Up to 50% Off All Lab &amp; Diagnostic Services</span></li>
                   <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i> <span data-i18n="bullet3">+600 CD Points for direct referrals</span></li>
                 </ul>
@@ -607,7 +661,7 @@
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h3 class="font-display text-lg sm:text-xl font-bold text-slate-900" data-i18n="packagesSectionTitle">Diagnostic Packages &amp; Subscription Bundles</h3>
-              <p class="text-xs sm:text-sm text-slate-500" data-i18n="packagesSectionSub">Subscribe to the ₱999 Annual Pass to unlock 12 free check-ups and up to 50% subscriber discounts below.</p>
+              <p class="text-xs sm:text-sm text-slate-500" data-i18n="packagesSectionSub">Subscribe to the ₱999 Annual Pass to unlock up to 50% subscriber discounts below.</p>
               <p id="branchPackageNote" class="mt-1 text-[11px] font-semibold text-medical-700"></p>
             </div>
 
@@ -624,7 +678,7 @@
         </section>
 
         <!-- =============================================================== -->
-        <!-- VIEW 3: HEALTH PASS (12 Check-up Credits & Booking)             -->
+        <!-- VIEW 3: HEALTH PASS             -->
         <!-- =============================================================== -->
         <section id="view-dashboard" class="hidden fade-in space-y-6">
           <div id="dashboardContent"></div>
@@ -666,6 +720,14 @@
 
         <section id="view-payments" class="hidden fade-in space-y-6">
           <div id="paymentsContent" class="space-y-6"></div>
+        </section>
+
+        <section id="view-minors" class="hidden fade-in space-y-4">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Minor approvals</h2>
+            <p class="text-xs text-slate-500">Patients under 18 who are waiting for their parent or guardian consent form to be checked.</p>
+          </div>
+          <div id="minorsContent" class="space-y-3"></div>
         </section>
 
         <section id="view-records" class="hidden fade-in space-y-4">
@@ -842,7 +904,7 @@
       <div class="space-y-2">
         <h3 class="font-display text-xl font-bold text-slate-900">Account Required</h3>
         <p id="accountRequiredReason" class="text-sm text-slate-600 leading-relaxed">
-          Please sign in or register to subscribe, book free check-ups, view personal records, and redeem medicine points.
+          Please sign in or register to subscribe, view personal records, and redeem medicine points.
         </p>
       </div>
       <div class="flex flex-col sm:flex-row gap-3 pt-2">
@@ -884,6 +946,7 @@
   <script src="/js/app/ui-renderer.js"></script>
   <script src="/js/app/payments.js"></script>
   <script src="/js/app/records.js"></script>
+  <script src="/js/app/minors.js"></script>
   <script src="/js/app/main.js"></script>
   <script src="/js/clinic.js"></script>
 </body>

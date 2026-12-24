@@ -82,19 +82,21 @@ Main Admins can deactivate and reactivate any other account. To create a Main Ad
 
 ## Password recovery
 
-Patients, staff, and administrators can select **Forgot password?** on the sign-in screen and enter their account email. If an account exists, the email link allows them to choose a new password; passwords cannot be viewed or recovered. Links expire after 15 minutes, can be used once, and are invalidated when the account email changes or another reset succeeds. A successful reset signs out existing sessions. Requests are rate-limited and give the same response for existing and nonexistent accounts.
+Select **Forgot password?** on the sign-in screen, enter the account email, and choose **Email** or **Text message** to receive a 6-digit code. Enter the code with a new password. A code expires after 10 minutes, works once, allows 5 wrong guesses, and is replaced by any newer code. A successful reset signs out existing sessions. Requests are rate-limited and give the same response for existing and nonexistent accounts. Text messages go to the contact number on the account and need a Philippine mobile number.
 
-To enable recovery in the **full database-backed app**:
+## Patients under 18
 
-1. Back up the target database and run `npm.cmd run db:migrate`. Migration 003 adds reset tables, an `auth_version` column, and the session table if missing, in the configured schema. Existing sessions will need to sign in again once after this update.
-   Migration 007 adds manual payments, payment settings and attachments. Run it before using this version.
-2. Set `APP_BASE_URL` to the full app's public HTTPS origin, for example `https://your-service.onrender.com` (no path, query, or trailing content). For local development only, `http://localhost:3000` is permitted.
-3. Configure `SMTP_HOST`, `SMTP_PORT` (`465` for TLS or `587` for STARTTLS), `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` using a mail provider and a sender address approved by that provider. Keep credentials in the ignored `.env` file locally or in the full Render service's Environment settings; never commit them.
-4. Restart or redeploy the app. In Render, the full service's start command applies pending migrations automatically. Test with an account whose mailbox you control; check spam and contact the mail provider if delivery fails.
+Sign-up asks for the patient's age. Under 18, it also asks for a parent or guardian's name, relationship, phone number and signed consent form (PNG, JPG or PDF, up to 2 MB). The account cannot sign in until an admin approves it under **Minor approvals** (Main Admins see all branches; Secondary Admins see their own). The patient is emailed the decision. A rejection needs a reason, and the patient can register again.
 
-The configured email address is the recovery destination. The app does not verify ownership when an email address is registered or changed, so verify account addresses through a trusted process before relying on recovery, especially for staff and administrators. If someone cannot access their email, clinic staff must verify their identity and arrange a trusted account-recovery process; do not ask for or disclose passwords.
+## Email and text message setup
 
-The isolated preview has no database or email service and cannot reset passwords. Missing or failed SMTP configuration is reported as unavailable; no email is sent until the full app is configured. Do not enter real patient information until the system has undergone appropriate security, privacy, and regulatory review.
+Each channel is offered only when configured. Keep keys in the ignored `.env` file locally or in Render's Environment settings; never commit them.
+
+- **Email:** set `SMTP_FROM` to a sender address your provider approved, plus either `BREVO_API_KEY` (sends over HTTPS) or `SMTP_HOST`, `SMTP_PORT` (`465` or `587`), `SMTP_USER` and `SMTP_PASSWORD`. Render's free plan blocks SMTP ports, so use Brevo or a paid instance there.
+- **Text message:** set `SEMAPHORE_API_KEY` (semaphore.co, paid per message) and optionally `SEMAPHORE_SENDER_NAME`.
+- **Sign-in link in decision emails:** set `APP_BASE_URL` to the app's public address.
+
+Run `npm.cmd run db:migrate` before using this version (migration 011). Render's start command does this automatically. The isolated preview cannot send codes. The app does not verify ownership of an email address or phone number at sign-up.
 
 ## Staff operations and messages
 

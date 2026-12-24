@@ -16,7 +16,8 @@ import { paymentRoutes } from "./routes/payments.js";
 import { recordRoutes } from "./routes/records.js";
 import { activityLog } from "./services/activity-log.js";
 import { rateLimit } from "./services/rate-limit.js";
-import { createResetMailer } from "./services/reset-mailer.js";
+import { createEmailSender, createSmsSender } from "./services/notifier.js";
+import { minorRoutes } from "./routes/minors.js";
 import { serveDriveFolders } from "./drive-folders.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -71,13 +72,16 @@ app.use(session({
 app.use(["/api/payments", "/api/payment-settings"], requireAuth, express.json({ limit: "3mb" }));
 app.use("/api/state/admin", requireRole("admin"), express.json({ limit: "10mb" }));
 app.use("/api/state/me", requireRole("user"), express.json({ limit: "1mb" }));
+app.use("/api/auth/register", express.json({ limit: "3mb" }));
 app.use(express.json({ limit: "100kb" }));
 
 app.use("/api", activityLog(pool));
 
-const resetMailer = createResetMailer();
-if (!resetMailer) console.warn("Password reset is unavailable until APP_BASE_URL and SMTP settings are configured.");
-app.use("/api/auth", passwordResetRoutes({ pool, mailer: resetMailer, secret: sessionSecret }));
+const email = createEmailSender();
+const sms = createSmsSender();
+if (!email) console.warn("Email is off until SMTP_FROM and either BREVO_API_KEY or SMTP settings are configured.");
+if (!sms) console.warn("Text messages are off until SEMAPHORE_API_KEY is configured.");
+app.use("/api/auth", passwordResetRoutes({ pool, email, sms, secret: sessionSecret }));
 app.use("/api/auth/login", rateLimit(pool, sessionSecret, [
   { kind: "login-ip", value: req => req.ip, maximum: 50, minutes: 15 },
   { kind: "login-email", value: req => String(req.body?.email || "").trim().toLowerCase(), maximum: 10, minutes: 15 }
@@ -90,17 +94,9 @@ app.use("/api", requireCurrentSession(pool));
 app.use("/api", clinicRoutes(pool));
 app.use("/api", paymentRoutes(pool, sessionSecret));
 app.use("/api", recordRoutes(pool));
+app.use("/api", minorRoutes(pool, { email, loginUrl: process.env.APP_BASE_URL || "" }));
 app.use("/api", apiRoutes);
 app.use("/js", express.static(path.join(frontendDirectory, "js"), { fallthrough: false }));
-app.get("/reset-password.html", (_req, res) => {
-  res.set({
-    "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-    "X-Robots-Tag": "noindex, nofollow"
-  });
-  res.sendFile(path.join(frontendDirectory, "reset-password.html"));
-});
 app.use("/css", express.static(path.join(frontendDirectory, "css"), { fallthrough: false }));
 app.use("/assets", express.static(path.join(frontendDirectory, "assets"), { fallthrough: false }));
 serveDriveFolders(app);

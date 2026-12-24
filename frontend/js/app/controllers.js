@@ -289,6 +289,7 @@
         const tabRegisterBtn = document.getElementById("tabRegisterBtn");
         if (!loginForm || !registerForm) return;
         document.getElementById("forgotPasswordForm").classList.add("hidden");
+        document.getElementById("resetCodeForm").classList.add("hidden");
         document.getElementById("resetRequestStatus").textContent = "";
 
         if (tab === "login") {
@@ -311,6 +312,24 @@
         const email = document.getElementById("resetRequestEmail");
         email.value = document.getElementById("loginEmail").value.trim();
         email.focus();
+        void this.showResetMethods();
+      },
+
+      // Offers only the delivery methods the server can actually use.
+      async showResetMethods() {
+        try {
+          const methods = await window.ComdxApi.resetMethods();
+          const inputs = [...document.querySelectorAll('input[name="resetMethod"]')];
+          inputs.forEach(input => {
+            input.disabled = !methods[input.value];
+            input.parentElement.classList.toggle("opacity-50", input.disabled);
+          });
+          const usable = inputs.find(input => !input.disabled);
+          if (usable && !inputs.some(input => input.checked && !input.disabled)) usable.checked = true;
+          if (!usable) document.getElementById("resetRequestStatus").textContent = "Password reset is not set up yet. Contact the clinic.";
+        } catch (error) {
+          console.warn("Could not check reset methods:", error);
+        }
       },
 
       async handleForgotPassword(event) {
@@ -319,12 +338,43 @@
         const button = form.querySelector('button[type="submit"]');
         const status = document.getElementById("resetRequestStatus");
         button.disabled = true;
-        status.textContent = "Sending request...";
+        status.textContent = "Sending your code...";
         try {
-          const result = await window.ComdxApi.forgotPassword(document.getElementById("resetRequestEmail").value);
-          status.textContent = result.message;
+          const email = document.getElementById("resetRequestEmail").value.trim();
+          const result = await window.ComdxApi.forgotPassword(email, form.elements.resetMethod.value);
+          form.classList.add("hidden");
+          const next = document.getElementById("resetCodeForm");
+          next.reset();
+          next.dataset.email = email;
+          next.classList.remove("hidden");
+          document.getElementById("resetCodeStatus").textContent = result.message;
+          status.textContent = "";
+          document.getElementById("resetCode").focus();
         } catch (error) {
           status.textContent = error.message || "Password reset is unavailable. Please try again.";
+        } finally {
+          button.disabled = false;
+        }
+      },
+
+      async handleResetCode(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const button = form.querySelector('button[type="submit"]');
+        const status = document.getElementById("resetCodeStatus");
+        const password = document.getElementById("resetPassword").value;
+        if (password !== document.getElementById("resetPasswordAgain").value) {
+          status.textContent = "The passwords do not match.";
+          return;
+        }
+        button.disabled = true;
+        try {
+          const result = await window.ComdxApi.resetPassword(form.dataset.email, document.getElementById("resetCode").value.trim(), password);
+          form.reset();
+          this.switchAuthTab("login");
+          UIRenderer.showToast(result.message, "success");
+        } catch (error) {
+          status.textContent = error.message || "Password could not be changed. Please try again.";
         } finally {
           button.disabled = false;
         }
@@ -374,19 +424,28 @@
             username: email.split("@")[0],
             password,
             phone,
+            age: Number(document.getElementById("regAge").value),
+            guardian: await MinorController.guardian(),
             referralCode: refCode,
             branchId,
             privacyConsent: document.getElementById("regConsent").checked,
             guidelinesAccepted: document.getElementById("regGuidelines").checked,
             preferredLanguage: "en"
           });
+          if (result.pendingApproval) {
+            e.target.reset();
+            MinorController.toggleGuardianFields();
+            this.switchAuthTab("login");
+            UIRenderer.showToast("Registration sent. The clinic will check the consent form and email you the result.", "success");
+            return;
+          }
           const bootstrap = await window.ComdxApi.bootstrap();
           AppState.applyServerBootstrap(bootstrap);
           UIRenderer.navigateTo("packages");
           UIRenderer.showToast(
             result.referredBy
               ? `Welcome, ${name}! Your referral code was applied.`
-              : `Welcome to COMDX, ${name}! Subscribe to the ₱999 Pass for 12 free check-ups.`,
+              : `Welcome to COMDX, ${name}! Subscribe to the ₱999 Pass for a year of care and discounts.`,
             "success"
           );
         } catch (error) {
@@ -548,38 +607,10 @@
 
     /**
      * =========================================================================
-     * MODULE 7: PharmacyController (Check-up Booking, Referrals & COMDX Claims)
+     * MODULE 7: PharmacyController (Referrals & COMDX Claims)
      * =========================================================================
      */
     const PharmacyController = {
-      async bookFreeCheckup(e) {
-        e.preventDefault();
-        if (AppState.session.role !== "user" || !AppState.session.user?.isSubscribed) {
-          UIRenderer.openAccountRequiredModal("Active subscription required to book one of your 12 free annual check-ups.");
-          return;
-        }
-
-        const user = AppState.session.user;
-        const sub = user.subscription;
-        if (sub.usedCheckups >= sub.totalCheckups) {
-          UIRenderer.showToast("All 12 annual free check-up credits have been used.", "warning");
-          return;
-        }
-
-        const dateInput = document.getElementById("checkupDate");
-        const now = new Date();
-        const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-        dateInput.min = today;
-        if (!dateInput.value || dateInput.value < today) dateInput.value = today;
-        const dateVal = dateInput.value;
-        const deptVal = document.getElementById("checkupDept").value;
-
-        await PaymentController.openBooking({
-          title: `Free check-up: ${deptVal} on ${dateVal}`,
-          payload: { kind: "checkup", date: dateVal, department: deptVal }
-        });
-      },
-
       async copyReferralCode() {
         const code = AppState.session.user?.referralCode;
         if (!code) {

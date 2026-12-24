@@ -51,7 +51,7 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
     secret: "test-only-session-secret-long-enough", resave: false, saveUninitialized: false, rolling: true
   }));
   app.use("/api/auth", passwordResetRoutes({
-    pool, secret: "test-only-session-secret-long-enough", mailer: { async sendReset(_email, token) { sent.push(token); } }
+    pool, secret: "test-only-session-secret-long-enough", sms: null, email: async ({ text }) => { sent.push(/\b\d{6}\b/.exec(text)[0]); }
   }));
   app.use("/api/auth", authRoutes);
   app.use("/api", requireCurrentSession(pool));
@@ -84,11 +84,11 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
   assert.equal((await request("/state/me", "PUT", { user: profile })).status, 200);
   profile.email = "patient@example.test";
   assert.equal((await request("/state/me", "PUT", { user: profile })).status, 200);
-  assert.equal((await request("/auth/reset-password", "POST", { token: previousLink, password: "new-password" })).status, 400);
+  assert.equal((await request("/auth/reset-password", "POST", { email: "patient@example.test", code: previousLink, password: "new-password" })).status, 400);
   assert.equal((await request("/bootstrap")).status, 200);
   assert.equal((await request("/me")).status, 200);
   assert.equal((await request("/auth/forgot-password", "POST", { email: profile.email })).status, 202);
-  assert.equal((await request("/auth/reset-password", "POST", { token: await linkNumber(2), password: "new-password" })).status, 200);
+  assert.equal((await request("/auth/reset-password", "POST", { email: profile.email, code: await linkNumber(2), password: "new-password" })).status, 200);
   assert.equal((await pool.query("SELECT count(*)::int AS count FROM user_sessions")).rows[0].count, 0);
   assert.equal((await request("/me")).status, 401);
   assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "old-password", branchId: "baguio" })).status, 401);

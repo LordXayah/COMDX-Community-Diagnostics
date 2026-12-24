@@ -176,7 +176,7 @@ router.post("/admin/users/:id/reactivate", requireRole("admin"), mainAdminOnly, 
       "SELECT role, admin_level AS \"adminLevel\", status FROM users WHERE id = $1 FOR UPDATE", [targetId]
     );
     const account = target.rows[0];
-    if (!account || account.status === "Active") throw httpError(404, "Deactivated account not found.");
+    if (!account || account.status !== "Inactive") throw httpError(404, "Deactivated account not found.");
     if (account.role === "admin" && account.adminLevel === "main") await assertMainAdminSlot(client);
     await client.query("UPDATE users SET status = 'Active', updated_at = now() WHERE id = $1", [targetId]);
     await client.query(`
@@ -377,11 +377,11 @@ router.get("/genealogy", requireRole("user"), async (req, res) => {
   const { rows } = await pool.query(`
     WITH RECURSIVE downline AS (
       SELECT id, name, referral_code, joined_at, 1 AS level, NULL::text AS via
-      FROM users WHERE referred_by_user_id = $1 AND role = 'user'
+      FROM users WHERE referred_by_user_id = $1 AND role = 'user' AND status NOT IN ('Pending Approval', 'Rejected')
       UNION ALL
       SELECT u.id, u.name, u.referral_code, u.joined_at, d.level + 1, d.referral_code
       FROM users u JOIN downline d ON u.referred_by_user_id = d.id
-      WHERE u.role = 'user' AND d.level < 20
+      WHERE u.role = 'user' AND u.status NOT IN ('Pending Approval', 'Rejected') AND d.level < 20
     )
     SELECT name, referral_code AS code, joined_at AS date, level, via FROM downline ORDER BY level, joined_at
   `, [req.session.user.id]);

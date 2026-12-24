@@ -44,7 +44,8 @@ const paymentColumns = `
 
 // Validates a booking request and creates the appointment that waits for payment review.
 async function reserveAppointment(client, user, body, appointmentFeeLabel) {
-  const kind = body.kind === "checkup" ? "checkup" : "service";
+  if (body.kind === "checkup") throw httpError(400, "Free check-ups are no longer offered. Please book a service instead.");
+  const kind = "service";
   const date = String(body.date || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parseManila(date).getTime())) {
     throw httpError(400, "Choose a valid date.");
@@ -58,7 +59,7 @@ async function reserveAppointment(client, user, body, appointmentFeeLabel) {
   }
 
   let branchId, serviceId = null, serviceName, scheduledAt, price = 0;
-  if (kind === "service") {
+  {
     branchId = String(body.branchId || "");
     const time = String(body.time || "");
     if (!branchIds.has(branchId) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
@@ -73,25 +74,6 @@ async function reserveAppointment(client, user, body, appointmentFeeLabel) {
     if (!result.rowCount) throw httpError(404, "That service is not available at the selected branch.");
     ({ id: serviceId, name: serviceName } = result.rows[0]);
     price = Number(result.rows[0].price);
-  } else {
-    serviceName = String(body.department || "").trim().slice(0, 120);
-    branchId = user.branch_id || "baguio";
-    if (!serviceName || !isPlainText(serviceName) || date < manilaDate()) {
-      throw httpError(400, "Choose a valid date and clinic department.");
-    }
-    if (!user.is_subscribed || new Date(user.subscription_expires_at) <= new Date()) {
-      throw httpError(403, "An active subscription is required to use free check-ups.");
-    }
-    const state = await loadUserState(client, user.id);
-    const reserved = await client.query(
-      "SELECT count(*)::int AS count FROM payment_requests WHERE user_id = $1 AND status = 'Pending' AND details->>'kind' = 'checkup'",
-      [user.id]
-    );
-    const used = Number(state.subscription?.usedCheckups || 0) + reserved.rows[0].count;
-    if (used >= Number(state.subscription?.totalCheckups || ANNUAL_CHECKUPS)) {
-      throw httpError(409, "All free check-up credits have been used.");
-    }
-    scheduledAt = parseManila(date, "12:00");
   }
 
   const branch = await client.query("SELECT name FROM branches WHERE id = $1", [branchId]);
@@ -101,8 +83,8 @@ async function reserveAppointment(client, user, body, appointmentFeeLabel) {
     doctor: serviceName,
     service: serviceName,
     branch: branch.rows[0].name,
-    date: kind === "service" ? `${date} at ${body.time}` : date,
-    fee: `${kind === "service" ? `${peso(price)} at clinic` : "Free check-up"} · ${appointmentFeeLabel}`,
+    date: `${date} at ${body.time}`,
+    fee: `${peso(price)} at clinic · ${appointmentFeeLabel}`,
     status: "Pending Verification"
   };
   await client.query(`

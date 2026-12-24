@@ -2,10 +2,13 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { randomInt, randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
+import { creditReferrer } from "../services/referrals.js";
+import { parseUpload } from "../services/uploads.js";
 import { demoAccounts, demoAuthEnabled } from "../demo-auth.js";
 import { branchIds as branches, emailPattern, isAcceptablePassword, isPlainText, passwordRule } from "../services/validation.js";
 
 const router = Router();
+const ADULT_AGE = 18;
 // Compared against when no account matches, so response time does not reveal which emails exist.
 const unknownUserHash = bcrypt.hashSync(randomUUID(), 12);
 
@@ -66,6 +69,13 @@ router.post("/login", async (req, res) => {
   if (!user || !passwordMatches) {
     return res.status(401).json({ error: "Email or password is incorrect." });
   }
+  if (user.status === "Pending Approval") {
+    return res.status(403).json({ error: "Your account is waiting for the clinic to check your parent or guardian consent form." });
+  }
+  if (user.status === "Rejected") {
+    const review = await pool.query("SELECT reject_reason FROM minor_consents WHERE user_id = $1", [user.id]);
+    return res.status(403).json({ error: `Your registration was not approved: ${review.rows[0]?.reject_reason || "contact the clinic"}. You can register again.` });
+  }
   if (user.status && user.status !== "Active") {
     return res.status(403).json({ error: "This account has been deactivated. Contact a Main Admin." });
   }
@@ -110,6 +120,24 @@ router.post("/register", async (req, res) => {
   if (!branches.has(branchId)) {
     return res.status(400).json({ error: "Select a branch for the patient account." });
   }
+  const age = Number(req.body?.age);
+  if (!Number.isInteger(age) || age < 1 || age > 125) {
+    return res.status(400).json({ error: "Enter the patient's age as a whole number." });
+  }
+  let guardian = null;
+  if (age < ADULT_AGE) {
+    const given = req.body?.guardian || {};
+    guardian = {
+      name: String(given.name || "").trim(),
+      relationship: String(given.relationship || "").trim(),
+      phone: String(given.phone || "").trim()
+    };
+    if (guardian.name.length < 2 || guardian.name.length > 160 || guardian.relationship.length < 2 || guardian.relationship.length > 60 ||
+        guardian.phone.length < 6 || guardian.phone.length > 40 || ![guardian.name, guardian.relationship, guardian.phone].every(isPlainText)) {
+      return res.status(400).json({ error: "Patients under 18 need a parent or guardian's name, relationship and phone number." });
+    }
+    guardian.file = parseUpload(given.consentForm, { maxBytes: 2 * 1024 * 1024, label: "The signed consent form" });
+  }
   if ((req.body?.referralCode != null && typeof req.body.referralCode !== "string") ||
       (referralCode && !/^COMDX-[A-Z0-9]{1,40}$/.test(referralCode))) {
     return res.status(400).json({ error: "Enter a valid referral code beginning with COMDX-." });
@@ -126,49 +154,32 @@ router.post("/register", async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "Referral code not found. Check the code or leave it blank." });
     }
-    const recipients = referrer ? [referrer.id] : [];
-    const lockedRecipients = recipients.length
-      ? await client.query(`
-          SELECT id, (is_subscribed AND subscription_expires_at > now()) AS eligible
-          FROM users WHERE id = ANY($1::uuid[]) AND role = 'user' ORDER BY id FOR UPDATE
-        `, [recipients])
-      : { rows: [] };
-    if (referrer && !lockedRecipients.rows.some(row => row.id === referrer.id)) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Referral code is no longer available." });
-    }
+    // A rejected registration may be sent again; the old one is kept in the archive.
+    await client.query("DELETE FROM users WHERE status = 'Rejected' AND role = 'user' AND (lower(email) = $1 OR username = $2)", [email, username]);
     const id = randomUUID();
     const passwordHash = await bcrypt.hash(password, 12);
     const generatedReferralCode = await generateReferralCode(client);
     const result = await client.query(`
-      INSERT INTO users (id, email, username, password_hash, name, phone, role, branch_id, preferred_language, referral_code, referred_by_user_id, points, privacy_consent_at, guidelines_accepted_at, consent_version)
-      VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, $9, $10, $11, now(), now(), '2026-12-22')
+      INSERT INTO users (id, email, username, password_hash, name, phone, role, branch_id, preferred_language, referral_code, referred_by_user_id, points, privacy_consent_at, guidelines_accepted_at, consent_version, age, status)
+      VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, $9, $10, $11, now(), now(), '2026-12-22', $12, $13)
       RETURNING *
-    `, [id, email, username, passwordHash, name, phone, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0]);
+    `, [id, email, username, passwordHash, name, phone, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0, age, guardian ? "Pending Approval" : "Active"]);
     await client.query("INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)", [
       id,
       JSON.stringify({ referrals: [], appointments: [], medicalHistory: [], transactions: [], preferredLanguage })
     ]);
-    if (referrer) {
-      await client.query(
-        "INSERT INTO referrals (id, referrer_user_id, referred_user_id, referred_name) VALUES ($1, $2, $3, $4)",
-        [randomUUID(), referrer.id, id, name]
-      );
-      for (const recipient of lockedRecipients.rows) {
-        if (!recipient.eligible) continue;
-        const pointsResult = await client.query(
-          "UPDATE users SET points = points + $2, updated_at = now() WHERE id = $1 RETURNING points",
-          [recipient.id, 600]
-        );
-        await client.query(`
-          INSERT INTO user_state (user_id, state) VALUES ($1, jsonb_build_object('points', $2::integer))
-          ON CONFLICT (user_id) DO UPDATE SET
-            state = jsonb_set(user_state.state, '{points}', to_jsonb($2::integer), true), updated_at = now()
-        `, [recipient.id, pointsResult.rows[0].points]);
-      }
+    if (guardian) {
+      await client.query(`
+        INSERT INTO minor_consents (user_id, guardian_name, guardian_relationship, guardian_phone, file_name, file_mime, proof_data)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `, [id, guardian.name, guardian.relationship, guardian.phone, guardian.file.name, guardian.file.mime, guardian.file.data]);
+    } else {
+      // A minor's referral is credited only after an admin approves the account.
+      await creditReferrer(client, referrer?.id, id, name);
     }
     await client.query("COMMIT");
     const user = result.rows[0];
+    if (guardian) return res.status(202).json({ pendingApproval: true });
     await startSession(req, user);
     res.status(201).json({ user: publicUser(user), referredBy: referrer ? referralCode : null });
   } catch (error) {

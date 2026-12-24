@@ -167,8 +167,7 @@
       #sidebarBrand { height: 3.25rem; padding-left: .25rem; padding-right: .25rem; }
       #sidebarBrand > div { gap: .25rem; }
       #sidebarBrand > div > div:last-child { min-width: 0; }
-      #sidebarBrandIcon { width: 1.25rem; height: 1.25rem; }
-      #sidebarBrandIcon svg { width: .875rem; height: .875rem; }
+      #sidebarBrandIcon { width: 1.75rem; height: 1.25rem; }
       #sidebarBrandName { font-size: .625rem; white-space: nowrap; }
       #sidebarBrandSubtitle { font-size: .5rem; }
       #sidebarNavArea { padding-left: .2rem; padding-right: .2rem; }

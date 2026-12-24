@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="286 -300 1132 1132"><defs>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC524"/><stop offset="1" stop-color="#E29A00"/></linearGradient>
+<linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23952F"/><stop offset="1" stop-color="#0B5A1E"/></linearGradient>
+<linearGradient id="rule" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="1506" y2="0"><stop offset="0" stop-color="#0B4D1C"/><stop offset="0.62" stop-color="#1C7A2C"/><stop offset="1" stop-color="#E8A600"/></linearGradient>
+</defs><g id="symbol">
+<path fill="url(#gold)" d="M386 306 C366 136 548 24 768 24 C988 24 1162 130 1150 276 C1128 140 966 48 768 48 C564 48 398 150 386 306 Z"/>
+<path fill="url(#gold)" d="M486 354 C388 394 326 440 350 473 C386 520 570 510 716 490 C584 488 450 482 420 452 C400 428 420 394 486 354 Z"/>
+<path fill="#0B4D1C" d="M516 316 C398 350 316 404 316 456 C352 406 420 364 516 316 Z"/>
+<path fill="url(#gold)" d="M770 500 C1010 478 1224 388 1312 296 C1348 258 1354 222 1324 202 C1386 220 1392 276 1340 330 C1232 440 1000 506 770 500 Z"/>
+<path fill="#0B4D1C" d="M606 496 C850 468 1120 368 1234 280 C1296 232 1288 192 1208 190 C1312 164 1360 222 1294 298 C1178 424 872 504 606 496 Z"/>
+<g fill="url(#green)">
+<circle cx="768" cy="110" r="54"/><circle cx="548" cy="206" r="40"/><circle cx="988" cy="206" r="40"/>
+<path d="M416 232 C466 248 506 264 548 264 C586 264 612 243 640 222 C612 264 596 302 598 348 C601 390 618 424 640 452 L566 452 C546 368 500 286 416 232 Z"/><path d="M416 232 C466 248 506 264 548 264 C586 264 612 243 640 222 C612 264 596 302 598 348 C601 390 618 424 640 452 L566 452 C546 368 500 286 416 232 Z" transform="translate(1536 0) scale(-1 1)"/>
+<path d="M570 126 C640 146 700 182 768 182 C836 182 896 146 966 126 C918 184 866 232 846 300 L840 344 L696 344 L690 300 C670 232 618 184 570 126 Z"/>
+</g>
+<path fill="url(#green)" stroke="#fff" stroke-width="11" stroke-linejoin="round" d="M720 216 H816 V298 H904 V394 H816 V460 H720 V394 H632 V298 H720 Z"/>
+<path fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M646 348 H716 L734 322 L752 372 L770 262 L792 420 L808 348 H890"/>
+</g></svg>

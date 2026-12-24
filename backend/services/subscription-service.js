@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { TIME_ZONE } from "./time.js";
 
+// Only for check-up bookings submitted before free check-ups were withdrawn.
 export const ANNUAL_CHECKUPS = 12;
 
 export function subscriptionPrice(user, pkg, now = new Date()) {
@@ -24,9 +25,6 @@ export async function activateSubscription(client, { user, state, pkg, branchId,
   expiresAt.setUTCFullYear(expiresAt.getUTCFullYear() + 1);
   if (!active) expiresAt.setUTCHours(15, 59, 59, 999); // 11:59 PM in Manila
 
-  const unused = active
-    ? Math.max(0, Number(state.subscription?.totalCheckups ?? ANNUAL_CHECKUPS) - Number(state.subscription?.usedCheckups || 0))
-    : 0;
   const memberId = state.subscription?.memberId || `COMDX-${randomUUID().slice(0, 12).toUpperCase()}`;
   const firstSubscribedAt = user.first_subscribed_at || now;
 
@@ -42,7 +40,7 @@ export async function activateSubscription(client, { user, state, pkg, branchId,
     `, [`REN-${randomUUID().slice(0, 10).toUpperCase()}`, user.id, branchId, pkg.id, previousExpiry, now, amount]);
   }
 
-  const points = Number(user.points) + (pkg.id === "pkg-annual-999" ? 150 : 250);
+  const points = Number(user.points); // CD points come from direct referrals only.
   const renewalCount = Number(user.renewal_count) + (expiredRenewal ? 1 : 0);
   await client.query(`
     UPDATE users SET is_subscribed = true, package_id = $2, package_name = $3,
@@ -59,7 +57,7 @@ export async function activateSubscription(client, { user, state, pkg, branchId,
     item: pkg.name,
     method,
     amount: peso(amount),
-    discountSaved: discount > 0 ? `Saved ${peso(discount)} (${pkg.subscriber_discount_pct}% OFF)` : "12 Free Check-ups + Up to 50% Discount Unlocked",
+    discountSaved: discount > 0 ? `Saved ${peso(discount)} (${pkg.subscriber_discount_pct}% OFF)` : "Up to 50% Discount Unlocked",
     status: "Paid & Active"
   };
   await client.query(`
@@ -72,9 +70,7 @@ export async function activateSubscription(client, { user, state, pkg, branchId,
     packageName: pkg.name,
     memberId,
     validUntil: expiresAt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: TIME_ZONE }),
-    expiresAt: expiresAt.toISOString(),
-    totalCheckups: ANNUAL_CHECKUPS + unused,
-    usedCheckups: 0
+    expiresAt: expiresAt.toISOString()
   };
   state.isSubscribed = true;
   state.points = points;

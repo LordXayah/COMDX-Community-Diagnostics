@@ -37,10 +37,10 @@
       announcements: [
         {
           id: "ANN-2026-03",
-          title: "December Holiday Clinic Hours & Free Check-up Slots",
+          title: "December Holiday Clinic Hours",
           audience: "All Users",
           priority: "Important",
-          message: "COMDX Diagnostic Clinics will remain open Dec 26–30 from 7:00 AM to 5:00 PM. Subscribers may book any of their 12 free check-ups online.",
+          message: "COMDX Diagnostic Clinics will remain open Dec 26–30 from 7:00 AM to 5:00 PM.",
           publishedBy: "Dr. Rafael Mendoza (Admin)",
           date: "Dec 02, 2026 • 09:00 AM"
         },
@@ -105,15 +105,15 @@
       notificationDefaults: [
         {
           id: "notif-ann-1",
-          title: "[Clinic Announcement] December Holiday Clinic Hours & Free Check-up Slots",
-          message: "COMDX Diagnostic Clinics will remain open Dec 26–30 from 7:00 AM to 5:00 PM. Subscribers may book any of their 12 free check-ups online.",
+          title: "[Clinic Announcement] December Holiday Clinic Hours",
+          message: "COMDX Diagnostic Clinics will remain open Dec 26–30 from 7:00 AM to 5:00 PM.",
           date: "Today, 9:00 AM",
           read: false
         },
         {
           id: "notif-1",
-          title: "Annual Community Pass (₱999/yr) — 12 Free Check-ups!",
-          message: "Subscribe today and unlock 12 FREE doctor check-ups plus up to 50% subscriber discount on all lab bundles.",
+          title: "Annual Community Pass (₱999/yr)",
+          message: "Subscribe today and get a year of care plus up to 50% subscriber discounts.",
           date: "Today, 8:30 AM",
           read: false
         },
@@ -240,9 +240,7 @@
             validUntil: sessionUser.subscriptionExpiresAt
               ? new Date(sessionUser.subscriptionExpiresAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })
               : "Not set",
-            expiresAt: sessionUser.subscriptionExpiresAt,
-            totalCheckups: 12,
-            usedCheckups: 0
+            expiresAt: sessionUser.subscriptionExpiresAt
           };
         }
         this.session = { role: user.role, user: sessionUser };

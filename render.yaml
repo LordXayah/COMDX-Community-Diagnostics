@@ -34,6 +34,12 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: SEMAPHORE_API_KEY
+        sync: false
+      - key: SEMAPHORE_SENDER_NAME
+        sync: false
   - type: web
     name: comdx-public-demo
     runtime: node
