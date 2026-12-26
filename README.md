@@ -17,7 +17,7 @@ Sign in or register before accessing the portal. The sidebar stays visible and f
 
 The Health Pass and booking panels appear side by side when there is enough space and stack on narrower screens for readability.
 
-Under **My care → Profile**, changing the email address requires the current password. Use the minus and plus buttons to adjust display zoom from 25% to 100%; select the percentage to reset to 100%. Zoom controls are also available on the sign-in screen. The setting is saved in this browser. If display zoom is unavailable, use your browser's zoom controls instead. The full selected clinic branch name wraps when needed, and the footer stays at the bottom of the screen.
+Under **My care → Profile**, saving any change requires the current password. Patients can also change their password there by entering the current one; this signs out their other devices. Use the minus and plus buttons to adjust display zoom from 25% to 100%; select the percentage to reset to 100%. Zoom controls are also available on the sign-in screen. The setting is saved in this browser. If display zoom is unavailable, use your browser's zoom controls instead. The full selected clinic branch name wraps when needed, and the footer stays at the bottom of the screen.
 
 The portal interface is available in English only. Previously saved language preferences no longer change the interface.
 
@@ -86,6 +86,8 @@ Select **Forgot password?** on the sign-in screen, and enter the email used to s
 
 ## Patients under 18
 
+When email is configured, sign-up first emails a 6-digit code to the address entered, and the account is created only after that code is typed in. A code expires after 10 minutes and allows 5 wrong guesses. Without email settings, sign-up works without a code. Changing the email address later in the profile is not verified.
+
 Sign-up asks for the patient's age. Under 18, it also asks for a parent or guardian's name, relationship, phone number and signed consent form (PNG, JPG or PDF, up to 2 MB). The account cannot sign in until an admin approves it under **Minor approvals** (Main Admins see all branches; Secondary Admins see their own). The patient is emailed the decision. A rejection needs a reason, and the patient can register again.
 
 ## Email setup
@@ -95,7 +97,7 @@ Password reset and decision emails work only when configured. Keep keys in the i
 - **Sender:** set `SMTP_FROM` to a sender address your provider approved, plus either `BREVO_API_KEY` (sends over HTTPS) or `SMTP_HOST`, `SMTP_PORT` (`465` or `587`), `SMTP_USER` and `SMTP_PASSWORD`. Render's free plan blocks SMTP ports, so use Brevo or a paid instance there.
 - **Sign-in link in decision emails:** set `APP_BASE_URL` to the app's public address.
 
-Run `npm.cmd run db:migrate` before using this version (migration 011). Render's start command does this automatically. The isolated preview cannot send codes. The app does not verify ownership of an email address at sign-up.
+Run `npm.cmd run db:migrate` before using this version (migrations 011 and 012). Render's start command does this automatically. The isolated preview cannot send codes.
 
 ## Staff operations and messages
 

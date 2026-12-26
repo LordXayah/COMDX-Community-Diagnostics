@@ -18,6 +18,7 @@ import { activityLog } from "./services/activity-log.js";
 import { rateLimit } from "./services/rate-limit.js";
 import { createEmailSender } from "./services/notifier.js";
 import { minorRoutes } from "./routes/minors.js";
+import { signupVerification } from "./routes/signup-verification.js";
 import { serveDriveFolders } from "./drive-folders.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -87,8 +88,13 @@ app.use("/api/auth/login", rateLimit(pool, sessionSecret, [
 app.use("/api/auth/register", rateLimit(pool, sessionSecret, [
   { kind: "register-ip", value: req => req.ip, maximum: 10, minutes: 60 }
 ]));
+app.use("/api/auth", signupVerification({ pool, email, secret: sessionSecret }));
 app.use("/api/auth", authRoutes);
 app.use("/api", requireCurrentSession(pool));
+// Both ask for the current password, so someone at an unattended screen cannot keep guessing it.
+app.use(["/api/state/me", "/api/account/password"], rateLimit(pool, sessionSecret, [
+  { kind: "account-password", value: req => req.session.user?.id, maximum: 10, minutes: 15 }
+]));
 app.use("/api", clinicRoutes(pool));
 app.use("/api", paymentRoutes(pool, sessionSecret));
 app.use("/api", recordRoutes(pool));

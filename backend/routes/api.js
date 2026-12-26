@@ -53,6 +53,27 @@ router.put("/state/me", requireRole("user"), async (req, res) => {
   res.json({ user });
 });
 
+router.post("/account/password", requireRole("user"), async (req, res) => {
+  const current = String(req.body?.currentPassword || "");
+  const next = String(req.body?.newPassword || "");
+  if (!isAcceptablePassword(next)) return res.status(400).json({ error: passwordRule });
+  const found = await pool.query("SELECT password_hash FROM users WHERE id = $1", [req.session.user.id]);
+  const storedHash = found.rows[0]?.password_hash;
+  if (!storedHash || !await bcrypt.compare(current, storedHash)) {
+    return res.status(403).json({ error: "Your current password is incorrect." });
+  }
+  if (current === next) return res.status(400).json({ error: "Choose a password that is different from your current one." });
+  // The new version signs out every other session; this one is moved to it and stays signed in.
+  const updated = await pool.query(`
+    UPDATE users SET password_hash = $1, auth_version = auth_version + 1, updated_at = now()
+    WHERE id = $2 AND password_hash = $3 RETURNING auth_version
+  `, [await bcrypt.hash(next, 12), req.session.user.id, storedHash]);
+  if (!updated.rows.length) return res.status(409).json({ error: "Your password was just changed. Sign in again." });
+  await pool.query("UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL", [req.session.user.id]);
+  req.session.user = { ...req.session.user, authVersion: updated.rows[0].auth_version };
+  res.json({ message: "Password changed. Other devices have been signed out." });
+});
+
 router.post("/admin/users", requireRole("admin"), async (req, res) => {
   const name = String(req.body?.name || "").trim();
   const email = String(req.body?.email || "").trim().toLowerCase();

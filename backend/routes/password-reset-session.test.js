@@ -94,4 +94,22 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
   assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "old-password", branchId: "baguio" })).status, 401);
   assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "new-password", branchId: "baguio" })).status, 200);
   assert.equal((await request("/me")).status, 200);
+
+  // Changing the password from the profile needs the current one, and keeps only this session
+  const change = (currentPassword, newPassword) => request("/account/password", "POST", { currentPassword, newPassword });
+  assert.equal((await request("/state/me", "PUT", { user: { ...profile, name: "New Name", currentPassword: "" } })).status, 403);
+  const otherDevice = cookie;
+  cookie = undefined;
+  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "new-password" })).status, 200);
+  assert.equal((await change("wrong-password", "third-password")).status, 403);
+  assert.equal((await change("new-password", "short")).status, 400);
+  assert.equal((await change("new-password", "new-password")).status, 400);
+  assert.equal((await change("new-password", "third-password")).status, 200);
+  assert.equal((await request("/me")).status, 200);
+  const thisDevice = cookie;
+  cookie = otherDevice;
+  assert.equal((await request("/me")).status, 401);
+  cookie = thisDevice;
+  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "new-password" })).status, 401);
+  assert.equal((await request("/auth/login", "POST", { email: profile.email, password: "third-password" })).status, 200);
 });

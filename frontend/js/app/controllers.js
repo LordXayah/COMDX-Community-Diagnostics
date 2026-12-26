@@ -391,8 +391,38 @@
         }
       },
 
+      // Shows or hides the email code step. A changed email address needs a new code.
+      resetSignupCode(show = false) {
+        const fields = document.getElementById("signupCodeFields");
+        document.getElementById("regEmailCode").value = "";
+        fields.disabled = !show;
+        fields.classList.toggle("hidden", !show);
+      },
+
+      // Returns false when this server cannot send email, so no code is needed.
+      async sendSignupCode() {
+        const email = document.getElementById("regEmail").value.trim().toLowerCase();
+        // A double click must not send a second code that replaces the first.
+        if (this.sendingSignupCode) return true;
+        this.sendingSignupCode = true;
+        try {
+          const sent = await window.ComdxApi.signupCode(email);
+          if (!sent.required) return false;
+          this.resetSignupCode(true);
+          document.getElementById("regEmailCode").focus();
+          UIRenderer.showToast(sent.message, "success");
+        } catch (error) {
+          UIRenderer.showToast(error.message || "We could not send the code.", "error");
+        } finally {
+          this.sendingSignupCode = false;
+        }
+        return true;
+      },
+
       async handleRegister(e) {
         e.preventDefault();
+        // First submit emails the code; the second one, with the code filled in, creates the account.
+        if (document.getElementById("signupCodeFields").disabled && await this.sendSignupCode()) return;
         const name = document.getElementById("regName").value.trim();
         const email = document.getElementById("regEmail").value.trim().toLowerCase();
         const password = document.getElementById("regPassword").value;
@@ -409,6 +439,7 @@
             age: Number(document.getElementById("regAge").value),
             guardian: await MinorController.guardian(),
             referralCode: refCode,
+            emailCode: document.getElementById("regEmailCode").value.trim(),
             branchId,
             privacyConsent: document.getElementById("regConsent").checked,
             guidelinesAccepted: document.getElementById("regGuidelines").checked,
@@ -416,11 +447,13 @@
           });
           if (result.pendingApproval) {
             e.target.reset();
+            this.resetSignupCode();
             MinorController.toggleGuardianFields();
             this.switchAuthTab("login");
             UIRenderer.showToast("Registration sent. The clinic will check the consent form and email you the result.", "success");
             return;
           }
+          this.resetSignupCode();
           const bootstrap = await window.ComdxApi.bootstrap();
           AppState.applyServerBootstrap(bootstrap);
           UIRenderer.navigateTo("packages");
@@ -496,10 +529,10 @@
         user.username = username;
         user.email = email;
         user.age = ageValue === "" ? null : Number(ageValue);
-        user.currentPassword = email === previousEmail ? undefined : document.getElementById("profilePassword").value;
-        if (email !== previousEmail && !user.currentPassword) {
+        user.currentPassword = document.getElementById("profilePassword").value;
+        if (!user.currentPassword) {
           Object.assign(user, previousUser);
-          UIRenderer.showToast("Enter your current password to change your email address.", "error");
+          UIRenderer.showToast("Enter your current password to save changes.", "error");
           return;
         }
         user.phone = document.getElementById("profilePhone").value.trim();
@@ -519,11 +552,29 @@
             age: previousUser.age,
             phone: previousUser.phone
           });
-          UIRenderer.renderAll();
+          // The form is left as typed, so a mistyped password can simply be corrected.
           return;
         }
         UIRenderer.renderAll();
         UIRenderer.showToast("Profile details updated.", "success");
+      },
+
+      async changePassword(e) {
+        e.preventDefault();
+        const form = e.target;
+        const current = document.getElementById("currentPassword").value;
+        const next = document.getElementById("newPassword").value;
+        if (next !== document.getElementById("confirmPassword").value) {
+          UIRenderer.showToast("The new passwords do not match.", "error");
+          return;
+        }
+        try {
+          const changed = await window.ComdxApi.changePassword(current, next);
+          form.reset();
+          UIRenderer.showToast(changed.message, "success");
+        } catch (error) {
+          UIRenderer.showToast(error.message || "Your password could not be changed.", "error");
+        }
       }
     };
 

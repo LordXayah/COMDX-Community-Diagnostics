@@ -209,8 +209,8 @@ export async function savePatientProfile(userId, body) {
     await client.query("BEGIN");
     const currentUser = await client.query("SELECT email, password_hash FROM users WHERE id = $1 AND role = 'user' FOR UPDATE", [userId]);
     const emailChanged = Boolean(currentUser.rows[0]) && currentUser.rows[0].email.toLowerCase() !== email;
-    if (emailChanged && !await bcrypt.compare(String(profile.currentPassword || ""), currentUser.rows[0].password_hash)) {
-      throw httpError(403, "Enter your current password to change your email address.");
+    if (currentUser.rows[0] && !await bcrypt.compare(String(profile.currentPassword || ""), currentUser.rows[0].password_hash)) {
+      throw httpError(403, "Enter your correct current password to save changes to your profile.");
     }
     const healthProfile = isRecord(profile.healthProfile)
       ? Object.fromEntries(["bloodType", "allergies", "lastBP", "bmi"]

@@ -40,7 +40,7 @@ test("manual payments, branch scope, and admin rules work end to end", {
     DATABASE_URL: url.href, PGSSL: "false", PG_SCHEMA: schema, PORT: String(port),
     SESSION_SECRET: "test-only-session-secret-long-enough-000", SEED_DEMO_PASSWORD: password,
     MAIN_ADMIN_EMAIL: "owner@example.test", MAIN_ADMIN_NAME: "Owner", MAIN_ADMIN_USERNAME: "owner",
-    MAIN_ADMIN_BRANCH: "baguio", SMTP_HOST: "", APP_BASE_URL: ""
+    MAIN_ADMIN_BRANCH: "baguio", SMTP_HOST: "", SMTP_FROM: "", BREVO_API_KEY: "", APP_BASE_URL: ""
   };
   let server;
   let output = "";

@@ -849,13 +849,37 @@
                   </div>
                   <div>
                     <label for="profilePassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Current password</label>
-                    <input id="profilePassword" type="password" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-medical-500">
-                    <p class="mt-1 text-[11px] text-slate-500">Only needed when you change your email address.</p>
+                    <input id="profilePassword" type="password" autocomplete="current-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-medical-500">
+                    <p class="mt-1 text-[11px] text-slate-500">Needed to save any change to your profile.</p>
                   </div>
                 </div>
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                   <span class="text-xs text-slate-500">Active package: <strong class="text-slate-700">${UIRenderer.escapeHTML(packageName)}</strong></span>
                   <button type="submit" class="px-5 py-2.5 rounded-xl bg-medical-600 hover:bg-medical-700 text-white text-sm font-semibold transition">Save profile</button>
+                </div>
+              </form>
+
+              <form onsubmit="ProfileController.changePassword(event)" class="mt-6 border-t border-slate-100 pt-5 space-y-4">
+                <div>
+                  <h3 class="font-display font-bold text-slate-900">Change password</h3>
+                  <p class="text-xs text-slate-500">Use at least 8 characters. Other devices will be signed out.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label for="currentPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Current password</label>
+                    <input id="currentPassword" type="password" autocomplete="current-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-medical-500">
+                  </div>
+                  <div>
+                    <label for="newPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">New password</label>
+                    <input id="newPassword" type="password" autocomplete="new-password" required minlength="8" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-medical-500">
+                  </div>
+                  <div>
+                    <label for="confirmPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Confirm new password</label>
+                    <input id="confirmPassword" type="password" autocomplete="new-password" required minlength="8" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-medical-500">
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-medical-600 hover:bg-medical-700 text-white text-sm font-semibold transition">Change password</button>
                 </div>
               </form>
             </section>
