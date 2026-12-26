@@ -2353,7 +2353,7 @@
                     ${filteredUsers.length === 0 ? `
                       <tr>
                         <td colspan="10" class="py-8 px-5 text-center text-slate-500">
-                          No matching records found for "${AppState.adminUserSearch}".
+                          No matching records found for "${this.escapeHTML(AppState.adminUserSearch)}".
                         </td>
                       </tr>
                     ` : filteredUsers.map(u => `

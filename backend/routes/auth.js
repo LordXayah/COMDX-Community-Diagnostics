@@ -5,7 +5,7 @@ import { pool } from "../db/pool.js";
 import { recordReferral } from "../services/referrals.js";
 import { parseUpload } from "../services/uploads.js";
 import { demoAccounts, demoAuthEnabled } from "../demo-auth.js";
-import { branchIds as branches, emailPattern, isAcceptablePassword, isPlainText, passwordRule } from "../services/validation.js";
+import { availableUsername, branchIds as branches, emailPattern, isAcceptablePassword, isPlainText, passwordRule } from "../services/validation.js";
 
 const router = Router();
 const ADULT_AGE = 18;
@@ -155,7 +155,7 @@ router.post("/register", async (req, res) => {
       return res.status(400).json({ error: "Referral code not found. Check the code or leave it blank." });
     }
     // A rejected registration may be sent again; the old one is kept in the archive.
-    await client.query("DELETE FROM users WHERE status = 'Rejected' AND role = 'user' AND (lower(email) = $1 OR username = $2)", [email, username]);
+    await client.query("DELETE FROM users WHERE status = 'Rejected' AND role = 'user' AND lower(email) = $1", [email]);
     const id = randomUUID();
     const passwordHash = await bcrypt.hash(password, 12);
     const generatedReferralCode = await generateReferralCode(client);
@@ -163,7 +163,7 @@ router.post("/register", async (req, res) => {
       INSERT INTO users (id, email, username, password_hash, name, phone, role, branch_id, preferred_language, referral_code, referred_by_user_id, points, privacy_consent_at, guidelines_accepted_at, consent_version, age, status)
       VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, $9, $10, $11, now(), now(), '2026-12-22', $12, $13)
       RETURNING *
-    `, [id, email, username, passwordHash, name, phone, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0, age, guardian ? "Pending Approval" : "Active"]);
+    `, [id, email, await availableUsername(client, username), passwordHash, name, phone, branchId, preferredLanguage, generatedReferralCode, referrer?.id || null, 0, age, guardian ? "Pending Approval" : "Active"]);
     await client.query("INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)", [
       id,
       JSON.stringify({ referrals: [], appointments: [], medicalHistory: [], transactions: [], preferredLanguage })
@@ -185,7 +185,7 @@ router.post("/register", async (req, res) => {
   } catch (error) {
     await client.query("ROLLBACK");
     if (error.code === "23505") {
-      return res.status(409).json({ error: "An account already uses that email or username." });
+      return res.status(409).json({ error: "An account already uses that email." });
     }
     throw error;
   } finally {

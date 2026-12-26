@@ -12,6 +12,7 @@ import { clinicRoutes } from "./routes/clinic.js";
 import { passwordResetRoutes } from "./routes/password-reset.js";
 import { requireCurrentSession } from "./middleware/session-version.js";
 import { requireAuth, requireRole } from "./middleware/auth.js";
+import { clientIp } from "./services/client-ip.js";
 import { paymentRoutes } from "./routes/payments.js";
 import { recordRoutes } from "./routes/records.js";
 import { activityLog } from "./services/activity-log.js";
@@ -87,11 +88,11 @@ app.use("/api/bootstrap", async (_req, _res, next) => { await remindExpiring(); 
 if (!email) console.warn("Email is off until SMTP_FROM and either BREVO_API_KEY or SMTP settings are configured.");
 app.use("/api/auth", passwordResetRoutes({ pool, email, secret: sessionSecret }));
 app.use("/api/auth/login", rateLimit(pool, sessionSecret, [
-  { kind: "login-ip", value: req => req.ip, maximum: 50, minutes: 15 },
+  { kind: "login-ip", value: clientIp, maximum: 50, minutes: 15 },
   { kind: "login-email", value: req => String(req.body?.email || "").trim().toLowerCase(), maximum: 10, minutes: 15 }
 ]));
 app.use("/api/auth/register", rateLimit(pool, sessionSecret, [
-  { kind: "register-ip", value: req => req.ip, maximum: 10, minutes: 60 }
+  { kind: "register-ip", value: clientIp, maximum: 10, minutes: 60 }
 ]));
 app.use("/api/auth", signupVerification({ pool, email, secret: sessionSecret }));
 app.use("/api/auth", authRoutes);

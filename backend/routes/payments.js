@@ -10,7 +10,7 @@ import { products } from "../services/product-catalog.js";
 import { manilaDate, parseManila } from "../services/time.js";
 import { parseUpload, sendFile } from "../services/uploads.js";
 import { loadUserState, storeUserState } from "../services/user-state.js";
-import { branchIds, isPlainText, uuidPattern } from "../services/validation.js";
+import { branchIds, isCalendarDate, isPlainText, timePattern, uuidPattern } from "../services/validation.js";
 
 export const BOOKING_FEE = 20;
 export const paymentMethods = ["GCash", "Maya", "Bank Transfer", "Clinic Over-the-Counter"];
@@ -49,7 +49,7 @@ async function reserveAppointment(client, user, body, appointmentFeeLabel) {
   if (body.kind === "checkup") throw httpError(400, "Free check-ups are no longer offered. Please book a service instead.");
   const kind = "service";
   const date = String(body.date || "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parseManila(date).getTime())) {
+  if (!isCalendarDate(date)) {
     throw httpError(400, "Choose a valid date.");
   }
   const pending = await client.query(
@@ -64,7 +64,7 @@ async function reserveAppointment(client, user, body, appointmentFeeLabel) {
   {
     branchId = String(body.branchId || "");
     const time = String(body.time || "");
-    if (!branchIds.has(branchId) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    if (!branchIds.has(branchId) || !timePattern.test(time)) {
       throw httpError(400, "Select a valid service, branch, date, and time.");
     }
     scheduledAt = parseManila(date, time);

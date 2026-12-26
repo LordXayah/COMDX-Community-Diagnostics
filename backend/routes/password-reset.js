@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { createHmac, randomInt } from "node:crypto";
 import { withinLimit as consumeLimit } from "../services/rate-limit.js";
+import { clientIp } from "../services/client-ip.js";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const invalidCode = "That code is wrong or has expired. Request a new one.";
@@ -28,7 +29,7 @@ export function passwordResetRoutes({ pool, email: sendEmail, secret }) {
       return res.status(400).json({ error: "Enter a valid email address." });
     }
     await pool.query("DELETE FROM password_reset_limits WHERE expires_at < now()");
-    if (!await withinLimit("request-ip", req.ip, 10, 15) ||
+    if (!await withinLimit("request-ip", clientIp(req), 10, 15) ||
         !await withinLimit("request-email", address, 5, 15)) {
       return res.status(429).json({ error: "Too many code requests. Please try again later." });
     }
@@ -70,7 +71,7 @@ export function passwordResetRoutes({ pool, email: sendEmail, secret }) {
       return res.status(400).json({ error: "Choose a password with at least 8 characters and at most 72 UTF-8 bytes." });
     }
     await pool.query("DELETE FROM password_reset_limits WHERE expires_at < now()");
-    if (!await withinLimit("confirm-ip", req.ip, 20, 15) || !await withinLimit("confirm-email", address, 10, 15)) {
+    if (!await withinLimit("confirm-ip", clientIp(req), 20, 15) || !await withinLimit("confirm-email", address, 10, 15)) {
       return res.status(429).json({ error: "Too many reset attempts. Please try again later." });
     }
 

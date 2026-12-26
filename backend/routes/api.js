@@ -11,7 +11,7 @@ import { withTransaction, httpError, setActor } from "../services/http.js";
 import { assertMainAdminSlot } from "../services/main-admin.js";
 import { manilaDate, startOfPeriod, TIME_ZONE } from "../services/time.js";
 import { loadUserState, storeUserState } from "../services/user-state.js";
-import { branchIds, emailPattern, isAcceptablePassword, isPlainText, passwordRule, uuidPattern } from "../services/validation.js";
+import { availableUsername, branchIds, isCalendarDate, timePattern, emailPattern, isAcceptablePassword, isPlainText, passwordRule, uuidPattern } from "../services/validation.js";
 
 const router = Router();
 const periods = new Set(["daily", "weekly", "monthly", "total"]);
@@ -49,7 +49,7 @@ router.put("/state/me", requireRole("user"), async (req, res) => {
   await savePatientProfile(req.session.user.id, req.body);
   const result = await pool.query("SELECT id, email, username, name, age, phone, role, branch_id FROM users WHERE id = $1", [req.session.user.id]);
   const user = result.rows[0];
-  req.session.user = { ...req.session.user, id: user.id, role: user.role };
+  req.session.user = { ...req.session.user, id: user.id, role: user.role, name: user.name };
   res.json({ user });
 });
 
@@ -127,7 +127,7 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
         first_subscription_branch_id AS "firstSubscriptionBranchId",
         subscription_expires_at AS "subscriptionExpiresAt",
         renewal_count AS "renewalCount", points, status
-    `, [id, email, username, passwordHash, name, age, phone, role, branchId, referralCode, requestedAdminLevel]);
+    `, [id, email, await availableUsername(client, username), passwordHash, name, age, phone, role, branchId, referralCode, requestedAdminLevel]);
     await client.query("INSERT INTO user_state (user_id, state) VALUES ($1, $2::jsonb)", [
       id,
       JSON.stringify({ referrals: [], appointments: [], medicalHistory: [], transactions: [], preferredLanguage: "en" })
@@ -144,7 +144,7 @@ router.post("/admin/users", requireRole("admin"), async (req, res) => {
   } catch (error) {
     await client.query("ROLLBACK");
     if (error.code === "23505") {
-      return res.status(409).json({ error: "An account already uses that email or username." });
+      return res.status(409).json({ error: "An account already uses that email." });
     }
     throw error;
   } finally {
@@ -340,9 +340,7 @@ router.post("/calendar-events", requireRole("staff", "admin"), async (req, res) 
   const topic = String(req.body?.topic || "").trim();
   const registrationUrl = String(req.body?.registrationUrl || "").trim();
   if (!branchIds.has(branchId) || title.length < 2 || title.length > 200 ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00`).getTime()) ||
-      (startTime && !/^\d{2}:\d{2}$/.test(startTime)) ||
-      (endTime && !/^\d{2}:\d{2}$/.test(endTime)) ||
+      !isCalendarDate(date) || (startTime && !timePattern.test(startTime)) || (endTime && !timePattern.test(endTime)) ||
       (startTime && endTime && endTime <= startTime) ||
       audience.length > 120 || location.length > 300 || topic.length > 500 ||
       registrationUrl.length > 2000) {

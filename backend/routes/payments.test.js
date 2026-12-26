@@ -130,6 +130,12 @@ test("manual payments, branch scope, and admin rules work end to end", {
   const stranger = client();
   assert.equal(await stranger.status("/api/auth/register", "POST",
     { ...registration, privacyConsent: true, guidelinesAccepted: true, email: "other@example.test", username: "other" }), 201);
+  // Two people whose email addresses start the same way can both have an account.
+  const twin = await owner.json("/api/admin/users", "POST", account("Maria Twin", "user", "baguio", { username: "maria", age: 30 }));
+  assert.equal(twin.user.username, "maria-2");
+  for (const bad of [{ date: "2027-02-31" }, { date: "2027-03-01", startTime: "99:99" }]) {
+    assert.equal(await owner.status("/api/calendar-events", "POST", { branchId: "baguio", title: "Free screening", ...bad }), 400, JSON.stringify(bad));
+  }
 
   // Payment details are set by a Main Admin only
   const tomorrow = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { createHmac, randomInt } from "node:crypto";
 import { withinLimit as consumeLimit } from "../services/rate-limit.js";
+import { clientIp } from "../services/client-ip.js";
 import { emailPattern } from "../services/validation.js";
 
 const invalidCode = "That email code is wrong or has expired. Request a new one.";
@@ -22,7 +23,7 @@ export function signupVerification({ pool, email: sendEmail, secret }) {
     if (address.length > 254 || !emailPattern.test(address)) {
       return res.status(400).json({ error: "Enter a valid email address." });
     }
-    if (!await withinLimit("signup-ip", req.ip, 10, 15) || !await withinLimit("signup-email", address, 5, 15)) {
+    if (!await withinLimit("signup-ip", clientIp(req), 10, 15) || !await withinLimit("signup-email", address, 5, 15)) {
       return res.status(429).json({ error: "Too many code requests. Please try again later." });
     }
     await pool.query("DELETE FROM signup_email_codes WHERE expires_at < now()");
