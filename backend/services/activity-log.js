@@ -18,10 +18,12 @@ const actions = [
   ["POST", /^\/api\/payments\/([^/]+)\/decision$/, "Reviewed a payment"],
   ["PUT", /^\/api\/payment-settings$/, "Changed the payment details"],
   ["POST", /^\/api\/messages$/, "Sent a message"],
+  ["POST", /^\/api\/medical-documents$/, "Added a patient document"],
+  ["DELETE", /^\/api\/medical-documents\/([^/]+)$/, "Removed a patient document"],
   ["POST", /^\/api\/rewards\/service-claims$/, "Requested a reward"],
   ["POST", /^\/api\/staff\/claims\/([^/]+)$/, "Reviewed a reward request"]
 ];
-const safeFields = ["decision", "reason", "status", "role", "branchId", "purpose", "name", "title"];
+const safeFields = ["decision", "reason", "status", "role", "branchId", "purpose", "name", "title", "kind", "patientId"];
 
 export function activityLog(pool) {
   return (req, res, next) => {

@@ -59,6 +59,9 @@
     calendarEvents: () => request("/calendar-events"),
     createCalendarEvent: event => request("/calendar-events", { method: "POST", body: JSON.stringify(event) }),
     deleteCalendarEvent: id => request(`/calendar-events/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    medicalDocuments: patientId => request(`/medical-documents${patientId ? `?patientId=${encodeURIComponent(patientId)}` : ""}`),
+    addMedicalDocument: document => request("/medical-documents", { method: "POST", body: JSON.stringify(document) }),
+    removeMedicalDocument: id => request(`/medical-documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
     searchPatients: search => request(`/staff/patients?search=${encodeURIComponent(search)}`),
     conversations: () => request("/staff/conversations"),
     messages: (patientId, branchId) => {

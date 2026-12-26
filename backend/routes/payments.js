@@ -22,14 +22,33 @@ const settingFields = [
   ["bankName", "bank_name", 80], ["bankAccountName", "bank_account_name", 120], ["bankAccountNumber", "bank_account_number", 40],
   ["instructions", "instructions", 600]
 ];
+const MAX_ACCOUNTS = 10;
+const accountFields = [["name", 80], ["accountName", 120], ["number", 40], ["accountType", 40]];
+
+// Extra accounts beyond the one e-wallet and one bank above.
+function cleanAccounts(list) {
+  if (!Array.isArray(list) || list.length > MAX_ACCOUNTS) throw httpError(400, `Add up to ${MAX_ACCOUNTS} more accounts.`);
+  return list.map(item => {
+    const account = { kind: item?.kind === "ewallet" ? "ewallet" : "bank" };
+    for (const [key, limit] of accountFields) {
+      const value = String(item?.[key] ?? "").trim();
+      if (value.length > limit || !isPlainText(value)) throw httpError(400, "One of the payment accounts is too long or has invalid characters.");
+      account[key] = value;
+    }
+    if (!account.name || !account.number) throw httpError(400, "Each added account needs its bank or e-wallet and a number.");
+    return account;
+  });
+}
+
 const peso = value => `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2 })}`;
 
 async function readSettings(db) {
   const result = await db.query("SELECT * FROM payment_settings WHERE id = 1");
   const row = result.rows[0] || {};
   const settings = Object.fromEntries(settingFields.map(([key, column]) => [key, row[column] || ""]));
+  settings.accounts = Array.isArray(row.accounts) ? row.accounts : [];
   settings.qrImage = row.qr_image ? `data:${row.qr_mime};base64,${row.qr_image.toString("base64")}` : null;
-  settings.configured = Boolean(settings.qrImage || settings.ewalletNumber || settings.bankAccountNumber);
+  settings.configured = Boolean(settings.qrImage || settings.ewalletNumber || settings.bankAccountNumber || settings.accounts.length);
   return settings;
 }
 
@@ -123,6 +142,8 @@ export function paymentRoutes(pool, secret = "test-only", { email: sendEmail } =
       ? parseUpload(req.body.qr, { types: ["image/png", "image/jpeg"], maxBytes: MAX_QR_BYTES, label: "QR code image" })
       : null;
     const removeQr = req.body?.removeQr === true;
+    // Left out means "keep what is saved".
+    const accounts = req.body?.accounts === undefined ? null : JSON.stringify(cleanAccounts(req.body.accounts));
     await withTransaction(pool, async client => {
       const columns = settingFields.map(([, column]) => column);
       await client.query("INSERT INTO payment_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING");
@@ -130,9 +151,10 @@ export function paymentRoutes(pool, secret = "test-only", { email: sendEmail } =
         UPDATE payment_settings SET ${columns.map((column, index) => `${column} = $${index + 1}`).join(", ")},
           qr_image = CASE WHEN $8::boolean THEN NULL ELSE COALESCE($9::bytea, qr_image) END,
           qr_mime = CASE WHEN $8::boolean THEN NULL ELSE COALESCE($10::text, qr_mime) END,
+          accounts = COALESCE($12::jsonb, accounts),
           updated_by_user_id = $11, updated_at = now()
         WHERE id = 1
-      `, [...values, removeQr, qr?.data || null, qr?.mime || null, req.session.user.id]);
+      `, [...values, removeQr, qr?.data || null, qr?.mime || null, req.session.user.id, accounts]);
       await client.query(`
         INSERT INTO audit_events (id, actor_user_id, event_type, entity_type, details)
         VALUES ($1, $2, 'payment.settings.updated', 'payment_settings', $3::jsonb)

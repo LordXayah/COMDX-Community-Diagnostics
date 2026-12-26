@@ -131,8 +131,10 @@
           html = "<p>Pay at your branch, then upload a photo of the receipt the clinic gives you.</p>";
         } else if (method === "Bank Transfer") {
           html = line("Bank", settings.bankName) + line("Account name", settings.bankAccountName) + line("Account number", settings.bankAccountNumber);
+          html += this.accountLines("bank", "Bank", "Account number");
         } else {
           html = line("E-wallet", settings.ewalletName) + line("Account name", settings.ewalletAccountName) + line("Number", settings.ewalletNumber);
+          html += this.accountLines("ewallet", "E-wallet", "Number");
         }
         if (method !== "Clinic Over-the-Counter" && settings.qrImage) {
           html += `<img src="${escape(settings.qrImage)}" alt="Payment QR code" class="mx-auto mt-2 max-h-56 rounded-xl border">`;
@@ -140,6 +142,41 @@
         if (settings.instructions) html += `<p class="text-slate-500 whitespace-pre-line">${escape(settings.instructions)}</p>`;
         if (!settings.configured) html += '<p class="text-amber-700">Online payment details are not set up yet.</p>';
         box.innerHTML = html || "<p>Scan the QR code or ask the clinic for the account details.</p>";
+      },
+
+      accountLines(kind, nameLabel, numberLabel) {
+        const escape = value => UIRenderer.escapeHTML(value);
+        const line = (label, value) => value ? `<p><strong>${label}:</strong> ${escape(value)}</p>` : "";
+        return (this.info?.settings.accounts || []).filter(account => account.kind === kind).map(account =>
+          `<div class="border-t border-slate-200 pt-1">${line(nameLabel, account.name)}${line("Account name", account.accountName)}${line(numberLabel, account.number)}${line("Account type", account.accountType)}</div>`
+        ).join("");
+      },
+
+      accountRow(account = {}) {
+        const escape = value => UIRenderer.escapeHTML(value || "");
+        const input = (key, label, limit) => `<input data-field="${key}" maxlength="${limit}" value="${escape(account[key])}" placeholder="${label}" aria-label="${label}" class="min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm">`;
+        return `
+          <div data-account-row class="grid grid-cols-1 sm:grid-cols-6 gap-2 rounded-2xl border border-slate-200 p-2">
+            <select data-field="kind" aria-label="Kind of account" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="bank">Bank</option>
+              <option value="ewallet" ${account.kind === "ewallet" ? "selected" : ""}>E-wallet</option>
+            </select>
+            ${input("name", "Bank or e-wallet", 80)}${input("accountName", "Account name", 120)}${input("number", "Account number", 40)}${input("accountType", "Account type", 40)}
+            <button type="button" onclick="this.closest('[data-account-row]').remove()" class="rounded-xl border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700">Remove</button>
+          </div>`;
+      },
+
+      addAccountRow() {
+        const list = document.getElementById("paymentAccounts");
+        if (list.children.length >= 10) return UIRenderer.showToast("You can add up to 10 more accounts.", "error");
+        list.insertAdjacentHTML("beforeend", this.accountRow());
+      },
+
+      // Rows left completely empty are skipped.
+      readAccounts(form) {
+        return [...form.querySelectorAll("[data-account-row]")]
+          .map(row => Object.fromEntries([...row.querySelectorAll("[data-field]")].map(input => [input.dataset.field, input.value.trim()])))
+          .filter(account => account.name || account.accountName || account.number || account.accountType);
       },
 
       readFile(file, maxBytes) {
@@ -316,6 +353,11 @@
               ${field("ewalletName", "E-wallet (e.g. GCash)", 60)}${field("ewalletAccountName", "E-wallet account name", 120)}${field("ewalletNumber", "E-wallet number", 40)}
               ${field("bankName", "Bank", 80)}${field("bankAccountName", "Bank account name", 120)}${field("bankAccountNumber", "Bank account number", 40)}
             </div>
+            <div class="space-y-2">
+              <p class="text-xs font-semibold text-slate-700">More accounts</p>
+              <div id="paymentAccounts" class="space-y-2">${(settings.accounts || []).map(account => this.accountRow(account)).join("")}</div>
+              <button type="button" onclick="PaymentController.addAccountRow()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-medical-700">+ Add account</button>
+            </div>
             <label class="block text-xs font-semibold text-slate-700">Instructions
               <textarea name="instructions" maxlength="600" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">${escape(settings.instructions)}</textarea>
             </label>
@@ -336,6 +378,7 @@
         try {
           data.qr = await this.readFile(form.elements.qr.files[0], 1024 * 1024);
           data.removeQr = Boolean(form.elements.removeQr?.checked);
+          data.accounts = this.readAccounts(form);
           if (!window.confirm("Save these payment details? Patients will send money to them.")) return;
           await window.ComdxApi.savePaymentSettings(data);
           UIRenderer.showToast("Payment details saved.", "success");

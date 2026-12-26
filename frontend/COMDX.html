@@ -55,9 +55,9 @@
             <div class="sidebar-group-content" id="sidebar-group-explore">
             <button type="button" class="sidebar-nav-btn" data-nav="landing" onclick="UIRenderer.navigateTo('landing')"><i data-lucide="home" class="w-4 h-4"></i><span>Home</span></button>
             <button type="button" class="sidebar-nav-btn" data-nav="about" onclick="UIRenderer.navigateTo('about')"><i data-lucide="info" class="w-4 h-4"></i><span>About Us</span></button>
-            <button type="button" class="sidebar-nav-btn" data-nav="services" onclick="UIRenderer.navigateTo('services')"><i data-lucide="stethoscope" class="w-4 h-4"></i><span>Services</span></button>
-            <button type="button" class="sidebar-nav-btn" data-nav="products" onclick="UIRenderer.navigateTo('products')"><i data-lucide="shopping-bag" class="w-4 h-4"></i><span>Products</span></button>
-            <button type="button" class="sidebar-nav-btn" data-nav="partners" onclick="UIRenderer.navigateTo('partners')"><i data-lucide="handshake" class="w-4 h-4"></i><span>Partners and Providers</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="services" onclick="UIRenderer.navigateTo('services')"><i data-lucide="stethoscope" class="w-4 h-4"></i><span>*Services</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="products" onclick="UIRenderer.navigateTo('products')"><i data-lucide="shopping-bag" class="w-4 h-4"></i><span>*Products</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="partners" onclick="UIRenderer.navigateTo('partners')"><i data-lucide="handshake" class="w-4 h-4"></i><span>*Partners and Providers</span></button>
             </div>
             </div>
             <div class="sidebar-group" data-group="care">
@@ -68,7 +68,7 @@
             <button type="button" class="sidebar-nav-btn" data-nav="medical" onclick="UIRenderer.navigateTo('medical')"><i data-lucide="file-text" class="w-4 h-4"></i><span>Medical History</span></button>
             <button type="button" class="sidebar-nav-btn" data-nav="transactions" onclick="UIRenderer.navigateTo('transactions')"><i data-lucide="receipt" class="w-4 h-4"></i><span>Transactions</span></button>
             <button type="button" id="myPaymentsNav" class="sidebar-nav-btn" data-nav="payments" onclick="UIRenderer.navigateTo('payments')"><i data-lucide="wallet" class="w-4 h-4"></i><span>Payments</span></button>
-            <button type="button" class="sidebar-nav-btn" data-nav="referrals" onclick="UIRenderer.navigateTo('referrals')"><i data-lucide="gift" class="w-4 h-4"></i><span>Rewards</span></button>
+            <button type="button" class="sidebar-nav-btn" data-nav="referrals" onclick="UIRenderer.navigateTo('referrals')"><i data-lucide="gift" class="w-4 h-4"></i><span>*Rewards</span></button>
             <button type="button" class="sidebar-nav-btn" data-nav="genealogy" onclick="UIRenderer.navigateTo('genealogy')"><i data-lucide="network" class="w-4 h-4"></i><span>Genealogy</span></button>
             <button type="button" id="messagesNav" class="hidden sidebar-nav-btn" data-nav="messages" onclick="UIRenderer.navigateTo('messages')"><i data-lucide="messages-square" class="w-4 h-4"></i><span>Messages</span></button>
             </div>
@@ -126,6 +126,7 @@
               <span>Admin</span>
             </button>
         </div>
+            <p class="px-3 pt-3 text-[11px] leading-snug text-slate-500">*depends on availability in each and every area</p>
           </nav>
       </div>
 
@@ -155,11 +156,11 @@
             <i data-lucide="chevron-down" class="w-4 h-4 ml-1 text-slate-600 shrink-0"></i>
             <label for="branchSelector" class="sr-only">Clinic branch</label>
             <select id="branchSelector" onchange="BranchController.setBranch(this.value)">
-              <option value="baguio">Baguio City</option>
-              <option value="la-trinidad">La Trinidad / Benguet</option>
-              <option value="cavite">Imus City / Cavite</option>
-              <option value="la-union">San Fernando City / La Union</option>
-              <option value="pampanga">Porac / Pampanga</option>
+              <option value="baguio">[0001] Baguio City</option>
+              <option value="la-trinidad">[0002] La Trinidad / Benguet</option>
+              <option value="cavite">[0003] Imus City / Cavite</option>
+              <option value="la-union">[0004] San Fernando City / La Union</option>
+              <option value="pampanga">[0005] Porac / Pampanga</option>
             </select>
           </div>
 
@@ -214,15 +215,15 @@
                   </div>
                 </div>
                 <div class="mt-5 max-w-3xl space-y-3 text-sm leading-7 text-slate-700">
-                  <p class="font-semibold italic">Dear COMDX member,</p>
+                  <p class="font-semibold italic">Dear COMDX-1774 Subscriber,</p>
                   <p>Thank you for choosing COMDX as your one-stop healthcare partner. Your health is our priority, and we are committed to providing accessible, quality community care through our network of branches and partners.</p>
                   <p>We welcome you to a growing network dedicated to preventive care, compassionate service, and healthier communities. Whether you need diagnostics, health monitoring, consultations, or partner support, COMDX connects you with the right care.</p>
                   <p>We hope our partnership with you will support a healthier, happier life for you and your family.</p>
                 </div>
                 <div class="mt-5 text-sm italic text-slate-600">
-                  <p>Sincerely yours,</p>
-                  <p class="mt-2 font-bold not-italic text-slate-800">ED. ANTONIO, RMT</p>
-                  <p class="text-xs font-semibold">Regulatory Affairs Director</p>
+                  <p>Sincerely yours, battling against poor health,</p>
+                  <p class="mt-2 font-bold not-italic text-slate-800">E.D. Antonio, JD, RMT, QAo</p>
+                  <p class="text-xs font-semibold">FOUNDER-CEO</p>
                 </div>
             </div>
           </section>
@@ -280,8 +281,22 @@
                     <li>600 CD points for direct referrals, redeemable for services, products, and rewards</li>
                     <li>Digital medical and transaction history accessible 24/7</li>
                   </ul>
-                  <p class="mt-3 text-emerald-100">Benefits are listed from the amendment; existing checkout prices may differ. Confirm benefits and availability with your branch.</p>
                 </details>
+                <div class="border-t border-white/15 pt-4">
+                  <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Annual Premium Health Pass</span>
+                  <div class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">₱4,999 <span class="text-xs sm:text-sm font-normal text-medical-200" data-i18n="perYear">/ year</span></div>
+                </div>
+                <details class="text-xs sm:text-sm text-medical-50">
+                  <summary class="cursor-pointer font-bold text-emerald-200">See details</summary>
+                  <ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+                    <li>Everything in the ₱999 Annual Basic Community Care Pass</li>
+                    <li>Quarterly executive chemistry laboratory tests: Chem 10 (fasting blood glucose, total cholesterol, triglycerides, LDL-cholesterol, VLDL-cholesterol, blood uric acid, blood urea nitrogen, serum creatinine, SGPT and alkaline phosphatase)</li>
+                    <li>Quarterly kidney health check (creatinine clearance and routine urinalysis)</li>
+                    <li>Quarterly anemia check (hematocrit and hemoglobin test)</li>
+                    <li>Privilege to travel in the COMDX health and wealth generation board for cash and point rewards</li>
+                  </ul>
+                </details>
+                <p class="text-xs sm:text-sm text-emerald-100">Services, products, benefits, existing check-out and check-up credits may differ. Confirm benefits and availability with your chosen branch.</p>
               </div>
             </div>
           </div>
@@ -289,9 +304,9 @@
           <!-- Three Pillars -->
           <div class="space-y-5">
             <div class="text-center max-w-2xl mx-auto space-y-1.5">
-              <span class="text-xs font-bold uppercase tracking-wider text-medical-700" data-i18n="aboutComdxTag">About COMDX Clinic</span>
-              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="whyComdxTitle">Why Families Trust COMDX-1774</h2>
-              <p class="text-xs sm:text-sm text-slate-600" data-i18n="whyComdxSub">Bridging quality beauty, health, and wellness products and services for preventive care and health monitoring for every community member.</p>
+              <span class="text-xs font-bold uppercase tracking-wider text-medical-700" data-i18n="aboutComdxTag">About COMDX-1774</span>
+              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="whyComdxTitle">Why Families Trust COMDX-1774 COMMUNITY HEALTH CARE NETWORK SYSTEM</h2>
+              <p class="text-xs sm:text-sm text-slate-600" data-i18n="whyComdxSub">Bridging quality beauty, wellness, and health care products and services for every community member. Each of you deserve nothing less.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
@@ -304,7 +319,9 @@
                 <span class="card-detail-hint">View details</span>
                 </button>
                 <p hidden data-i18n="pillar1Desc">
-                  Regular monitoring prevents serious illness. Your ₱999 subscription covers whole-year-round of healthcare program with VIP access to rewards and promotional services.
+                  The ₱999 annual basic community health pass includes basic nursing care, vital signs and regular health monitoring. Confirm availability with your branch.
+
+The ₱4,999 annual premium community health pass provides additional quarterly diagnostics monitoring on top of the basic package inclusions under ₱999 annual basic community health pass plus a privilege to be an independent marketing distributor of COMDX-1774 Community Health Care Network System giving you the privilege to boost not just your health goals but also your wealth goals.
                 </p>
               </article>
 
@@ -330,7 +347,7 @@
                 <span class="card-detail-hint">View details</span>
                 </button>
                 <p hidden data-i18n="pillar3Desc">
-                  Refer friends and family to earn points redeemable for services and products exclusively picked-and-packed by COMDX, verified by our licensed staff.
+                  Refer a health buddy to earn CD points redeemable for eligible services, products and rewards!
                 </p>
               </article>
             </div>
@@ -395,10 +412,16 @@
                   <h3 id="communityCalendarMonth" class="font-display text-lg font-bold text-slate-900">Community calendar</h3>
                   <p class="text-xs text-slate-500">Events are visible to all signed-in patients and staff.</p>
                 </div>
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="CalendarController.changeMonth(-1)" aria-label="Previous month" class="rounded-lg border px-3 py-2 text-sm">&lsaquo;</button>
-                  <button type="button" onclick="CalendarController.goToToday()" class="rounded-lg border px-3 py-2 text-xs font-semibold">Current month</button>
-                  <button type="button" onclick="CalendarController.changeMonth(1)" aria-label="Next month" class="rounded-lg border px-3 py-2 text-sm">&rsaquo;</button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="CalendarController.changeMonth(-1)" aria-label="Previous" class="rounded-lg border px-3 py-2 text-sm">&lsaquo;</button>
+                  <button type="button" onclick="CalendarController.goToToday()" class="rounded-lg border px-3 py-2 text-xs font-semibold">Today</button>
+                  <button type="button" onclick="CalendarController.changeMonth(1)" aria-label="Next" class="rounded-lg border px-3 py-2 text-sm">&rsaquo;</button>
+                  <input type="date" aria-label="Go to date" onchange="CalendarController.goToDate(this.value)" class="rounded-lg border px-2 py-1.5 text-xs">
+                  <select id="communityCalendarView" aria-label="Calendar view" onchange="CalendarController.setView(this.value)" class="rounded-lg border bg-white px-3 py-2 text-xs font-semibold">
+                    <option value="schedule">Schedule</option>
+                    <option value="week">Week</option>
+                    <option value="month" selected>Month</option>
+                  </select>
                 </div>
               </div>
               <label for="communityCalendarSearch" class="sr-only">Search community calendar</label>
@@ -537,11 +560,11 @@
                   <label for="regBranch" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Branch</label>
                   <select id="regBranch" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-medical-500 focus:border-medical-500 text-sm outline-none bg-white">
                     <option value="" disabled selected>Select your branch</option>
-                    <option value="baguio">Baguio City</option>
-                    <option value="la-trinidad">La Trinidad / Benguet</option>
-                    <option value="cavite">Imus City / Cavite</option>
-                    <option value="la-union">San Fernando City / La Union</option>
-                    <option value="pampanga">Porac / Pampanga</option>
+                    <option value="baguio">[0001] Baguio City</option>
+                    <option value="la-trinidad">[0002] La Trinidad / Benguet</option>
+                    <option value="cavite">[0003] Imus City / Cavite</option>
+                    <option value="la-union">[0004] San Fernando City / La Union</option>
+                    <option value="pampanga">[0005] Porac / Pampanga</option>
                   </select>
                 </div>
                 <div>
@@ -755,6 +778,7 @@
             <button class="rounded-xl bg-medical-600 px-4 py-2 text-white">Search</button>
           </form>
           <div id="patientSearchResults"></div>
+          <div id="patientDocuments"></div>
           <div id="clinicAppointments"></div>
         </section>
 
@@ -942,6 +966,8 @@
   <!-- ===================================================================== -->
   <script src="/js/app/data.js"></script>
   <script src="/js/app/state.js"></script>
+  <script src="/js/app/history-language.js"></script>
+  <script src="/js/app/documents.js"></script>
   <script src="/js/app/controllers.js"></script>
   <script src="/js/app/admin-controller.js"></script>
   <script src="/js/app/ui-renderer.js"></script>

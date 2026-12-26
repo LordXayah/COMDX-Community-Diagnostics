@@ -28,7 +28,7 @@
           const card = document.querySelector(`.detail-card[data-card-kind="feature"][data-card-id="${id}"]`);
           if (card) {
             item = { name: card.querySelector("h3").textContent };
-            content = `<p>${escape(card.querySelector("p").textContent.trim())}</p>`;
+            content = `<p class="whitespace-pre-line">${escape(card.querySelector("p").textContent.trim())}</p>`;
           }
         } else if (kind === "service") {
           item = branch.services.find(service => service.id === id);
@@ -202,7 +202,12 @@
           branchSelector.disabled = Boolean(assignedBranch);
           branchSelector.title = assignedBranch ? "This account is assigned to one branch." : "";
           const name = document.getElementById("branchCurrentName");
-          if (name && branchSelector.selectedOptions?.[0]) name.textContent = branchSelector.selectedOptions[0].textContent;
+          if (name && branchSelector.selectedOptions?.[0]) {
+            // The branch code is left out of the closed selector on phones so the header stays on one row.
+            const [, code = "", label] = branchSelector.selectedOptions[0].textContent.match(/^(\[\d+\] )?(.*)$/);
+            name.textContent = label;
+            if (code) name.prepend(Object.assign(document.createElement("span"), { className: "hidden sm:inline", textContent: code }));
+          }
         }
 
         const signedInEmail = AppState.session.user?.email?.toLowerCase();
@@ -640,11 +645,11 @@
                 <h3 class="font-display text-sm font-extrabold text-slate-900">Branches</h3>
               </div>
               <p class="mt-2 text-sm leading-6 text-slate-600">
-                Baguio City <span class="px-1 text-medical-500">&middot;</span>
-                La Trinidad, Benguet <span class="px-1 text-medical-500">&middot;</span>
-                Imus City, Cavite <span class="px-1 text-medical-500">&middot;</span>
-                San Fernando City, La Union <span class="px-1 text-medical-500">&middot;</span>
-                Porac, Pampanga
+                [0001] Baguio City <span class="px-1 text-medical-500">&middot;</span>
+                [0002] La Trinidad, Benguet <span class="px-1 text-medical-500">&middot;</span>
+                [0003] Imus City, Cavite <span class="px-1 text-medical-500">&middot;</span>
+                [0004] San Fernando City, La Union <span class="px-1 text-medical-500">&middot;</span>
+                [0005] Porac, Pampanga
               </p>
             </section>
 
@@ -728,7 +733,7 @@
             <details class="rounded-xl bg-slate-50 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-900">${this.escapeHTML(question)}</summary><p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">${this.escapeHTML(answer)}</p></details>`).join("")}
           </div>`;
         }
-        if (["genealogy", "academy", "gallery", "certificates"].includes(AppState.currentView) && this.isSubscriberLocked()) {
+        if (["genealogy", "academy", "certificates"].includes(AppState.currentView) && this.isSubscriberLocked()) {
           detail = `<div class="space-y-4">${this.viewOnlyNotice(`${page[0]} is a subscriber feature.`)}${detail}</div>`;
         }
         const actions = {
@@ -1115,38 +1120,41 @@
         }
 
         const user = AppState.session.user;
-        const hp = user.healthProfile || { bloodType: "O+", allergies: "None", lastBP: "120/80 mmHg", bmi: "22.0" };
+        const hp = { bloodType: "—", allergies: "—", lastBP: "—", bmi: "—", ...user.healthProfile };
         const records = user.medicalHistory || [];
 
         container.innerHTML = `
           <div class="space-y-6">
-            <div>
-              <h2 class="font-display text-2xl font-bold text-slate-900">${i18nController.t("medHistoryTitle")}</h2>
-              <p class="text-xs sm:text-sm text-slate-500">${i18nController.t("medHistorySub")}</p>
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <h2 class="font-display text-2xl font-bold text-slate-900">${HistoryLanguage.t("medTitle")}</h2>
+                <p class="text-xs sm:text-sm text-slate-500">${HistoryLanguage.t("medSub")}</p>
+              </div>
+              ${HistoryLanguage.picker()}
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-                <span class="text-[11px] font-semibold text-slate-400 uppercase">Blood Type</span>
+                <span class="text-[11px] font-semibold text-slate-400 uppercase">${HistoryLanguage.t("bloodType")}</span>
                 <div class="font-display text-xl font-extrabold text-rose-600 mt-1">${UIRenderer.escapeHTML(hp.bloodType)}</div>
               </div>
               <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-                <span class="text-[11px] font-semibold text-slate-400 uppercase">Latest Blood Pressure</span>
+                <span class="text-[11px] font-semibold text-slate-400 uppercase">${HistoryLanguage.t("bloodPressure")}</span>
                 <div class="font-display text-xl font-extrabold text-slate-900 mt-1">${UIRenderer.escapeHTML(hp.lastBP)}</div>
               </div>
               <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-                <span class="text-[11px] font-semibold text-slate-400 uppercase">Body Mass Index</span>
+                <span class="text-[11px] font-semibold text-slate-400 uppercase">${HistoryLanguage.t("bmi")}</span>
                 <div class="font-display text-xl font-extrabold text-medical-700 mt-1">${UIRenderer.escapeHTML(hp.bmi)}</div>
               </div>
               <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-                <span class="text-[11px] font-semibold text-slate-400 uppercase">Known Allergies</span>
+                <span class="text-[11px] font-semibold text-slate-400 uppercase">${HistoryLanguage.t("allergies")}</span>
                 <div class="font-display text-base font-bold text-slate-800 mt-1.5">${UIRenderer.escapeHTML(hp.allergies)}</div>
               </div>
             </div>
 
             <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
               <div class="flex items-center justify-between">
-                <h3 class="font-display font-bold text-base text-slate-900">Clinical Records &amp; Diagnostic Reports (${records.length})</h3>
+                <h3 class="font-display font-bold text-base text-slate-900">${HistoryLanguage.t("records")} (${records.length})</h3>
                 <button onclick="UIRenderer.navigateTo('services')" class="px-3.5 py-2 rounded-xl bg-medical-600 hover:bg-medical-700 text-white text-xs font-semibold transition">
                   + Book a Service
                 </button>
@@ -1154,7 +1162,7 @@
 
               ${records.length === 0 ? `
                 <div class="text-center py-8 text-xs text-slate-500">
-                  No clinical records logged yet.
+                  ${HistoryLanguage.t("noRecords")}
                 </div>
               ` : `
                 <div class="space-y-4">
@@ -1166,7 +1174,7 @@
                             <span class="px-2 py-0.5 rounded bg-medical-100 text-medical-800 font-mono text-[11px] font-bold">${UIRenderer.escapeHTML(rec.id)}</span>
                             <h4 class="font-bold text-sm text-slate-900">${UIRenderer.escapeHTML(rec.service)}</h4>
                           </div>
-                          <p class="text-xs text-slate-500 mt-0.5">${UIRenderer.escapeHTML(rec.date)} &bull; Attending Physician: <strong>${UIRenderer.escapeHTML(rec.doctor)}</strong></p>
+                          <p class="text-xs text-slate-500 mt-0.5">${UIRenderer.escapeHTML(rec.date)} &bull; ${HistoryLanguage.t("physician")}: <strong>${UIRenderer.escapeHTML(rec.doctor)}</strong></p>
                         </div>
                         <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold self-start">
                           ${UIRenderer.escapeHTML(rec.coveredBy)}
@@ -1175,15 +1183,15 @@
 
                       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                         <div class="bg-white p-3 rounded-xl border border-slate-200/60">
-                          <span class="text-[10px] font-bold uppercase text-slate-400 block">Vital Signs</span>
+                          <span class="text-[10px] font-bold uppercase text-slate-400 block">${HistoryLanguage.t("vitals")}</span>
                           <span class="text-slate-800 font-medium">${UIRenderer.escapeHTML(rec.vitals)}</span>
                         </div>
                         <div class="bg-white p-3 rounded-xl border border-slate-200/60">
-                          <span class="text-[10px] font-bold uppercase text-slate-400 block">Diagnosis / Lab Findings</span>
+                          <span class="text-[10px] font-bold uppercase text-slate-400 block">${HistoryLanguage.t("diagnosis")}</span>
                           <span class="text-slate-800 font-medium">${UIRenderer.escapeHTML(rec.diagnosis)}</span>
                         </div>
                         <div class="bg-white p-3 rounded-xl border border-slate-200/60">
-                          <span class="text-[10px] font-bold uppercase text-slate-400 block">Prescription / Notes</span>
+                          <span class="text-[10px] font-bold uppercase text-slate-400 block">${HistoryLanguage.t("prescription")}</span>
                           <span class="text-medical-800 font-semibold">${UIRenderer.escapeHTML(rec.prescription)}</span>
                         </div>
                       </div>
@@ -1192,8 +1200,14 @@
                 </div>
               `}
             </div>
+
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
+              <h3 class="font-display font-bold text-base text-slate-900">${HistoryLanguage.t("docs")}</h3>
+              <div id="medicalDocuments" class="space-y-2"><p class="text-center py-4 text-xs text-slate-500">${HistoryLanguage.t("noDocs")}</p></div>
+            </div>
           </div>
         `;
+        if (AppState.currentView === "medical") void DocumentController.loadMine();
       },
 
       renderTransactionHistory() {
@@ -1215,9 +1229,10 @@
           <div class="space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 class="font-display text-2xl font-bold text-slate-900">${i18nController.t("txHistoryTitle")}</h2>
-                <p class="text-xs sm:text-sm text-slate-500">${i18nController.t("txHistorySub")}</p>
+                <h2 class="font-display text-2xl font-bold text-slate-900">${HistoryLanguage.t("txTitle")}</h2>
+                <p class="text-xs sm:text-sm text-slate-500">${HistoryLanguage.t("txSub")}</p>
               </div>
+              ${HistoryLanguage.picker()}
               <button onclick="UIRenderer.navigateTo('packages')" class="px-4 py-2.5 rounded-xl bg-medical-600 hover:bg-medical-700 text-white text-xs font-semibold transition self-start">
                 + Avail Discounted Bundle
               </button>
@@ -1226,20 +1241,20 @@
             <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
               ${txs.length === 0 ? `
                 <div class="p-10 text-center text-xs text-slate-500">
-                  No transactions recorded yet. Subscribe to the ₱999 Annual Pass to get started!
+                  ${HistoryLanguage.current === "en" ? "No transactions recorded yet. Subscribe to the ₱999 Annual Pass to get started!" : HistoryLanguage.t("noTx")}
                 </div>
               ` : `
                 <div class="overflow-x-auto">
                   <table class="w-full text-left border-collapse">
                     <thead>
                       <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        <th class="py-3.5 px-5">Reference ID</th>
-                        <th class="py-3.5 px-5">Date</th>
-                        <th class="py-3.5 px-5">Package / Service / Redemption</th>
-                        <th class="py-3.5 px-5">Payment Method</th>
-                        <th class="py-3.5 px-5">Amount</th>
-                        <th class="py-3.5 px-5">Clinic Policy / Benefit</th>
-                        <th class="py-3.5 px-5">Status</th>
+                        <th class="py-3.5 px-5">${HistoryLanguage.t("reference")}</th>
+                        <th class="py-3.5 px-5">${HistoryLanguage.t("date")}</th>
+                        <th class="py-3.5 px-5">${HistoryLanguage.t("item")}</th>
+                        <th class="py-3.5 px-5">${HistoryLanguage.t("method")}</th>
+                        <th class="py-3.5 px-5">${HistoryLanguage.t("amount")}</th>
+                        <th class="py-3.5 px-5">${HistoryLanguage.t("benefit")}</th>
+                        <th class="py-3.5 px-5">${HistoryLanguage.t("status")}</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-xs">

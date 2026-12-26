@@ -40,7 +40,10 @@ const ClinicController = {
         <h3 class="font-bold">Patients <span class="text-xs font-normal text-slate-500">(up to 100 results)</span></h3>
         ${patients.map(patient => `<div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <div><strong>${this.escape(patient.name)}</strong><p class="text-sm text-slate-500">${patient.isSubscribed ? `Active subscription: ${this.escape(patient.packageName)}` : "Not subscribed"}</p></div>
-          <button type="button" data-patient-id="${this.escape(patient.id)}" data-patient-name="${this.escape(patient.name)}" class="rounded-lg border px-3 py-1 text-sm">Message</button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-documents-for="${this.escape(patient.id)}" data-documents-name="${this.escape(patient.name)}" class="rounded-lg border px-3 py-1 text-sm">Results &amp; certificates</button>
+            <button type="button" data-patient-id="${this.escape(patient.id)}" data-patient-name="${this.escape(patient.name)}" class="rounded-lg border px-3 py-1 text-sm">Message</button>
+          </div>
         </div>`).join("") || '<p class="text-sm text-slate-500">No patients found.</p>'}
       </div>`;
     } catch (error) {
@@ -222,6 +225,9 @@ document.addEventListener("click", event => {
     ClinicController.branchId = patient.dataset.branchId || null;
     if (AppState.currentView === "messages") ClinicController.loadMessages();
     else UIRenderer.navigateTo("messages");
+  } else if (event.target.closest("[data-documents-for]")) {
+    const button = event.target.closest("[data-documents-for]");
+    DocumentController.openPatient(button.dataset.documentsFor, button.dataset.documentsName);
   } else if (event.target.closest("[data-refresh-messages]")) {
     ClinicController.loadMessages();
   } else if (event.target.closest("[data-refresh-appointments]")) {

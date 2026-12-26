@@ -369,6 +369,46 @@ test("manual payments, branch scope, and admin rules work end to end", {
   assert.equal(await owner.status(`/api/admin/users/${staffId}/reactivate`, "POST"), 204);
   await signIn("cavite.staff@example.test");
 
+  const cavite = await signIn("cavite.staff@example.test");
+  // Result forms and certificates: the clinic files them, only the patient and that branch can open them
+  const patientId = (await patient.json("/api/bootstrap")).sessionUser.id;
+  const document = { patientId, kind: "Medical certificate", title: "Fit to work", file: png("certificate") };
+  assert.equal(await patient.status("/api/medical-documents", "POST", document), 403);
+  assert.equal(await staff.status("/api/medical-documents", "POST", { ...document, kind: "Other" }), 400);
+  assert.equal(await staff.status("/api/medical-documents", "POST", { ...document, title: "<b>x</b>" }), 400);
+  assert.equal(await staff.status("/api/medical-documents", "POST",
+    { ...document, file: { name: "x.pdf", dataUrl: `data:application/pdf;base64,${Buffer.from("<script>").toString("base64")}` } }), 400);
+  assert.equal(await cavite.status("/api/medical-documents", "POST", document), 404, "not a Cavite patient");
+  const filed = await staff.json("/api/medical-documents", "POST", document);
+  const file = `/api/medical-documents/${filed.id}/file`;
+  const certificate = await patient(file);
+  assert.equal(certificate.status, 200);
+  assert.match(certificate.headers.get("content-disposition"), /^attachment/);
+  assert.equal((await patient.json("/api/medical-documents")).documents[0].title, "Fit to work");
+  assert.equal((await stranger.json(`/api/medical-documents?patientId=${patientId}`)).documents.length, 0, "patients only see their own");
+  assert.equal(await stranger.status(file), 404);
+  assert.equal(await cavite.status(file), 404);
+  assert.equal(await cavite.status(`/api/medical-documents?patientId=${patientId}`), 404);
+  assert.equal(await anonymous.status(file), 401);
+  assert.equal((await staff.json(`/api/medical-documents?patientId=${patientId}`)).documents.length, 1);
+  assert.ok((await patient.json("/api/bootstrap")).notifications.some(item => item.title === "New medical certificate: Fit to work"));
+  assert.equal(await patient.status(`/api/medical-documents/${filed.id}`, "DELETE"), 403);
+  assert.equal(await cavite.status(`/api/medical-documents/${filed.id}`, "DELETE"), 404);
+  assert.equal(await staff.status(`/api/medical-documents/${filed.id}`, "DELETE"), 204);
+  assert.equal(await patient.status(file), 404);
+  assert.equal((await patient.json("/api/medical-documents")).documents.length, 0);
+
+  // More than one payment account
+  const details = { ewalletName: "Test Wallet", ewalletAccountName: "Test Clinic", ewalletNumber: "TEST-ONLY" };
+  const extra = { kind: "bank", name: "Test Bank", accountName: "Test Clinic", number: "TEST-BANK-2", accountType: "Savings" };
+  assert.equal(await owner.status("/api/payment-settings", "PUT", { ...details, accounts: [{ name: "No number" }] }), 400);
+  assert.equal(await owner.status("/api/payment-settings", "PUT", { ...details, accounts: Array(11).fill(extra) }), 400);
+  assert.equal(await secondary.status("/api/payment-settings", "PUT", { ...details, accounts: [extra] }), 403);
+  assert.equal(await owner.status("/api/payment-settings", "PUT", { ...details, accounts: [extra] }), 200);
+  assert.deepEqual((await patient.json("/api/payment-settings")).settings.accounts, [extra]);
+  assert.equal(await owner.status("/api/payment-settings", "PUT", details), 200);
+  assert.equal((await patient.json("/api/payment-settings")).settings.accounts.length, 1, "left out means unchanged");
+
   // Deleted items are archived with who removed them; catalog saves are not mistaken for deletions
   const archive = async q => (await owner.json(`/api/records/archive?q=${q}`)).rows;
   assert.equal((await archive("services")).length, 0, "re-saved services are not deletions");

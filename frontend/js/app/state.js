@@ -15,6 +15,8 @@
       calendarLoaded: false,
       calendarLoading: false,
       calendarMonth: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }).slice(0, 7),
+      calendarDay: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }),
+      calendarView: "month",
       adminSalesPeriod: "monthly", // daily | weekly | monthly | total
       adminAnalyticsCache: null,
       adminAnalyticsLoadingKey: null,
