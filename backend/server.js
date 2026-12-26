@@ -107,7 +107,7 @@ app.use("/api", minorRoutes(pool, { email, loginUrl: process.env.APP_BASE_URL ||
 app.use("/api", apiRoutes);
 app.use("/js", express.static(path.join(frontendDirectory, "js"), { fallthrough: false }));
 app.use("/css", express.static(path.join(frontendDirectory, "css"), { fallthrough: false }));
-app.use("/assets", express.static(path.join(frontendDirectory, "assets"), { fallthrough: false }));
+app.use("/assets", express.static(path.join(frontendDirectory, "assets"), { fallthrough: false, maxAge: "1d" }));
 serveDriveFolders(app);
 app.get("/", (_req, res) => res.sendFile(path.join(frontendDirectory, "COMDX.html")));
 app.get("/COMDX.html", (_req, res) => res.sendFile(path.join(frontendDirectory, "COMDX.html")));

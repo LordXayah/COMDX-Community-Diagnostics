@@ -37,6 +37,7 @@ function createCardDetailContext() {
   const context = vm.createContext({ window, document, console });
   vm.runInContext(readFileSync(new URL("./js/service-provider-catalog.js", import.meta.url), "utf8"), context);
   vm.runInContext(readFileSync(new URL("./js/company-content.js", import.meta.url), "utf8"), context);
+  vm.runInContext(readFileSync(new URL("./js/previews.js", import.meta.url), "utf8"), context);
   for (const script of scripts) vm.runInContext(script, context);
   return { context, window, dialog, title, body };
 }

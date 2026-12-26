@@ -18,6 +18,7 @@
   <script src="/js/legal-policies.js"></script>
   <script src="/js/faq-content.js"></script>
   <script src="/js/company-content.js"></script>
+  <script src="/js/previews.js"></script>
   <link rel="stylesheet" href="/css/app.css">
   <!-- Built by "npm run css"; kept after app.css, where the styles used to be injected. -->
   <link rel="stylesheet" href="/css/tailwind.css">
@@ -200,7 +201,7 @@
         <!-- =============================================================== -->
         <!-- VIEW 0: COMDX LANDING PAGE                                      -->
         <!-- =============================================================== -->
-        <section id="view-landing" class="hidden fade-in space-y-8 sm:space-y-10">
+        <section id="view-landing" class="hidden space-y-8 sm:space-y-10">
           <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
             <div class="bg-slate-50 p-6 sm:p-8">
                 <div class="flex items-center gap-3">
@@ -339,7 +340,7 @@
         <!-- =============================================================== -->
         <!-- VIEW: BRANCH SERVICES & APPOINTMENT BOOKING                     -->
         <!-- =============================================================== -->
-        <section id="view-services" class="hidden fade-in space-y-6 sm:space-y-8">
+        <section id="view-services" class="hidden space-y-6 sm:space-y-8">
           <div class="service-hero relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 text-white p-6 sm:p-9 shadow-xl">
             <div class="relative z-10 max-w-3xl space-y-3">
               <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-emerald-200">
@@ -373,10 +374,10 @@
         <!-- =============================================================== -->
         <!-- VIEW: COMMUNITY INFORMATION, OPPORTUNITIES & CALENDAR           -->
         <!-- =============================================================== -->
-        <section id="view-info" class="hidden fade-in space-y-6">
+        <section id="view-info" class="hidden space-y-6">
           <div id="infoContent"></div>
         </section>
-        <section id="view-calendar" class="hidden fade-in space-y-6 sm:space-y-8">
+        <section id="view-calendar" class="hidden space-y-6 sm:space-y-8">
           <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-medical-900 to-emerald-900 text-white p-6 sm:p-9 shadow-xl">
             <div class="relative z-10 max-w-3xl space-y-3">
               <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-emerald-200">
@@ -444,7 +445,7 @@
         <!-- =============================================================== -->
         <!-- VIEW 1: AUTHENTICATION PORTAL (Standalone — No Sidebar/Footer)  -->
         <!-- =============================================================== -->
-        <section id="view-auth" class="hidden fade-in">
+        <section id="view-auth" class="hidden">
           <div class="max-w-md mx-auto py-4 sm:py-8">
 
             <div class="mb-4 flex items-center justify-center">
@@ -619,7 +620,7 @@
         <!-- =============================================================== -->
         <!-- VIEW 2: HEALTH PACKAGES & SUBSCRIBER DISCOUNTS (UP TO 50% OFF)  -->
         <!-- =============================================================== -->
-        <section id="view-packages" class="hidden fade-in space-y-6 sm:space-y-8">
+        <section id="view-packages" class="hidden space-y-6 sm:space-y-8">
           <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-medical-900 via-medical-800 to-emerald-800 text-white p-5 sm:p-8 shadow-lg">
             <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
               <div class="lg:col-span-8 space-y-3">
@@ -680,49 +681,49 @@
         <!-- =============================================================== -->
         <!-- VIEW 3: HEALTH PASS             -->
         <!-- =============================================================== -->
-        <section id="view-dashboard" class="hidden fade-in space-y-6">
+        <section id="view-dashboard" class="hidden space-y-6">
           <div id="dashboardContent"></div>
         </section>
 
         <!-- =============================================================== -->
         <!-- VIEW 4: MEDICAL HISTORY & CLINICAL RECORDS                      -->
         <!-- =============================================================== -->
-        <section id="view-medical" class="hidden fade-in space-y-6">
+        <section id="view-medical" class="hidden space-y-6">
           <div id="medicalHistoryContent"></div>
         </section>
 
         <!-- =============================================================== -->
         <!-- VIEW 5: TRANSACTION HISTORY & RECEIPTS                          -->
         <!-- =============================================================== -->
-        <section id="view-transactions" class="hidden fade-in space-y-6">
+        <section id="view-transactions" class="hidden space-y-6">
           <div id="transactionHistoryContent"></div>
         </section>
 
         <!-- =============================================================== -->
         <!-- VIEW 6: REFERRAL & COMDX PHARMACY REDEMPTION                    -->
         <!-- =============================================================== -->
-        <section id="view-referrals" class="hidden fade-in space-y-8">
+        <section id="view-referrals" class="hidden space-y-8">
           <div id="referralsContent"></div>
         </section>
 
         <!-- =============================================================== -->
         <!-- VIEW 7: PATIENT NOTIFICATIONS                                   -->
         <!-- =============================================================== -->
-        <section id="view-notifications" class="hidden fade-in space-y-6">
+        <section id="view-notifications" class="hidden space-y-6">
           <div id="notificationsContent"></div>
         </section>
 
-        <section id="view-messages" class="hidden fade-in space-y-4">
+        <section id="view-messages" class="hidden space-y-4">
           <h2 class="font-display text-2xl font-bold text-slate-900">Messages</h2>
           <p class="text-sm text-slate-500">Choose the clinic branch you want to message. Staff replies show who answered and which branch they are from.</p>
           <div id="clinicMessages"></div>
         </section>
 
-        <section id="view-payments" class="hidden fade-in space-y-6">
+        <section id="view-payments" class="hidden space-y-6">
           <div id="paymentsContent" class="space-y-6"></div>
         </section>
 
-        <section id="view-minors" class="hidden fade-in space-y-4">
+        <section id="view-minors" class="hidden space-y-4">
           <div>
             <h2 class="font-display text-xl font-bold text-slate-900">Minor approvals</h2>
             <p class="text-xs text-slate-500">Patients under 18 who are waiting for their parent or guardian consent form to be checked.</p>
@@ -730,7 +731,7 @@
           <div id="minorsContent" class="space-y-3"></div>
         </section>
 
-        <section id="view-records" class="hidden fade-in space-y-4">
+        <section id="view-records" class="hidden space-y-4">
           <div>
             <h2 class="font-display text-xl font-bold text-slate-900">History &amp; archive</h2>
             <p class="text-xs text-slate-500">Visible to Main Admins only. These records cannot be edited or erased here.</p>
@@ -743,7 +744,7 @@
           <div id="recordsContent" class="space-y-2"></div>
         </section>
 
-        <section id="view-clinic-operations" class="hidden fade-in space-y-6">
+        <section id="view-clinic-operations" class="hidden space-y-6">
           <div>
             <h2 class="font-display text-2xl font-bold text-slate-900">Patients &amp; appointments</h2>
             <p class="text-sm text-slate-500">Search patients by name and view subscription information.</p>
@@ -760,7 +761,7 @@
         <!-- =============================================================== -->
         <!-- VIEW: PATIENT ACCOUNT PROFILE                                   -->
         <!-- =============================================================== -->
-        <section id="view-profile" class="hidden fade-in space-y-6">
+        <section id="view-profile" class="hidden space-y-6">
           <div>
             <h2 class="font-display text-2xl font-bold text-slate-900">My Profile</h2>
             <p class="mt-1 text-sm text-slate-500">Manage your account and display settings.</p>
@@ -771,21 +772,21 @@
         <!-- =============================================================== -->
         <!-- VIEW 8: STAFF VERIFICATION QUEUE (Approve / Reject / Verify)    -->
         <!-- =============================================================== -->
-        <section id="view-staff-queue" class="hidden fade-in space-y-6">
+        <section id="view-staff-queue" class="hidden space-y-6">
           <div id="staffQueueContent"></div>
         </section>
 
         <!-- =============================================================== -->
         <!-- VIEW 9: ADMIN ANALYTICS & SALES DASHBOARD                       -->
         <!-- =============================================================== -->
-        <section id="view-admin-analytics" class="hidden fade-in space-y-6">
+        <section id="view-admin-analytics" class="hidden space-y-6">
           <div id="adminAnalyticsContent"></div>
         </section>
 
         <!-- =============================================================== -->
         <!-- VIEW 10: ADMIN CRUD MANAGEMENT (Packages, Medicines, Users)     -->
         <!-- =============================================================== -->
-        <section id="view-admin-crud" class="hidden fade-in space-y-6">
+        <section id="view-admin-crud" class="hidden space-y-6">
           <div id="adminCrudContent"></div>
         </section>
 

@@ -473,7 +473,7 @@
           <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col">
             <div class="relative -mx-5 -mt-5 mb-4 h-28 overflow-hidden rounded-t-2xl bg-slate-100">
               <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(profile.image)}" data-image-label="${this.escapeHTML(profile.name)}" aria-label="View full image: ${this.escapeHTML(profile.name)}">
-                <img src="${this.escapeHTML(profile.image)}" alt="" loading="lazy" class="w-full h-full object-cover object-top">
+                <img src="${this.escapeHTML(window.ComdxPreview(profile.image))}" data-full="${this.escapeHTML(profile.image)}" alt="" class="w-full h-full object-cover object-top">
               </button>
               <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
             </div>
@@ -537,7 +537,7 @@
           <ul class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">${filled.map(person => `
             <li class="flex min-w-0 flex-col items-center break-words rounded-xl border border-slate-200 bg-white p-2 text-center">
               ${person.photo
-                ? `<img src="${this.escapeHTML(person.photo)}" alt="${this.escapeHTML(person.name)}" loading="lazy" class="h-14 w-14 rounded-full border border-slate-200 bg-slate-50 object-cover object-top">`
+                ? `<img src="${this.escapeHTML(window.ComdxPreview(person.photo))}" data-full="${this.escapeHTML(person.photo)}" alt="${this.escapeHTML(person.name)}" class="h-14 w-14 rounded-full border border-slate-200 bg-slate-50 object-cover object-top">`
                 : `<span aria-hidden="true" class="flex h-14 w-14 items-center justify-center rounded-full bg-medical-50 font-display text-base font-extrabold text-medical-700">${this.escapeHTML(initials(person.name))}</span>`}
               <span class="mt-2 text-xs font-bold leading-tight text-slate-900">${this.escapeHTML(person.name)}</span>
               <span class="mt-1 text-[11px] font-semibold leading-tight text-medical-700">${this.escapeHTML(person.position)}</span>
@@ -654,7 +654,7 @@
           detail = `<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${window.ComdxJobPosters.map(poster => `
             <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
               <button type="button" class="block w-full cursor-zoom-in bg-slate-50" data-image-view="${this.escapeHTML(poster.image)}" data-image-label="Job opening: ${this.escapeHTML(poster.place)}" aria-label="View full poster: ${this.escapeHTML(poster.place)}">
-                <img src="${this.escapeHTML(poster.image)}" alt="Job opening poster, ${this.escapeHTML(poster.place)}" loading="lazy" class="h-80 w-full object-contain">
+                <img src="${this.escapeHTML(window.ComdxPreview(poster.image))}" data-full="${this.escapeHTML(poster.image)}" alt="Job opening poster, ${this.escapeHTML(poster.place)}" class="h-80 w-full object-contain">
               </button>
               <h3 class="border-t border-slate-100 p-4 text-sm font-bold text-slate-900">${this.escapeHTML(poster.place)}</h3>
             </article>`).join("")}
@@ -695,7 +695,7 @@
                 ${laboratoryPackages.map(pkg => `
                   <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                     ${pkg.image ? `<button type="button" class="block h-32 w-full cursor-zoom-in overflow-hidden bg-slate-100" data-image-view="${this.escapeHTML(pkg.image)}" data-image-label="${this.escapeHTML(pkg.name)}" aria-label="View full image: ${this.escapeHTML(pkg.name)}">
-                      <img src="${this.escapeHTML(pkg.image)}" alt="" loading="lazy" class="h-full w-full object-cover object-top">
+                      <img src="${this.escapeHTML(window.ComdxPreview(pkg.image))}" data-full="${this.escapeHTML(pkg.image)}" alt="" class="h-full w-full object-cover object-top">
                     </button>` : ""}
                     <div class="p-4">
                       <h4 class="text-sm font-bold text-slate-900">${this.escapeHTML(pkg.name)}</h4>
@@ -940,7 +940,7 @@
               ${pkg.image ? `
                 <div class="relative -mx-6 -mt-6 mb-4 h-32 overflow-hidden rounded-t-3xl bg-slate-100">
                   <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(pkg.image)}" data-image-label="${this.escapeHTML(pkg.name)}" aria-label="View full image: ${this.escapeHTML(pkg.name)}">
-                    <img src="${this.escapeHTML(pkg.image)}" alt="" loading="lazy" class="w-full h-full object-cover object-top">
+                    <img src="${this.escapeHTML(window.ComdxPreview(pkg.image))}" data-full="${this.escapeHTML(pkg.image)}" alt="" class="w-full h-full object-cover object-top">
                   </button>
                   <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
                 </div>
@@ -978,7 +978,7 @@
             <article class="bg-white rounded-3xl border border-slate-200 p-6 flex flex-col justify-between shadow-xs">
               <div class="relative -mx-6 -mt-6 mb-4 h-32 overflow-hidden rounded-t-3xl bg-slate-100">
                 <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(profile.image)}" data-image-label="${this.escapeHTML(profile.name)}" aria-label="View full image: ${this.escapeHTML(profile.name)}">
-                  <img src="${this.escapeHTML(profile.image)}" alt="" loading="lazy" class="w-full h-full object-cover object-top">
+                  <img src="${this.escapeHTML(window.ComdxPreview(profile.image))}" data-full="${this.escapeHTML(profile.image)}" alt="" class="w-full h-full object-cover object-top">
                 </button>
                 <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
               </div>
@@ -1490,7 +1490,7 @@
             ${window.ComdxAnnouncements.map(item => `
               <figure class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 <button type="button" class="block w-full cursor-zoom-in bg-slate-50" data-image-view="${this.escapeHTML(item.image)}" data-image-label="${this.escapeHTML(item.title)}" aria-label="View full announcement: ${this.escapeHTML(item.title)}">
-                  <img src="${this.escapeHTML(item.image)}" alt="Announcement: ${this.escapeHTML(item.title)}" loading="lazy" class="mx-auto max-h-96 w-auto max-w-full">
+                  <img src="${this.escapeHTML(window.ComdxPreview(item.image))}" data-full="${this.escapeHTML(item.image)}" alt="Announcement: ${this.escapeHTML(item.title)}" class="mx-auto max-h-96 w-auto max-w-full">
                 </button>
                 <figcaption class="border-t border-slate-100 p-3 text-sm font-bold text-slate-900">${this.escapeHTML(item.title)}</figcaption>
               </figure>`).join("")}
