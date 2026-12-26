@@ -1338,12 +1338,6 @@
           </div>
 
           <!-- Rewards catalog -->
-          <section class="rounded-2xl border border-slate-200 bg-white p-5">
-            <h3 class="font-display text-lg font-bold text-slate-900">Partners and Providers</h3>
-            <p class="mb-3 mt-1 text-xs text-slate-500">Their services and products will be redeemable with CD Points.</p>
-            ${this.partnerDropdowns()}
-          </section>
-
           <div class="space-y-4">
             ${this.isSubscriberLocked() ? this.viewOnlyNotice("You can browse the rewards. Exchanging CD points is for subscribers.") : ""}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
