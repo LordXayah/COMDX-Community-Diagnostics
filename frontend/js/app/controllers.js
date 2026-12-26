@@ -312,24 +312,6 @@
         const email = document.getElementById("resetRequestEmail");
         email.value = document.getElementById("loginEmail").value.trim();
         email.focus();
-        void this.showResetMethods();
-      },
-
-      // Offers only the delivery methods the server can actually use.
-      async showResetMethods() {
-        try {
-          const methods = await window.ComdxApi.resetMethods();
-          const inputs = [...document.querySelectorAll('input[name="resetMethod"]')];
-          inputs.forEach(input => {
-            input.disabled = !methods[input.value];
-            input.parentElement.classList.toggle("opacity-50", input.disabled);
-          });
-          const usable = inputs.find(input => !input.disabled);
-          if (usable && !inputs.some(input => input.checked && !input.disabled)) usable.checked = true;
-          if (!usable) document.getElementById("resetRequestStatus").textContent = "Password reset is not set up yet. Contact the clinic.";
-        } catch (error) {
-          console.warn("Could not check reset methods:", error);
-        }
       },
 
       async handleForgotPassword(event) {
@@ -341,7 +323,7 @@
         status.textContent = "Sending your code...";
         try {
           const email = document.getElementById("resetRequestEmail").value.trim();
-          const result = await window.ComdxApi.forgotPassword(email, form.elements.resetMethod.value);
+          const result = await window.ComdxApi.forgotPassword(email);
           form.classList.add("hidden");
           const next = document.getElementById("resetCodeForm");
           next.reset();

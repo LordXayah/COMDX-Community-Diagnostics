@@ -1,4 +1,4 @@
-// Outgoing email and text messages. A channel is null when it has not been configured.
+// Outgoing email. The sender is null when email has not been configured.
 import nodemailer from "nodemailer";
 
 const TIMEOUT = 15000;
@@ -41,20 +41,3 @@ export function createEmailSender(env = process.env) {
   };
 }
 
-// Philippine mobile numbers only, written as 09XXXXXXXXX or +639XXXXXXXXX.
-export function mobileNumber(phone) {
-  const match = /^(?:\+?63|0)(9\d{9})$/.exec(String(phone || "").replace(/[\s()-]/g, ""));
-  return match ? `63${match[1]}` : null;
-}
-
-export function createSmsSender(env = process.env) {
-  const { SEMAPHORE_API_KEY, SEMAPHORE_SENDER_NAME } = env;
-  if (!SEMAPHORE_API_KEY) return null;
-  return async ({ to, text }) => {
-    const body = new URLSearchParams({ apikey: SEMAPHORE_API_KEY, number: to, message: text });
-    if (SEMAPHORE_SENDER_NAME) body.set("sendername", SEMAPHORE_SENDER_NAME);
-    const response = await post("https://api.semaphore.co/api/v4/messages", { body });
-    const result = await response.json();
-    if (!Array.isArray(result) || !result[0]?.message_id) throw new Error("Text message was not accepted.");
-  };
-}

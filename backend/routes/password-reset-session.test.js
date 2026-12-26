@@ -51,7 +51,7 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
     secret: "test-only-session-secret-long-enough", resave: false, saveUninitialized: false, rolling: true
   }));
   app.use("/api/auth", passwordResetRoutes({
-    pool, secret: "test-only-session-secret-long-enough", sms: null, email: async ({ text }) => { sent.push(/\b\d{6}\b/.exec(text)[0]); }
+    pool, secret: "test-only-session-secret-long-enough", email: async ({ text }) => { sent.push(/\b\d{6}\b/.exec(text)[0]); }
   }));
   app.use("/api/auth", authRoutes);
   app.use("/api", requireCurrentSession(pool));

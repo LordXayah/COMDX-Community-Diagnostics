@@ -16,7 +16,7 @@ import { paymentRoutes } from "./routes/payments.js";
 import { recordRoutes } from "./routes/records.js";
 import { activityLog } from "./services/activity-log.js";
 import { rateLimit } from "./services/rate-limit.js";
-import { createEmailSender, createSmsSender } from "./services/notifier.js";
+import { createEmailSender } from "./services/notifier.js";
 import { minorRoutes } from "./routes/minors.js";
 import { serveDriveFolders } from "./drive-folders.js";
 
@@ -78,10 +78,8 @@ app.use(express.json({ limit: "100kb" }));
 app.use("/api", activityLog(pool));
 
 const email = createEmailSender();
-const sms = createSmsSender();
 if (!email) console.warn("Email is off until SMTP_FROM and either BREVO_API_KEY or SMTP settings are configured.");
-if (!sms) console.warn("Text messages are off until SEMAPHORE_API_KEY is configured.");
-app.use("/api/auth", passwordResetRoutes({ pool, email, sms, secret: sessionSecret }));
+app.use("/api/auth", passwordResetRoutes({ pool, email, secret: sessionSecret }));
 app.use("/api/auth/login", rateLimit(pool, sessionSecret, [
   { kind: "login-ip", value: req => req.ip, maximum: 50, minutes: 15 },
   { kind: "login-email", value: req => String(req.body?.email || "").trim().toLowerCase(), maximum: 10, minutes: 15 }

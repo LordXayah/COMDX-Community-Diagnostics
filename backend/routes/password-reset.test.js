@@ -8,9 +8,9 @@ import nodemailer from "nodemailer";
 import pg from "pg";
 import { passwordResetRoutes } from "./password-reset.js";
 import { requireCurrentSession } from "../middleware/session-version.js";
-import { createEmailSender, createSmsSender, mobileNumber } from "../services/notifier.js";
+import { createEmailSender } from "../services/notifier.js";
 
-test("email and text senders need complete settings", async t => {
+test("the email sender needs complete settings", async t => {
   const deliveries = [];
   const transport = t.mock.method(nodemailer, "createTransport", options => ({
     async sendMail(message) { deliveries.push({ options, message }); }
@@ -23,21 +23,15 @@ test("email and text senders need complete settings", async t => {
   assert.equal(createEmailSender({ ...config, SMTP_PORT: "25" }), null);
   assert.equal(createEmailSender({ ...config, SMTP_PASSWORD: "" }), null);
   assert.equal(createEmailSender({ BREVO_API_KEY: "key" }), null);
-  assert.equal(createSmsSender({}), null);
   transport.mock.restore();
 
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     calls.push({ url, options });
-    return new Response(JSON.stringify([{ message_id: 1 }]), { status: 200 });
+    return new Response("{}", { status: 200 });
   });
   await createEmailSender({ BREVO_API_KEY: "key", SMTP_FROM: "COMDX Clinic <clinic@example.test>" })(message);
   assert.deepEqual(JSON.parse(calls[0].options.body).sender, { email: "clinic@example.test", name: "COMDX Clinic" });
-  await createSmsSender({ SEMAPHORE_API_KEY: "key" })({ to: "639171234567", text: "123456" });
-  assert.equal(calls[1].options.body.get("number"), "639171234567");
-  assert.equal(mobileNumber("0917 123 4567"), "639171234567");
-  assert.equal(mobileNumber("+639171234567"), "639171234567");
-  assert.equal(mobileNumber("12345678"), null);
 });
 
 test("stale and legacy sessions cannot access protected routes", async t => {
@@ -64,7 +58,7 @@ test("stale and legacy sessions cannot access protected routes", async t => {
 test("reset reports missing email configuration without claiming success", async t => {
   const app = express();
   app.use(express.json());
-  app.use(passwordResetRoutes({ pool: null, email: null, sms: null, secret: "test-only" }));
+  app.use(passwordResetRoutes({ pool: null, email: null, secret: "test-only" }));
   const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await new Promise(resolve => server.once("listening", resolve));
@@ -114,14 +108,14 @@ test("reset codes are private, expiring, single-use, limited, and revoke session
   `, [JSON.stringify({ user: { id: userId } }), JSON.stringify({ user: { id: otherId } })]);
   const sent = [];
   let failDelivery = false;
-  const deliver = channel => async ({ to, text }) => {
+  const deliver = async ({ to, text }) => {
     if (failDelivery) throw new Error("Delivery failure");
-    sent.push({ channel, to, code: /\b\d{6}\b/.exec(text)[0] });
+    sent.push({ to, code: /\b\d{6}\b/.exec(text)[0] });
   };
   const app = express();
   app.set("trust proxy", 1);
   app.use(express.json());
-  app.use("/api/auth", passwordResetRoutes({ pool, email: deliver("email"), sms: deliver("sms"), secret: "test-only-session-secret-long-enough" }));
+  app.use("/api/auth", passwordResetRoutes({ pool, email: deliver, secret: "test-only-session-secret-long-enough" }));
   server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api/auth`;
@@ -138,9 +132,9 @@ test("reset codes are private, expiring, single-use, limited, and revoke session
     for (let i = 0; !condition() && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 20));
     assert.ok(condition());
   };
-  const requestCode = async (email, ip, method = "email") => {
+  const requestCode = async (email, ip) => {
     const count = sent.length;
-    assert.equal((await post("/forgot-password", { email, method }, ip)).status, 202);
+    assert.equal((await post("/forgot-password", { email }, ip)).status, 202);
     await waitFor(() => sent.length > count);
     return sent.at(-1).code;
   };
@@ -148,7 +142,7 @@ test("reset codes are private, expiring, single-use, limited, and revoke session
   const wrong = code => code === "000000" ? "111111" : "000000";
 
   const first = await requestCode("patient@example.test");
-  assert.equal(sent[0].channel, "email");
+  assert.equal(sent[0].to, "patient@example.test");
   const stored = await pool.query("SELECT token_hash FROM password_reset_tokens WHERE user_id = $1", [userId]);
   assert.ok(!stored.rows[0].token_hash.includes(first) && stored.rows[0].token_hash.length === 64);
   // An address without an account gets the same answer but no message.
@@ -157,8 +151,7 @@ test("reset codes are private, expiring, single-use, limited, and revoke session
   assert.equal(sent.length, 1);
   assert.equal((await reset("patient@example.test", first, "short")).status, 400);
 
-  const second = await requestCode("patient@example.test", "192.0.2.1", "sms");
-  assert.deepEqual([sent.at(-1).channel, sent.at(-1).to], ["sms", "639171234567"]);
+  const second = await requestCode("patient@example.test", "192.0.2.1");
   if (second !== first) assert.equal((await reset("patient@example.test", first)).status, 400, "only the newest code works");
   const attempts = await Promise.all([reset("patient@example.test", second), reset("patient@example.test", second)]);
   assert.deepEqual(attempts.map(result => result.status).sort(), [200, 400]);

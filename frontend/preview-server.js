@@ -90,7 +90,6 @@ export function createPreviewApp() {
     }
     signIn(req, res, next, user, user.branchId);
   });
-  app.get("/api/auth/reset-methods", (_req, res) => res.json({ email: false, sms: false }));
   app.post(["/api/auth/forgot-password", "/api/auth/reset-password"], (_req, res) => {
     res.status(503).json({ error: "Password reset requires the full app and configured email service; it is unavailable in the preview." });
   });
