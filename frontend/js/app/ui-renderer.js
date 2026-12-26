@@ -1019,7 +1019,7 @@
             <section class="mx-auto mt-5 max-w-2xl space-y-4 rounded-3xl border border-dashed border-slate-300 bg-white p-6" aria-labelledby="healthPassPreviewTitle">
               <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Preview · View only</p>
               <h3 id="healthPassPreviewTitle" class="font-display text-lg font-bold text-slate-900">Digital Health Pass</h3>
-              <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">${CatalogData.packages.find(pkg => pkg.id === "pkg-annual-999").inclusions.map(item => `<li>${this.escapeHTML(item)}</li>`).join("")}</ul>
+              <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">${(CatalogData.packages.find(pkg => pkg.id === "pkg-annual-999")?.inclusions || []).map(item => `<li>${this.escapeHTML(item)}</li>`).join("")}</ul>
               <button type="button" disabled class="w-full cursor-not-allowed rounded-xl bg-medical-600 px-4 py-3 text-sm font-bold text-white opacity-50">Book a service with your discount (subscribers only)</button>
             </section>
           `;
@@ -1072,8 +1072,8 @@
 
             <div class="health-pass-right lg:col-span-7 space-y-6">
               <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
-                <h3 class="font-display text-lg font-bold text-slate-900">${this.escapeHTML(sub.packageName || pass.name)} inclusions</h3>
-                <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">${pass.inclusions.map(item => `<li>${this.escapeHTML(item)}</li>`).join("")}</ul>
+                <h3 class="font-display text-lg font-bold text-slate-900">${this.escapeHTML(sub.packageName || pass?.name)} inclusions</h3>
+                <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">${(pass?.inclusions || []).map(item => `<li>${this.escapeHTML(item)}</li>`).join("")}</ul>
                 <button type="button" onclick="UIRenderer.navigateTo('services')" class="rounded-xl bg-medical-600 hover:bg-medical-700 px-4 py-2.5 text-xs font-semibold text-white">Book a service</button>
                 ${PaymentController.canUpgrade("pkg-premium-4999") ? `<button type="button" onclick="PaymentController.initiateCheckout('pkg-premium-4999')" class="ml-2 rounded-xl border border-indigo-300 px-4 py-2.5 text-xs font-semibold text-indigo-700">Upgrade to Premium</button>` : ""}
               </div>
@@ -2482,20 +2482,22 @@
       },
 
       buildAccountRequiredPreviewCard(title, description) {
+        const signedIn = Boolean(AppState.session.role);
         return `
           <div class="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 text-center max-w-xl mx-auto space-y-5 shadow-xs">
             <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
               <i data-lucide="lock" class="w-7 h-7"></i>
             </div>
             <span class="inline-block px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
-              Account Access Required
+              ${signedIn ? "Not available for this account" : "Account Access Required"}
             </span>
             <h3 class="font-display text-xl font-bold text-slate-900">${title}</h3>
             <p class="text-sm text-slate-600 leading-relaxed">${description}</p>
+            ${signedIn ? '<p class="text-sm font-semibold text-slate-700">You are signed in with an account that does not use this page.</p>' : ""}
             <div class="pt-2 flex flex-col sm:flex-row justify-center gap-3">
-              <button onclick="AuthController.openAuthModal('login')" class="px-6 py-2.5 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm transition">
+              ${signedIn ? "" : `<button onclick="AuthController.openAuthModal('login')" class="px-6 py-2.5 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-semibold text-sm transition">
                 Sign In / Register Now
-              </button>
+              </button>`}
               <button onclick="UIRenderer.navigateTo('packages')" class="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
                 Browse Care Packages
               </button>

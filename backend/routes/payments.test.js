@@ -339,6 +339,20 @@ test("manual payments, branch scope, and admin rules work end to end", {
   assert.match(download.headers.get("content-disposition"), /^attachment/);
   assert.equal(await download.text(), "info");
 
+  // An admin save keeps each pass on sale, sent the way the website sends it: passes listed by branch
+  const passLinks = async () => (await database.query(
+    `SELECT branch_id || ':' || package_id AS link FROM "${schema}".branch_packages ORDER BY 1`)).rows.map(row => row.link);
+  const linksBefore = await passLinks();
+  assert.ok(linksBefore.some(link => link.endsWith(":pkg-annual-999")));
+  const boot = await owner.json("/api/bootstrap");
+  const packageBranches = {};
+  for (const pkg of boot.catalog.packages) {
+    for (const branchId of pkg.branchIds) (packageBranches[branchId] ||= []).push(pkg.id);
+  }
+  assert.equal(await owner.status("/api/state/admin", "PUT",
+    { state: { ...boot.adminState, packages: boot.catalog.packages, packageBranches }, version: boot.adminState.version }), 200, output);
+  assert.deepEqual(await passLinks(), linksBefore);
+
   // Deactivation signs the account out; reactivation restores it
   const users = (await owner.json("/api/bootstrap")).adminState.managedUsers;
   const staffId = users.find(user => user.email === "cavite.staff@example.test").id;

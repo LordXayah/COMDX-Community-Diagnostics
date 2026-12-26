@@ -82,9 +82,12 @@ async function syncBranchCatalog(client, snapshot) {
     }
   }
 
+  // The website lists packages by branch; a snapshot the server built itself lists branches by package.
+  const assignments = snapshot.packageBranches || {};
   for (const item of snapshot.packages) {
-    const configuredPackageBranches = snapshot.packageBranches?.[item.id];
-    const assigned = Array.isArray(configuredPackageBranches) ? configuredPackageBranches : [];
+    const assigned = Array.isArray(assignments[item.id])
+      ? assignments[item.id]
+      : Object.keys(assignments).filter(branchId => Array.isArray(assignments[branchId]) && assignments[branchId].includes(item.id));
     for (const branchId of assigned) {
       if (allowedBranches.has(branchId)) {
         await client.query(
