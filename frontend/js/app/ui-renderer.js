@@ -374,6 +374,7 @@
           }
         });
         document.getElementById("messagesNav").classList.toggle("hidden", !AppState.session.role);
+        document.getElementById("heroSignIn")?.classList.toggle("hidden", Boolean(AppState.session.role));
         document.getElementById("myPaymentsNav")?.classList.toggle("hidden", AppState.session.role !== "user");
         document.getElementById("recordsNav")?.classList.toggle("hidden", AppState.session.role !== "admin" || AppState.isSecondaryAdmin());
       },
