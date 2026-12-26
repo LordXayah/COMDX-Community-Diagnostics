@@ -158,3 +158,19 @@ const ServiceProviderCatalog = {
     {"name":"FULL PACKAGE (TRACING, READING, AND INTERPRETATION)","regular":400,"subscriber":0}
   ]
 };
+
+// The list above as bookable offers, shared by the Health Services page and the booking API.
+const ServiceOfferGroups = [
+  ["routine", "Routine individual tests", "50% off for subscribers", 0.5],
+  ["special", "Special individual tests", "30% off for subscribers", 0.7],
+  ["ultrasound", "Community Diagnostics Ultrasound Clinic", "Published subscriber prices"],
+  ["vaccination", "COMDX Vaccination Unit", "Published subscriber prices"],
+  ["cardiac", "Cardiac test procedures — 12-lead ECG", "Published subscriber prices"]
+];
+const ServiceOffers = ServiceOfferGroups.flatMap(([group, , , multiplier]) => (ServiceProviderCatalog[group] || []).map(item => ({
+  id: `catalog:${group}:${item.name.toLowerCase().replace(/½/g, "1-2").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
+  group,
+  name: group === "cardiac" ? `12-Lead ECG: ${item.name}` : item.name,
+  regular: item.regular,
+  subscriber: item.subscriber ?? item.regular * multiplier
+})));

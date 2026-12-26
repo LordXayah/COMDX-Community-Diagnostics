@@ -51,7 +51,7 @@
               <p><strong>Branch:</strong> ${escape(branch.name)}</p>
               <h4 class="font-bold">Package inclusions</h4>
               <ul>${item.inclusions.map(inclusion => `<li>${escape(inclusion)}</li>`).join("")}</ul>`;
-            actionLabel = active ? "View active pass" : "Subscribe to this package";
+            actionLabel = active ? "View active pass" : PaymentController.canUpgrade(item.id) ? "Upgrade to Premium" : "Subscribe to this package";
             action = active ? () => this.navigateTo("dashboard") : () => PaymentController.initiateCheckout(item.id);
           }
         } else if (kind === "medicine") {
@@ -467,42 +467,8 @@
           </article>
         `).join("");
 
-        const user = AppState.session.role === "user" ? AppState.session.user : null;
-        const isSubscribed = Boolean(user && user.isSubscribed);
-        const activePackageId = user && user.subscription ? user.subscription.packageId : null;
-        const branchPackages = CatalogData.packages.filter(pkg => branch.packageIds.includes(pkg.id));
-
-        packagesGrid.innerHTML = [...branchPackages.map(pkg => {
-          const pricing = CatalogData.getEffectivePrice(pkg, isSubscribed);
-          const activePlan = activePackageId === pkg.id;
-          return `
-            <article class="detail-card service-card bg-white rounded-2xl border ${pkg.highlight ? "border-medical-400 ring-1 ring-medical-200" : "border-slate-200"} p-5 shadow-xs flex flex-col" data-card-kind="package" data-card-id="${this.escapeHTML(pkg.id)}">
-              ${pkg.image ? `
-                <div class="relative -mx-5 -mt-5 mb-4 h-28 overflow-hidden rounded-t-2xl bg-slate-100">
-                  <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(pkg.image)}" data-image-label="${this.escapeHTML(pkg.name)}" aria-label="View full image: ${this.escapeHTML(pkg.name)}">
-                    <img src="${this.escapeHTML(pkg.image)}" alt="" loading="lazy" class="w-full h-full object-cover object-top">
-                  </button>
-                  <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-white/90"></div>
-                </div>
-              ` : ""}
-              <button type="button" class="card-summary">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${UIRenderer.escapeHTML(pkg.badgeColor)}">${this.escapeHTML(pkg.badge)}</span>
-                  ${activePlan ? '<span class="shrink-0 px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ACTIVE</span>' : ""}
-                </div>
-                <h4 class="mt-4 font-display font-bold text-slate-900">${this.escapeHTML(pkg.name)}</h4>
-                <div class="mt-2 flex flex-wrap items-baseline gap-2">
-                  <span class="service-price font-display text-2xl font-extrabold text-medical-800">₱${pricing.finalPrice.toLocaleString()}</span>
-                  <span class="text-xs text-slate-500">${this.escapeHTML(pkg.billing)}</span>
-                </div>
-                <span class="card-detail-hint">View details</span>
-              </button>
-              <button type="button" onclick="${activePlan ? "UIRenderer.navigateTo('dashboard')" : `PaymentController.initiateCheckout('${UIRenderer.escapeHTML(pkg.id)}')`}" class="service-action mt-5 w-full py-2.5 px-4 rounded-xl ${activePlan ? "bg-emerald-50 border border-emerald-200 text-emerald-800" : "bg-slate-900 hover:bg-slate-800 text-white"} text-xs font-semibold transition">
-                ${activePlan ? "View active pass" : "Subscribe to this package"}
-              </button>
-            </article>
-          `;
-        }), ...CatalogData.profileCards.map(profile => `
+        this.renderServiceList();
+        packagesGrid.innerHTML = CatalogData.profileCards.map(profile => `
           <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col">
             <div class="relative -mx-5 -mt-5 mb-4 h-28 overflow-hidden rounded-t-2xl bg-slate-100">
               <button type="button" class="block w-full h-full cursor-zoom-in" data-image-view="${this.escapeHTML(profile.image)}" data-image-label="${this.escapeHTML(profile.name)}" aria-label="View full image: ${this.escapeHTML(profile.name)}">
@@ -514,7 +480,51 @@
             ${this.profilePrice(profile)}
             <p class="mt-2 text-xs leading-relaxed text-slate-500">Tap the image to view the full profile. Ask staff about availability at your branch.</p>
           </article>
-        `)].join("");
+        `).join("");
+      },
+
+      // Every service in the client's price list, bookable at the selected branch.
+      renderServiceList() {
+        const list = document.getElementById("serviceList");
+        if (!list) return;
+        const subscriber = Boolean(AppState.session.user?.isSubscribed);
+        const price = amount => amount === 0 ? "Free" : `₱${amount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+        list.innerHTML = ServiceOfferGroups.map(([group, title, note]) => {
+          const items = ServiceOffers.filter(offer => offer.group === group);
+          return `<details class="rounded-xl border border-slate-200 bg-white">
+            <summary class="cursor-pointer p-4 text-sm font-bold text-slate-900">${this.escapeHTML(title)} <span class="block pt-1 text-xs font-semibold text-medical-700">${this.escapeHTML(note)} · ${items.length} services</span></summary>
+            <ul class="divide-y divide-slate-100 border-t border-slate-200 px-4">${items.map(offer => `<li class="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-800">${this.escapeHTML(offer.name)}</p>
+                <p class="text-xs text-slate-600">Regular ${price(offer.regular)} · Subscriber ${price(offer.subscriber)}${subscriber ? " (your price)" : ""}</p>
+              </div>
+              <button type="button" onclick="ServiceController.openBooking('${this.escapeHTML(offer.id)}')" class="shrink-0 rounded-xl bg-medical-600 px-3 py-2 text-xs font-bold text-white hover:bg-medical-700">Book an appointment</button>
+            </li>`).join("")}</ul>
+          </details>`;
+        }).join("");
+      },
+
+      productList() {
+        return `<div class="space-y-3">${window.ComdxProducts.map(group => `<details class="rounded-xl border border-slate-200 bg-slate-50">
+          <summary class="cursor-pointer p-4 text-sm font-bold text-slate-900">${this.escapeHTML(group.title)} <span class="text-xs font-semibold text-medical-700">· ${group.items.length}</span></summary>
+          <ul class="grid gap-2 border-t border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-3">${group.items.map(item => `<li class="flex flex-col rounded-xl border border-slate-200 bg-white p-3">
+            <span class="text-sm font-semibold text-slate-900">${this.escapeHTML(item.name)}</span>
+            <span class="mt-1 text-sm font-extrabold text-medical-800">₱${item.price.toLocaleString("en-PH", { minimumFractionDigits: 2 })}</span>
+            <button type="button" data-avail-product="${this.escapeHTML(item.name)}" data-avail-price="${item.price}" class="mt-3 rounded-lg bg-medical-600 px-3 py-2 text-xs font-bold text-white hover:bg-medical-700">AVAIL NOW</button>
+          </li>`).join("")}</ul>
+        </details>`).join("")}</div>`;
+      },
+
+      // One dropdown per partner category; the client's lists of services and products are still to come.
+      partnerDropdowns() {
+        return `<div class="space-y-2">${[
+          "Medical doctor", "Specialty doctor", "Naturopathy practitioner", "Dental doctor", "Medical technologist",
+          "Registered nurse", "Pharmacist", "Radiologic technologist", "Technical personnel", "Mental health and wellness coach",
+          "Gym, dance or sport trainer / instructor", "Massage therapist / clinic", "Beauty and spa clinic", "Training center"
+        ].map(label => `<details class="rounded-xl border border-slate-200 bg-white">
+          <summary class="cursor-pointer p-3 text-sm font-semibold text-slate-800">${this.escapeHTML(label)}</summary>
+          <p class="border-t border-slate-100 p-3 text-sm text-slate-600">Services and products will be listed here soon.</p>
+        </details>`).join("")}</div>`;
       },
 
       staffDirectory() {
@@ -543,8 +553,8 @@
       renderInfo() {
         const container = document.getElementById("infoContent");
         const pages = {
-          about: ["About Us", "COMDX-1774 Community Healthcare Network System connects communities with clinic services and patient care.", "Choose a branch to explore its available services and packages."],
-          products: ["Products", "Explore available products from the COMDX network.", "Product information is not yet available. Browse Rewards for the current pharmacy catalog."],
+          about: ["About Us", "COMDX-1774 Community Healthcare Network System connects communities with quality health care service providers and business enterprises.", "Choose a branch to explore its available services and packages."],
+          products: ["Products", "Explore available products from the COMDX network.", "Products can be availed using cash at your COMDX branch."],
           service: ["Service", "Explore the COMDX service provider catalog.", ""],
           partners: ["Partners and Providers", "Explore services and provider categories in the COMDX network.", ""],
           jobs: ["Job Opportunity", "Explore career opportunities within the network.", ""],
@@ -553,7 +563,7 @@
           academy: ["Health Academy", "Learn more about health and preventive care.", "Learning resources are not yet available."],
           gallery: ["Gallery", "See moments from our community and branches.", "Photos are not yet available."],
           certificates: ["Certificates", "View certificates shared by the COMDX network.", "Certificates are not yet available."],
-          genealogy: ["Genealogy", "View the direct referrals associated with your account.", ""],
+          genealogy: ["Genealogy", "View your genealogy board and strategized how you may cycle out for a bigger reward points and cash incentives", ""],
           faqs: ["FAQs", "Find answers to common questions about the portal.", ""],
           "customer-care": ["Customer Care", "Get help with your account and clinic services.", "Contact details and the community server link have not yet been provided."]
         };
@@ -698,24 +708,11 @@
             <details class="rounded-xl border border-slate-200 bg-slate-50">
               <summary class="cursor-pointer p-4 text-sm font-bold text-slate-900">Service partner and provider categories</summary>
               <p class="border-t border-slate-200 px-4 pt-3 text-sm text-slate-600">Contact your branch to confirm local availability.</p>
-              <ul class="grid gap-2 p-4 sm:grid-cols-2">${[
-                "Medical doctor",
-                "Specialty doctor",
-                "Naturopathy practitioner",
-                "Dental doctor",
-                "Medical technologist",
-                "Registered nurse",
-                "Pharmacist",
-                "Radiologic technologist",
-                "Technical personnel",
-                "Mental health and wellness coach",
-                "Gym, dance or sport trainer / instructor",
-                "Massage therapist / clinic",
-                "Beauty and spa clinic",
-                "Training center"
-              ].map(label => `<li class="text-sm text-slate-700">${this.escapeHTML(label)}</li>`).join("")}</ul>
+              <div class="p-4">${this.partnerDropdowns()}</div>
             </details>
           </div>`;
+        } else if (AppState.currentView === "products") {
+          detail = this.productList();
         } else if (AppState.currentView === "genealogy") {
           if (AppState.session.role !== "user") {
             detail = `<p class="text-sm text-slate-600">Sign in as a patient to see your direct referrals.</p>
@@ -738,8 +735,8 @@
           products: `<button type="button" onclick="UIRenderer.navigateTo('referrals')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">View rewards catalog</button>`,
           service: `<button type="button" onclick="UIRenderer.navigateTo('services')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Branch services</button><button type="button" onclick="UIRenderer.navigateTo('packages')" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Care packages</button>`,
           "customer-care": AppState.session.role
-            ? `<button type="button" onclick="UIRenderer.navigateTo('messages')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Message the clinic</button>`
-            : `<button type="button" onclick="AuthController.openAuthModal('login')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in to message the clinic</button>`
+            ? `<button type="button" onclick="UIRenderer.navigateTo('messages')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Message the Center</button>`
+            : `<button type="button" onclick="AuthController.openAuthModal('login')" class="rounded-xl bg-medical-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in to message the Center</button>`
         };
         container.innerHTML = `<div class="space-y-5">
           <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-medical-900 to-emerald-900 p-6 sm:p-9 text-white">
@@ -970,7 +967,7 @@
                   <button onclick="PaymentController.initiateCheckout('${UIRenderer.escapeHTML(pkg.id)}')"
                     class="w-full py-3 rounded-xl ${pkg.highlight ? 'bg-medical-600 hover:bg-medical-700 text-white shadow-sm' : 'bg-slate-900 hover:bg-slate-800 text-white'} font-semibold text-xs transition flex items-center justify-center gap-2">
                     <i data-lucide="${AppState.session.role === 'user' ? 'shopping-cart' : 'lock'}" class="w-3.5 h-3.5"></i>
-                    <span>${i18nController.t("selectPackageBtn")}</span>
+                    <span>${PaymentController.canUpgrade(pkg.id) ? "Upgrade to Premium" : i18nController.t("selectPackageBtn")}</span>
                   </button>
                 `}
               </div>
@@ -997,8 +994,8 @@
 
         if (AppState.session.role !== "user") {
           container.innerHTML = this.buildAccountRequiredPreviewCard(
-            "Digital Health Pass",
-            "Active COMDX subscribers receive a Digital Health Pass and up to 50% discounts on diagnostic services."
+            "Digital Health Pass & 365 DAYS of Health Care Program",
+            "Active COMDX subscribers receive a Digital Health Pass with 365 DAYS of Health Care credits and automatic up to 50% discounts on health products and beauty, wellness, medical, and diagnostic services."
           );
           return;
         }
@@ -1077,6 +1074,7 @@
                 <h3 class="font-display text-lg font-bold text-slate-900">${this.escapeHTML(sub.packageName || pass.name)} inclusions</h3>
                 <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">${pass.inclusions.map(item => `<li>${this.escapeHTML(item)}</li>`).join("")}</ul>
                 <button type="button" onclick="UIRenderer.navigateTo('services')" class="rounded-xl bg-medical-600 hover:bg-medical-700 px-4 py-2.5 text-xs font-semibold text-white">Book a service</button>
+                ${PaymentController.canUpgrade("pkg-premium-4999") ? `<button type="button" onclick="PaymentController.initiateCheckout('pkg-premium-4999')" class="ml-2 rounded-xl border border-indigo-300 px-4 py-2.5 text-xs font-semibold text-indigo-700">Upgrade to Premium</button>` : ""}
               </div>
 
               <div class="health-pass-visits bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
@@ -1110,7 +1108,7 @@
         if (AppState.session.role !== "user") {
           container.innerHTML = this.buildAccountRequiredPreviewCard(
             i18nController.t("medHistoryTitle"),
-            "Signed-in patients can access their complete clinical records, vital signs, physician diagnoses, and laboratory findings."
+            "Signed-in subscribers can access their complete clinical records, vital signs, physician’s diagnoses, and laboratory findings."
           );
           return;
         }
@@ -1204,7 +1202,7 @@
         if (AppState.session.role !== "user") {
           container.innerHTML = this.buildAccountRequiredPreviewCard(
             i18nController.t("txHistoryTitle"),
-            "Signed-in members can view official digital receipts for their ₱999 annual pass, discounted diagnostic bundles, and COMDX Pharmacy redemptions."
+            "Signed-in subscribers can view official digital receipts for their annual ₱999 basic community health care pass, or ₱4,999 premium community health care pass, discounted diagnostic bundles, and COMDX-1774 CD points reward redemptions."
           );
           return;
         }
@@ -1302,9 +1300,9 @@
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
                   <i data-lucide="award" class="w-3.5 h-3.5"></i> SUBSCRIBER REWARDS PROGRAM
                 </span>
-                <h2 class="font-display text-2xl font-bold text-slate-900">Refer Friends &amp; Redeem Rewards</h2>
+                <h2 class="font-display text-2xl font-bold text-slate-900">Refer a Health Buddy &amp; Redeem Rewards</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
-                  Share your code for a new patient to enter during registration. Active subscribers earn <strong>600 CD Points</strong> for a direct referral when the account is created. Service claims require staff approval and branch availability.
+                  Share your code for a new subscriber to enter during registration. Active subscribers as referrer/sponsor earn <strong>600 CD Points</strong> for a direct referral when the account has been activated. Activation means, the new subscriber referred enrolled or subscribed to any of our Community Health Care Pass: Basic PHP999.00 or Premium PHP4999.00. Service claims require staff approval and branch availability.
                 </p>
               </div>
 
@@ -1339,6 +1337,12 @@
           </div>
 
           <!-- Rewards catalog -->
+          <section class="rounded-2xl border border-slate-200 bg-white p-5">
+            <h3 class="font-display text-lg font-bold text-slate-900">Partners and Providers</h3>
+            <p class="mb-3 mt-1 text-xs text-slate-500">Their services and products will be redeemable with CD Points.</p>
+            ${this.partnerDropdowns()}
+          </section>
+
           <div class="space-y-4">
             ${this.isSubscriberLocked() ? this.viewOnlyNotice("You can browse the rewards. Exchanging CD points is for subscribers.") : ""}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1712,7 +1716,7 @@
           <div class="space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">COMDX Clinic Analytics &amp; Revenue Overview</h2>
+                <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">COMDX Center Analytics &amp; Revenue Overview</h2>
                 <p class="text-xs sm:text-sm text-slate-500">${this.escapeHTML(selectedBranchName)} branch · Patient, subscription, referral, renewal, and revenue metrics are read from PostgreSQL.</p>
               </div>
               <button onclick="UIRenderer.navigateTo('admin-crud')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition self-start flex items-center gap-2">
@@ -1749,6 +1753,19 @@
               </div>
             </div>
 
+            <!-- The two passes, counted separately -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${[["pkg-annual-999", "Basic ₱999 Health Care Pass"], ["pkg-premium-4999", "Premium ₱4,999 Health Care Pass"]].map(([id, label]) => {
+                const active = (analytics.activePasses || []).find(row => row.packageId === id)?.count || 0;
+                const sold = (analytics.packages || []).find(row => row.packageId === id) || { count: 0, revenue: 0 };
+                return `<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-1">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${label}</span>
+                  <div class="font-display text-2xl font-extrabold text-slate-900">${Number(active).toLocaleString()} <span class="text-sm font-semibold text-slate-500">active subscribers</span></div>
+                  <div class="text-xs text-slate-500">${Number(sold.count).toLocaleString()} subscribed (${activePeriod}) · ₱${Number(sold.revenue).toLocaleString()}</div>
+                </div>`;
+              }).join("")}
+            </div>
+
             <!-- Appealing Interactive SVG Area/Line Sales & Revenue Trend Card -->
             <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-6">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -1772,7 +1789,7 @@
                 <!-- Revenue Sub-metrics -->
                 <div class="lg:col-span-4 space-y-3">
                   <div class="p-4 rounded-2xl bg-gradient-to-br from-medical-50 to-emerald-50/70 border border-medical-200/80">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-medical-800">₱999 Annual Pass Subscriptions</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-medical-800">Health Care Pass Subscriptions</span>
                     <div class="font-display text-xl font-extrabold text-slate-900 mt-0.5">₱${stats.subscriptionSales.toLocaleString()}</div>
                     <span class="text-[11px] text-medical-700 font-medium">${stats.grossSales > 0 ? Math.round((stats.subscriptionSales / stats.grossSales) * 100) : 0}% of total clinic revenue</span>
                   </div>

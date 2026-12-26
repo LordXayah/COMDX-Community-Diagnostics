@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createPreviewApp } from "./preview-server.js";
 import { demoAuthEnabled } from "../backend/demo-auth.js";
 
@@ -153,6 +158,7 @@ test("package details include every inclusion, pricing, and escaped catalog cont
   vm.runInContext(`
     AppState.selectedBranch = "baguio";
     AppState.session = { role: "user", user: { isSubscribed: true } };
+    BranchData.baguio.packageIds.push("pkg-diag-2400");
     const pkg = CatalogData.packages.find(item => item.id === "pkg-diag-2400");
     pkg.description = "<script>unsafe</script>";
     UIRenderer.openCardDetails("package", pkg.id);
@@ -617,4 +623,16 @@ test("Drive folder pictures are served and other files in them are not", async t
   assert.equal(picture.headers.get("content-type"), "image/jpeg");
   assert.equal((await get("UPDATED STAFF DIRECTORY 2027/UPDATED STAFF DIRECTORY 2027.xlsx")).status, 404);
   assert.equal((await get("UPDATED STAFF DIRECTORY 2027/%2e%2e/package.json")).status, 404);
+});
+
+test("the committed stylesheet matches the classes the pages use", async t => {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const folder = mkdtempSync(join(tmpdir(), "comdx-css-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const output = join(folder, "tailwind.css");
+  execFileSync(process.execPath, [
+    join(root, "node_modules/tailwindcss/lib/cli.js"), "-i", "scripts/tailwind.input.css", "-o", output, "--minify"
+  ], { cwd: root, stdio: "ignore" });
+  const read = file => readFileSync(file, "utf8").trim();
+  assert.equal(read(join(root, "frontend/css/tailwind.css")), read(output), "run \"npm run css\" and commit the result");
 });

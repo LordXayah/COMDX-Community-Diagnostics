@@ -6,6 +6,7 @@ import { httpError } from "./http.js";
 import { parseUpload } from "./uploads.js";
 import { branchIds as allowedBranches, emailPattern, isPlainText } from "./validation.js";
 
+import { forfeitExpiredPoints } from "./points.js";
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -269,6 +270,7 @@ function publicStateFor(state, viewer) {
 }
 
 export async function getBootstrap(sessionUser) {
+  await forfeitExpiredPoints(pool);
   const publicResult = await pool.query("SELECT data FROM state_snapshots WHERE snapshot_key = 'public'");
   const publicState = publicResult.rows[0]?.data || null;
   const [branchesResult, packagesResult, servicesResult, medicinesResult] = await Promise.all([

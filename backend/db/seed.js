@@ -9,7 +9,7 @@ const mainAdminUsername = String(process.env.MAIN_ADMIN_USERNAME || mainAdminEma
 const mainAdminBranch = String(process.env.MAIN_ADMIN_BRANCH || "baguio").trim();
 
 const branches = [
-  ["baguio", "Baguio City", "Session Road, Baguio City", "Monday–Saturday, 7:00 AM–5:00 PM"],
+  ["baguio", "Baguio City", "Session Road, Baguio City", "Monday–Friday, 6:00 AM–4:00 PM; Saturday, 6:00 AM–6:00 PM; Sunday, 7:00 AM–11:00 AM"],
   ["la-trinidad", "La Trinidad / Benguet", "Pico Road, La Trinidad, Benguet", "Monday–Saturday, 7:00 AM–5:00 PM"],
   ["cavite", "Imus City / Cavite", "Imus City, Cavite", "Monday–Saturday, 7:00 AM–6:00 PM"],
   ["la-union", "San Fernando City / La Union", "MacArthur Highway, San Fernando, La Union", "Monday–Saturday, 7:00 AM–5:00 PM"],
@@ -27,11 +27,11 @@ const packages = [
 ];
 
 const branchPackages = {
-  baguio: ["pkg-annual-999", "pkg-premium-4999", "pkg-senior-1800", "pkg-diag-2400"],
-  "la-trinidad": ["pkg-annual-999", "pkg-premium-4999", "pkg-maternal-1500", "pkg-diag-2400"],
-  cavite: ["pkg-annual-999", "pkg-premium-4999", "pkg-maternal-1500", "pkg-family-3000"],
-  "la-union": ["pkg-annual-999", "pkg-premium-4999", "pkg-senior-1800", "pkg-family-3000"],
-  pampanga: ["pkg-annual-999", "pkg-premium-4999", "pkg-diag-2400", "pkg-family-3000"]
+  baguio: ["pkg-annual-999", "pkg-premium-4999"],
+  "la-trinidad": ["pkg-annual-999", "pkg-premium-4999"],
+  cavite: ["pkg-annual-999", "pkg-premium-4999"],
+  "la-union": ["pkg-annual-999", "pkg-premium-4999"],
+  pampanga: ["pkg-annual-999", "pkg-premium-4999"]
 };
 
 const services = [

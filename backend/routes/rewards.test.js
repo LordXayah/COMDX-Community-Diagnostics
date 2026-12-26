@@ -34,7 +34,7 @@ async function startApp(t, query) {
   });
 }
 
-test("registration validates codes and awards only the eligible direct referrer", async t => {
+test("registration validates codes and records the referral without paying points yet", async t => {
   const direct = "11111111-1111-4111-8111-111111111111";
   const indirect = "22222222-2222-4222-8222-222222222222";
   const totals = new Map([[direct, 10], [indirect, 20]]);
@@ -79,11 +79,11 @@ test("registration validates codes and awards only the eligible direct referrer"
   assert.equal(inserted[9], direct);
   assert.equal(inserted[10], 0);
   assert.equal(referrals, 1);
-  assert.equal(totals.get(direct), 610);
+  assert.equal(totals.get(direct), 10, "points wait for the pass to be activated");
   assert.equal(totals.get(indirect), 20);
   directEligible = false;
   assert.equal((await request("/auth/register", { ...account, referralCode: "COMDX-VALID" })).status, 201);
-  assert.equal(totals.get(direct), 610);
+  assert.equal(totals.get(direct), 10);
   assert.equal(totals.get(indirect), 20);
   assert.equal((await request("/auth/register", account)).status, 201);
   assert.equal(inserted[9], null);

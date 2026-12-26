@@ -9,7 +9,7 @@ window.ComdxFaqs = [
   ],
   [
     "What's the minimum age criterion to subscribe COMDX-1774 COMMUNITY HEALTHCARE NETWORK SYSTEM?",
-    "No age requirement needed to subscribed, however, redemption of booking of services and products respectively shall be verified by COMDX-1774 COMMUNITY HEALTHCARE NETWORK SYSTEM admin prior to availment and purchase.\nA minor (below 18) cannot subscribe alone. A parent or guardian must give written consent and sign as the contracting party."
+    "No age requirement needed to subscribed, however, redemption of booking of services and products respectively shall be verified by COMDX-1774 COMMUNITY HEALTHCARE NETWORK SYSTEM admin prior to availment and purchase.\n\nA minor (below 18) cannot subscribe alone. A parent or guardian must give written consent and sign as the contracting party."
   ],
   [
     "How do I become a member of COMDX-1774 COMMUNITY HEALTHCARE NETWORK SYSTEM?",
@@ -21,7 +21,7 @@ window.ComdxFaqs = [
   ],
   [
     "What is the mode of payment?",
-    "We currently accept payments via e-wallet payments, bank and quasi-bank wires.\nOur current account details and QR code are shown on the payment screen when you book a service or choose a Health Pass."
+    "We currently accept payments via e-wallet payments, bank and quasi-bank wires.\n\nOur current account details and QR code are shown on the payment screen when you book a service or choose a Health Pass."
   ],
   [
     "How long does it take for the subscription to get activated?",
@@ -65,7 +65,7 @@ window.ComdxFaqs = [
   ],
   [
     "How do I receive my rewards and cash incentives?",
-    "All rewards by way of CD POINTS are instantly transferred to your secure CD POINT wallet, which is protected by our double-check secure system. Reward CD POINTS are as follows:\nExiting from Community Board – 0 CD POINT\nExiting from the Health Board 20,000 CD POINTS\nExiting from the Wealth Board – 500,000 CD POINTS\nRevolving from the Wealth Board over and over again –500,000 CD POINTS\nCash incentives, on the other hand, shall be released by the COMDX-1774 COMMUNITY HEALTHCARE NETWORK SYSTEM in the following manner:\nExiting from the Community Boarding – The cash incentives equivalent to PHP 3,000.00 shall be release by the National Chief Finance Executive only.\nExiting from the Health Board –The cash incentives equivalent to PHP 20,000 shall be approved for released by the National Chief Operating Executives, President, or his/her duly authorized representative/s,\nExiting from the Wealth Board –The cash incentives equivalent to PHP 500,000.00 shall be approved for released by the National Chief Operating Executives, President, or his/her duly authorized representative/s only after presenting guarantee letter for PHP 500,000.00 cash incentive signed by the Company Director, and,\nRevolving from the Wealth Board over and over again –The cash incentives equivalent to PHP 500,000.00 shall be instantly approved for released by the Company Director through Disbursement Notice."
+    "All rewards by way of CD POINTS are instantly transferred to your secure CD POINT wallet, which is protected by our double-check secure system. Reward CD POINTS are as follows:\n\nExiting from Community Board – 0 CD POINT\nExiting from the Health Board 20,000 CD POINTS\nExiting from the Wealth Board – 500,000 CD POINTS\nRevolving from the Wealth Board over and over again –500,000 CD POINTS\n\nCash incentives, on the other hand, shall be released by the COMDX-1774 COMMUNITY HEALTHCARE NETWORK SYSTEM in the following manner:\n\nExiting from the Community Boarding – The cash incentives equivalent to PHP 3,000.00 shall be release by the National Chief Finance Executive only.\nExiting from the Health Board –The cash incentives equivalent to PHP 20,000 shall be approved for released by the National Chief Operating Executives, President, or his/her duly authorized representative/s,\nExiting from the Wealth Board –The cash incentives equivalent to PHP 500,000.00 shall be approved for released by the National Chief Operating Executives, President, or his/her duly authorized representative/s only after presenting guarantee letter for PHP 500,000.00 cash incentive signed by the Company Director, and,\nRevolving from the Wealth Board over and over again –The cash incentives equivalent to PHP 500,000.00 shall be instantly approved for released by the Company Director through Disbursement Notice."
   ],
   [
     "Can I use to pay my CD POINTS to enroll into subscription my referrals?",
@@ -77,6 +77,6 @@ window.ComdxFaqs = [
   ],
   [
     "How secure is the member back-office and payment site?",
-    "Once you become a subscriber, you will be given a username and password. You will be the only one to have access to the password and you can change it anytime you want. These details cannot even be accessed by the person who sponsored or referred you. Apart from that, we have many security policies and processes in place to ensure a bank alike system for our organization.\nHowever, we do not control over access you consented."
+    "Once you become a subscriber, you will be given a username and password. You will be the only one to have access to the password and you can change it anytime you want. These details cannot even be accessed by the person who sponsored or referred you. Apart from that, we have many security policies and processes in place to ensure a bank alike system for our organization.\n\nHowever, we do not control over access you consented."
   ]
 ];

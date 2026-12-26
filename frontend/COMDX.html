@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COMDX-1774 Community Healthcare Network System</title>
   <link rel="icon" type="image/svg+xml" href="/assets/comdx-icon.svg">
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,11 +14,13 @@
 
   <script src="/js/api-client.js"></script>
   <script src="/js/service-provider-catalog.js"></script>
+  <script src="/js/product-catalog.js"></script>
   <script src="/js/legal-policies.js"></script>
   <script src="/js/faq-content.js"></script>
   <script src="/js/company-content.js"></script>
-  <script src="/js/tailwind-config.js"></script>
   <link rel="stylesheet" href="/css/app.css">
+  <!-- Built by "npm run css"; kept after app.css, where the styles used to be injected. -->
+  <link rel="stylesheet" href="/css/tailwind.css">
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-medical-100 selection:text-medical-900 min-h-screen flex flex-col">
 
@@ -346,7 +346,7 @@
                 <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                 <span id="servicesBranchName">Baguio City</span><span class="whitespace-nowrap">Branch</span>
               </span>
-              <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Clinic Services</h2>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Health Services</h2>
               <p class="text-sm leading-relaxed text-medical-100">Explore diagnostic and consultation services available at your selected COMDX branch. Choose a service to see its details and request an appointment.</p>
               <p id="servicesBranchDetails" class="text-xs text-emerald-100"></p>
             </div>
@@ -358,12 +358,13 @@
               <p class="text-xs text-slate-500">Sample clinic pricing; staff will confirm availability and final charges.</p>
             </div>
             <div id="servicesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <div id="serviceList" class="space-y-3"></div>
           </div>
 
           <div class="space-y-4">
             <div>
-              <h3 class="font-display text-lg sm:text-xl font-bold text-slate-900">Subscription packages</h3>
-              <p class="text-xs text-slate-500">Packages available from the selected branch. Subscriber discounts are shown when applicable.</p>
+              <h3 class="font-display text-lg sm:text-xl font-bold text-slate-900">Diagnostics Packages</h3>
+              <p class="text-xs text-slate-500">Subscriber discounts are shown when applicable.</p>
             </div>
             <div id="servicePackagesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
           </div>
@@ -669,8 +670,6 @@
             <div id="categoryFilterBar" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button onclick="UIRenderer.filterPackages('all')" data-cat="all" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-medical-600 text-white shadow-xs transition" data-i18n="catAll">All Packages</button>
               <button onclick="UIRenderer.filterPackages('general')" data-cat="general" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" data-i18n="catGeneral">Annual Pass (₱999)</button>
-              <button onclick="UIRenderer.filterPackages('maternal')" data-cat="maternal" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" data-i18n="catMaternal">Maternal &amp; Child</button>
-              <button onclick="UIRenderer.filterPackages('senior')" data-cat="senior" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" data-i18n="catSenior">Senior Care</button>
               <button onclick="UIRenderer.filterPackages('diagnostics')" data-cat="diagnostics" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition" data-i18n="catDiagnostics">Lab Diagnostics</button>
             </div>
           </div>

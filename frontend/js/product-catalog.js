@@ -1,0 +1,83 @@
+// Client-supplied product list (AMENDMENT-4), spelled as written. Availed with cash at the branch.
+// North Juicery is encoded in backend/data/north-juicery.json and stays hidden until the client finalizes it.
+window.ComdxProducts = [
+  { title: "COMDX PHARMACY", items: [
+    {"name":"Allopurinol 100mg","price":2.75},
+    {"name":"Amlodipine 5mg","price":2.5},
+    {"name":"Amlodipine 10mg","price":4.5},
+    {"name":"Azithromycin 500mg","price":22},
+    {"name":"Atorvastatin 20mg","price":6.5},
+    {"name":"Betahistine 16mg","price":9.5},
+    {"name":"Betahistine 24mg","price":12},
+    {"name":"Betamethasone ointment 5mg","price":88},
+    {"name":"Calcium + Vitamin D3","price":5},
+    {"name":"Cardivelol 25","price":9},
+    {"name":"Cardivelol 6.25","price":5},
+    {"name":"Citicoline 500mg","price":16},
+    {"name":"Citirizine 10mg tab","price":2.2},
+    {"name":"Clopedogrel 75grams","price":3.45},
+    {"name":"Diosmine + Hespiridine","price":15},
+    {"name":"Eterocoxib","price":55},
+    {"name":"Fenofibrate 160mg","price":9.5},
+    {"name":"Furosemide 40mg","price":3.5},
+    {"name":"Febuxostat 80mg","price":4.75},
+    {"name":"Gliclazide 60","price":7.5},
+    {"name":"Glimeperide 2mg","price":6.5},
+    {"name":"Gabapentin 300mg","price":12},
+    {"name":"Hyoscine-n-butylbromide","price":7.5},
+    {"name":"Irbesartan 300","price":16},
+    {"name":"Isosorbide mono 60mg","price":9.5},
+    {"name":"Ketoanalogue +mE.A.A 625mg","price":15},
+    {"name":"Lagundi","price":6},
+    {"name":"Losartan + HCTZ 50/12.50 (A.R.A.)","price":6},
+    {"name":"Losartan + HCTZ 100/25 (A.R.A.)","price":8.5},
+    {"name":"Losartan 100mg","price":3.5},
+    {"name":"Losartan 50mg","price":5},
+    {"name":"Meloxicam 15mg","price":6.24},
+    {"name":"Metformin + Sitagliptin","price":9},
+    {"name":"Metformin 500mg","price":3.5},
+    {"name":"Metoprolol 50mg","price":3.5},
+    {"name":"Montelukast + Levo","price":12},
+    {"name":"Multivitamins plus Iron","price":5.55},
+    {"name":"NAC 600g","price":26},
+    {"name":"Nebivolol 5mg","price":14},
+    {"name":"Pioglitazone 30mg","price":12},
+    {"name":"Rosuvastatin 20mg","price":6.5},
+    {"name":"Sambong 500mg","price":6.5},
+    {"name":"Silymarin","price":10.5},
+    {"name":"Silymarin Plus","price":19.85},
+    {"name":"Silymarin with Vit. C and B","price":10.5},
+    {"name":"Trimetazidine 35mg","price":6},
+    {"name":"Telmisartan 80mg","price":9},
+    {"name":"Tramadol + paracetamol","price":6.5},
+    {"name":"Vitamin C 500mg","price":3},
+    {"name":"Vitamin B Complex","price":4.5}
+  ] },
+  { title: "COMDX MEDICAL SUPPLIES", items: [
+    {"name":"Thermal Scanner","price":450},
+    {"name":"BP Apparatus","price":600},
+    {"name":"Digital weighing scale","price":299},
+    {"name":"Oximeter","price":250},
+    {"name":"ECG Thermal paper 80mm","price":88},
+    {"name":"ECH Machine Autoanalyzer","price":23000}
+  ] },
+  { title: "COMDX LABORATORY SUPPLIES/MACHINES", items: [
+    {"name":"Applicator stick 1000pcs","price":170},
+    {"name":"Laboratory Slide75PCS","price":60},
+    {"name":"Vinyl gloves Small 100pcs","price":110},
+    {"name":"Vinyl gloves Medium 100pcs","price":120},
+    {"name":"Vinyl gloves Large 100pcs","price":130},
+    {"name":"Vinyl gloves Extra Large 100pcs","price":135},
+    {"name":"Clinical Centrifuge 6 placer","price":4500},
+    {"name":"Laboratory Hair Net 100pcs","price":130},
+    {"name":"Sterile Syringe 3cc 100pcs","price":300},
+    {"name":"Sterile Syringe 5cc 100pcs","price":400},
+    {"name":"Sterile Syringe 10cc 100pcs","price":500}
+  ] },
+  { title: "COMDX DENTAL SUPPLIES", items: [
+    {"name":"Dental Bib 125pcs","price":250}
+  ] },
+  { title: "COMDX PET AND VET SUPPLIES", items: [
+    {"name":"Madre de Cacao Dog Shampoo and Conditioner 1 gallon","price":150}
+  ] }
+];

@@ -252,6 +252,65 @@ test("manual payments, branch scope, and admin rules work end to end", {
   assert.equal(await anonymous.status("/api/genealogy"), 403);
   assert.equal(await child.member.status("/api/rewards/service-claims", "POST", { serviceId: "bleeding-platelet", branchId: "baguio" }), 403);
 
+  // Referral points arrive when the referred person's pass is activated, and only once
+  const points = async who => (await who.json("/api/bootstrap")).sessionUser.points;
+  const pass = (who, reference) => who("/api/payments", "POST", {
+    purpose: "subscription", packageId: "pkg-premium-4999", branchId: "baguio", method: "GCash", proof: png(reference)
+  });
+  const before = await points(patient);
+  assert.equal((await pass(child.member, "child-pass")).status, 201);
+  const childPayment = (await owner.json("/api/payments")).payments.find(item => item.patientEmail === "child@example.test");
+  assert.equal(await points(patient), before, "nothing is paid before the pass is approved");
+  assert.equal(await owner.status(`/api/payments/${childPayment.id}/decision`, "POST", { decision: "Approved" }), 204);
+  assert.equal(await points(patient), before + 600);
+
+  // Upgrade: a Basic member may move to Premium at full price, keeping points, for a new 365 days
+  await database.query(`UPDATE ${schema}.users SET points = 300, package_id = 'pkg-annual-999' WHERE email = 'child@example.test'`);
+  const upgrade = await pass(child.member, "child-upgrade");
+  assert.equal(upgrade.status, 201);
+  assert.equal((await upgrade.json()).payment.amount, 4999);
+  const upgradePayment = (await owner.json("/api/payments")).payments.find(item => item.patientEmail === "child@example.test" && item.status === "Pending");
+  assert.equal(await owner.status(`/api/payments/${upgradePayment.id}/decision`, "POST", { decision: "Approved" }), 204);
+  const upgraded = (await child.member.json("/api/bootstrap")).sessionUser;
+  assert.deepEqual([upgraded.packageId, upgraded.points], ["pkg-premium-4999", 300]);
+
+  // Products are paid first; verification sends the patient a message
+  const order = { purpose: "product", productName: "Allopurinol 100mg", quantity: 10, branchId: "baguio", method: "GCash" };
+  for (const bad of [{ quantity: 0 }, { quantity: 1.5 }, { productName: "Lactating Set" }]) {
+    assert.equal(await child.member.status("/api/payments", "POST", { ...order, ...bad, proof: png(JSON.stringify(bad)) }), 400);
+  }
+  const bought = await child.member.json("/api/payments", "POST", { ...order, proof: png("product-1") });
+  assert.equal(bought.payment.amount, 27.5);
+  assert.equal(await staff.status(`/api/payments/${bought.payment.id}/decision`, "POST", { decision: "Approved" }), 204);
+  const inbox = (await child.member.json("/api/messages?branchId=baguio")).messages;
+  assert.match(inbox.at(-1).body, /Allopurinol 100mg × 10 is verified/);
+
+  // Members are told once, 7 days before their pass ends
+  await database.query(`UPDATE ${schema}.users SET subscription_expires_at = now() + interval '6 days' WHERE email = 'child@example.test'`);
+  const reminders = async () => (await child.member.json("/api/bootstrap")).notifications.filter(item => /about to expire/.test(item.title));
+  assert.equal((await reminders()).length, 1);
+  assert.equal((await reminders()).length, 1, "each expiry is announced once");
+
+  // 365-day lock-in: an active pass cannot be bought again
+  const again = await pass(child.member, "child-again");
+  assert.equal(again.status, 409);
+  assert.match((await again.json()).error, /active until/);
+
+  // Every service in the price list can be booked, at the subscriber price for subscribers
+  const listed = await child.member.json("/api/payments", "POST", {
+    purpose: "booking", kind: "service", serviceId: "catalog:routine:creatinine", branchId: "cavite",
+    date: tomorrow, time: "09:00", method: "GCash", proof: png("listed-service")
+  });
+  assert.match(listed.payment.appointment.fee, /^₱82\.50 at clinic/);
+  assert.equal(await child.member.status("/api/payments", "POST", {
+    purpose: "booking", kind: "service", serviceId: "catalog:routine:not-real", branchId: "cavite",
+    date: tomorrow, time: "09:00", method: "GCash", proof: png("unknown-service")
+  }), 404);
+
+  // Unredeemed points are forfeited when the pass expires
+  await database.query(`UPDATE ${schema}.users SET points = 900, subscription_expires_at = now() - interval '1 day' WHERE email = 'child@example.test'`);
+  assert.equal(await points(child.member), 0);
+
   // Profile: changing the email needs the current password
   const profile = { name: "Maria Santos", username: "maria", email: "maria.new@example.test", age: null };
   assert.equal(await patient.status("/api/state/me", "PUT", { user: profile }), 403);

@@ -1,8 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { httpError } from "./http.js";
+import { awardReferralPoints, PASS_PACKAGE_IDS } from "./referrals.js";
 import { TIME_ZONE } from "./time.js";
 
 // Only for check-up bookings submitted before free check-ups were withdrawn.
 export const ANNUAL_CHECKUPS = 12;
+
+// A Basic member may move up to Premium before the 365 days end. They pay the full Premium price for a new 365 days.
+export const isUpgrade = (user, packageId) => user.package_id === "pkg-annual-999" && packageId === "pkg-premium-4999";
 
 export function subscriptionPrice(user, pkg, now = new Date()) {
   const active = Boolean(user.is_subscribed && user.subscription_expires_at && new Date(user.subscription_expires_at) > now);
@@ -20,10 +25,11 @@ export async function activateSubscription(client, { user, state, pkg, branchId,
   const expiredRenewal = Boolean(previousExpiry && previousExpiry < now);
   const discount = Math.max(0, Number(pkg.regular_price) - amount);
 
-  // Renewing early adds a year to the current expiry, so no paid days are lost.
-  const expiresAt = new Date(active ? previousExpiry : now);
+  // A pass runs its full 365 days before another can be bought.
+  if (active && !isUpgrade(user, pkg.id)) throw httpError(409, "This member's pass is still active. A new one can start only after it ends.");
+  const expiresAt = new Date(now);
   expiresAt.setUTCFullYear(expiresAt.getUTCFullYear() + 1);
-  if (!active) expiresAt.setUTCHours(15, 59, 59, 999); // 11:59 PM in Manila
+  expiresAt.setUTCHours(15, 59, 59, 999); // 11:59 PM in Manila
 
   const memberId = state.subscription?.memberId || `COMDX-${randomUUID().slice(0, 12).toUpperCase()}`;
   const firstSubscribedAt = user.first_subscribed_at || now;
@@ -40,7 +46,8 @@ export async function activateSubscription(client, { user, state, pkg, branchId,
     `, [`REN-${randomUUID().slice(0, 10).toUpperCase()}`, user.id, branchId, pkg.id, previousExpiry, now, amount]);
   }
 
-  const points = Number(user.points); // CD points come from direct referrals only.
+  // CD points come from direct referrals only, and are forfeited when a pass expires.
+  const points = previousExpiry && !active ? 0 : Number(user.points);
   const renewalCount = Number(user.renewal_count) + (expiredRenewal ? 1 : 0);
   await client.query(`
     UPDATE users SET is_subscribed = true, package_id = $2, package_name = $3,
@@ -64,6 +71,8 @@ export async function activateSubscription(client, { user, state, pkg, branchId,
     INSERT INTO transactions (reference, user_id, branch_id, package_id, item, method, amount, status, data)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
   `, [transaction.ref, user.id, branchId, pkg.id, pkg.name, method, amount, transaction.status, JSON.stringify(transaction)]);
+
+  if (PASS_PACKAGE_IDS.includes(pkg.id)) await awardReferralPoints(client, user.id);
 
   state.subscription = {
     packageId: pkg.id,

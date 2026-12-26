@@ -2,7 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { randomInt, randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
-import { creditReferrer } from "../services/referrals.js";
+import { recordReferral } from "../services/referrals.js";
 import { parseUpload } from "../services/uploads.js";
 import { demoAccounts, demoAuthEnabled } from "../demo-auth.js";
 import { branchIds as branches, emailPattern, isAcceptablePassword, isPlainText, passwordRule } from "../services/validation.js";
@@ -175,7 +175,7 @@ router.post("/register", async (req, res) => {
       `, [id, guardian.name, guardian.relationship, guardian.phone, guardian.file.name, guardian.file.mime, guardian.file.data]);
     } else {
       // A minor's referral is credited only after an admin approves the account.
-      await creditReferrer(client, referrer?.id, id, name);
+      await recordReferral(client, referrer?.id, id, name);
     }
     await client.query("COMMIT");
     const user = result.rows[0];

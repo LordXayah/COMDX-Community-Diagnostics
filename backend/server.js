@@ -17,6 +17,7 @@ import { recordRoutes } from "./routes/records.js";
 import { activityLog } from "./services/activity-log.js";
 import { rateLimit } from "./services/rate-limit.js";
 import { createEmailSender } from "./services/notifier.js";
+import { sendExpiryReminders } from "./services/expiry-reminders.js";
 import { minorRoutes } from "./routes/minors.js";
 import { signupVerification } from "./routes/signup-verification.js";
 import { serveDriveFolders } from "./drive-folders.js";
@@ -38,7 +39,7 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "https://cdn.tailwindcss.com", "https://unpkg.com"],
+      scriptSrc: ["'self'", "https://unpkg.com"],
       // The page still uses inline event handlers; injected <script> elements remain blocked.
       scriptSrcAttr: ["'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
@@ -79,6 +80,10 @@ app.use(express.json({ limit: "100kb" }));
 app.use("/api", activityLog(pool));
 
 const email = createEmailSender();
+// Checked hourly and whenever the app is opened, because a sleeping host runs no timers.
+const remindExpiring = () => sendExpiryReminders(pool, email).catch(error => console.error("Expiry reminder check failed:", error.message));
+setInterval(remindExpiring, 60 * 60 * 1000).unref();
+app.use("/api/bootstrap", async (_req, _res, next) => { await remindExpiring(); next(); });
 if (!email) console.warn("Email is off until SMTP_FROM and either BREVO_API_KEY or SMTP settings are configured.");
 app.use("/api/auth", passwordResetRoutes({ pool, email, secret: sessionSecret }));
 app.use("/api/auth/login", rateLimit(pool, sessionSecret, [
@@ -96,7 +101,7 @@ app.use(["/api/state/me", "/api/account/password"], rateLimit(pool, sessionSecre
   { kind: "account-password", value: req => req.session.user?.id, maximum: 10, minutes: 15 }
 ]));
 app.use("/api", clinicRoutes(pool));
-app.use("/api", paymentRoutes(pool, sessionSecret));
+app.use("/api", paymentRoutes(pool, sessionSecret, { email }));
 app.use("/api", recordRoutes(pool));
 app.use("/api", minorRoutes(pool, { email, loginUrl: process.env.APP_BASE_URL || "" }));
 app.use("/api", apiRoutes);

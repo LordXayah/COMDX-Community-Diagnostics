@@ -16,6 +16,7 @@
     "db:backup": "node backend/db/backup.js",
     "db:excel": "node backend/db/export-excel.js",
     "admin:create": "node backend/db/create-main-admin.js",
+    "css": "tailwindcss -i scripts/tailwind.input.css -o frontend/css/tailwind.css --minify",
     "test": "node --test"
   },
   "dependencies": {
@@ -27,5 +28,8 @@
     "helmet": "^8.0.0",
     "nodemailer": "^10.6.8",
     "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
   }
 }

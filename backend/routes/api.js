@@ -565,7 +565,7 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
   if (access.error) return res.status(access.status).json({ error: access.error });
   const periodStart = startOfPeriod(period)?.toISOString() || null;
   const interval = period === "daily" ? "hour" : period === "weekly" ? "day" : period === "monthly" ? "week" : "month";
-  const [patientCount, newPatientCount, subscriptionEvents, referrals, renewals, sales, salePoints, categorySubscriptions, packageSubscriptions, renewalPoints] = await Promise.all([
+  const [patientCount, newPatientCount, subscriptionEvents, referrals, renewals, sales, salePoints, categorySubscriptions, packageSubscriptions, renewalPoints, activePasses] = await Promise.all([
     pool.query("SELECT count(*)::int AS count FROM users WHERE role = 'user' AND branch_id = $1", [branchId]),
     pool.query("SELECT count(*)::int AS count FROM users WHERE role = 'user' AND branch_id = $1 AND joined_at <= now() AND ($2::timestamptz IS NULL OR joined_at >= $2)", [branchId, periodStart]),
     pool.query("SELECT count(*)::int AS count FROM subscriptions WHERE branch_id = $1 AND started_at <= now() AND ($2::timestamptz IS NULL OR started_at >= $2)", [branchId, periodStart]),
@@ -612,7 +612,12 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
         AND ($2::timestamptz IS NULL OR renewed_at >= $2)
       GROUP BY interval_start ORDER BY interval_start DESC
       LIMIT 12
-    `, [branchId, periodStart, interval])
+    `, [branchId, periodStart, interval]),
+    pool.query(`
+      SELECT package_id AS "packageId", count(*)::int AS count FROM users
+      WHERE role = 'user' AND branch_id = $1 AND is_subscribed AND subscription_expires_at > now()
+      GROUP BY package_id
+    `, [branchId])
   ]);
   const labelForInterval = value => {
     const date = new Date(value);
@@ -636,6 +641,7 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
     transactions: sales.rows[0].transactions,
     categories: categorySubscriptions.rows,
     packages: packageSubscriptions.rows,
+    activePasses: activePasses.rows,
     points: salePoints.rows.reverse().map(row => ({
       label: labelForInterval(row.interval_start),
       val: row.revenue,

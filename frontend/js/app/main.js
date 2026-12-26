@@ -100,3 +100,13 @@
         UIRenderer.showToast(error.message || "Could not connect to the clinic server.", "error");
       }
     });
+
+// The host can briefly refuse a burst of picture requests; try a failed picture again before leaving it broken.
+document.addEventListener?.("error", event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.getAttribute("src")) return;
+  const tries = Number(image.dataset.retries || 0);
+  if (tries >= 3) return;
+  image.dataset.retries = tries + 1;
+  setTimeout(() => { image.src = image.getAttribute("src"); }, 1500 * (tries + 1));
+}, true);

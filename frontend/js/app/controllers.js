@@ -589,7 +589,10 @@
         }
 
         const branchId = AppState.selectedBranch;
-        const service = BranchData[branchId].services.find(item => item.id === serviceId);
+        const offer = ServiceOffers.find(item => item.id === serviceId);
+        const service = offer
+          ? { ...offer, price: AppState.session.user?.isSubscribed ? offer.subscriber : offer.regular }
+          : BranchData[branchId].services.find(item => item.id === serviceId);
         if (!service) {
           UIRenderer.showToast("That service is not available at the selected branch.", "error");
           return;
@@ -599,7 +602,9 @@
         this.selectedBranch = branchId;
         document.getElementById("serviceBookingTitle").textContent = service.name;
         document.getElementById("serviceBookingBranch").textContent = `${BranchData[branchId].name} Branch`;
-        document.getElementById("serviceBookingDetails").textContent = `${service.details} · Sample price ₱${service.price.toLocaleString()}`;
+        document.getElementById("serviceBookingDetails").textContent = offer
+          ? `Price ₱${service.price.toLocaleString()} at the branch`
+          : `${service.details} · Sample price ₱${service.price.toLocaleString()}`;
 
         const now = new Date();
         const minDate = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");

@@ -15,13 +15,56 @@
         }
         const pkg = CatalogData.packages.find(item => item.id === packageId);
         if (!pkg) return;
+        const upgrade = this.canUpgrade(pkg.id);
+        if (AppState.session.user.isSubscribed && !upgrade) {
+          UIRenderer.showToast(`Your Health Care Pass is active until ${AppState.session.user.subscription?.validUntil || "its expiry date"}. You can subscribe again after it ends.`, "info");
+          return;
+        }
         const pricing = CatalogData.getEffectivePrice(pkg, AppState.session.user.isSubscribed);
         await this.open({
-          title: pkg.name,
-          note: "Your subscription starts after the clinic verifies your payment.",
+          title: upgrade ? `Upgrade to ${pkg.name}` : pkg.name,
+          note: upgrade
+            ? "Includes everything in the Basic pass. A new 365 days starts after the clinic verifies your payment."
+            : "Your subscription starts after the clinic verifies your payment.",
           amount: pricing.finalPrice,
           payload: { purpose: "subscription", packageId: pkg.id, branchId: AppState.selectedBranch }
         });
+      },
+
+      canUpgrade(packageId) {
+        return Boolean(AppState.session.user?.isSubscribed) && AppState.session.user.subscription?.packageId === "pkg-annual-999" &&
+          packageId === "pkg-premium-4999";
+      },
+
+      // Products are paid first; the branch verifies the payment and then messages the patient.
+      async initiateProduct(name) {
+        if (AppState.session.role !== "user") {
+          UIRenderer.openAccountRequiredModal("Sign in as a patient to avail a product.");
+          return;
+        }
+        const product = window.ComdxProducts.flatMap(group => group.items).find(item => item.name === name);
+        if (!product) return;
+        await this.open({
+          title: product.name,
+          note: `Pay first. ${BranchData[AppState.selectedBranch].name} branch verifies your payment and then sends you a message.`,
+          amount: product.price,
+          unitPrice: product.price,
+          payload: { purpose: "product", productName: product.name, quantity: 1, branchId: AppState.selectedBranch }
+        });
+      },
+
+      // Centavos are always shown with two digits.
+      peso(amount) {
+        const value = Number(amount);
+        return `₱${value.toLocaleString("en-PH", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2 })}`;
+      },
+
+      setQuantity(value) {
+        if (!this.draft?.unitPrice) return;
+        const quantity = Math.min(999, Math.max(1, Math.floor(Number(value) || 1)));
+        this.draft.payload.quantity = quantity;
+        this.draft.amount = Math.round(this.draft.unitPrice * quantity * 100) / 100;
+        document.getElementById("paymentAmount").textContent = this.peso(this.draft.amount);
       },
 
       async openBooking({ title, payload }) {
@@ -52,9 +95,12 @@
           <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
             <h4 class="font-display text-base font-bold text-slate-900">${escape(draft.title)}</h4>
             <p class="text-xs text-slate-500">${escape(draft.note)}</p>
-            <p class="mt-2 font-display text-2xl font-extrabold text-medical-700">₱${escape(Number(amount).toLocaleString())}</p>
+            <p id="paymentAmount" class="mt-2 font-display text-2xl font-extrabold text-medical-700">${escape(this.peso(amount))}</p>
           </div>
           <form onsubmit="PaymentController.submit(event)" class="space-y-3">
+            ${draft.unitPrice ? `<label class="block text-xs font-semibold text-slate-700">Quantity
+              <input type="number" min="1" max="999" value="1" required oninput="PaymentController.setQuantity(this.value)" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+            </label>` : ""}
             <label class="block text-xs font-semibold text-slate-700">How did you pay?
               <select id="paymentMethod" onchange="PaymentController.renderInstructions()" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
                 ${available.map(method => `<option>${escape(method)}</option>`).join("")}
@@ -124,7 +170,7 @@
           this.closeModal();
           AppState.applyServerBootstrap(await window.ComdxApi.bootstrap());
           UIRenderer.navigateTo("payments");
-          UIRenderer.showToast(`Proof of ₱${Number(payment.amount).toLocaleString()} payment sent. The clinic will verify it.`, "success");
+          UIRenderer.showToast(`Proof of ${this.peso(payment.amount)} payment sent. The clinic will verify it.`, "success");
         } catch (error) {
           UIRenderer.showToast(error.message || "Payment could not be submitted.", "error");
         } finally {
@@ -190,7 +236,7 @@
               <h2 class="font-display text-2xl font-bold text-slate-900">${reviewer ? "Payment verification" : "My payments"}</h2>
               <p class="text-sm text-slate-500">${reviewer
                 ? "Check each receipt against your e-wallet or bank records before approving."
-                : "Bookings and subscriptions take effect once the clinic verifies your payment."}</p>
+                : "Bookings, subscriptions and products are confirmed once the clinic verifies your payment."}</p>
             </div>
             <button type="button" onclick="PaymentController.loadView()" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">Refresh</button>
           </div>
@@ -219,7 +265,7 @@
               <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${badge}">${escape(payment.status)}</span>
             </div>
             ${who}
-            <p class="text-xs text-slate-600">₱${escape(Number(payment.amount).toLocaleString())} · ${escape(payment.method)}${payment.referenceNumber ? ` · Ref ${escape(payment.referenceNumber)}` : ""} · ${escape(payment.branchName)} · ${escape(new Date(payment.createdAt).toLocaleString())}</p>
+            <p class="text-xs text-slate-600">${escape(this.peso(payment.amount))} · ${escape(payment.method)}${payment.referenceNumber ? ` · Ref ${escape(payment.referenceNumber)}` : ""} · ${escape(payment.branchName)} · ${escape(new Date(payment.createdAt).toLocaleString())}</p>
             ${payment.rejectionReason ? `<p class="text-xs text-rose-700">Reason: ${escape(payment.rejectionReason)}</p>` : ""}
             ${payment.reviewedBy && reviewer ? `<p class="text-[11px] text-slate-500">Reviewed by ${escape(payment.reviewedBy)}</p>` : ""}
             <div class="flex flex-wrap gap-2">
@@ -299,3 +345,8 @@
         }
       }
     };
+
+document.addEventListener?.("click", event => {
+  const button = event.target.closest?.("[data-avail-product]");
+  if (button) void PaymentController.initiateProduct(button.dataset.availProduct);
+});

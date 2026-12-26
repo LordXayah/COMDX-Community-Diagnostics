@@ -3,8 +3,10 @@ import { randomUUID } from "node:crypto";
 import { requireAuth, requireMainAdmin, requireRole } from "../middleware/auth.js";
 import { branchAccess } from "../services/branch-scope.js";
 import { httpError, withTransaction } from "../services/http.js";
+import { serviceOffers } from "../services/service-offers.js";
 import { rateLimit } from "../services/rate-limit.js";
-import { activateSubscription, ANNUAL_CHECKUPS, subscriptionPrice } from "../services/subscription-service.js";
+import { activateSubscription, ANNUAL_CHECKUPS, isUpgrade, subscriptionPrice } from "../services/subscription-service.js";
+import { products } from "../services/product-catalog.js";
 import { manilaDate, parseManila } from "../services/time.js";
 import { parseUpload, sendFile } from "../services/uploads.js";
 import { loadUserState, storeUserState } from "../services/user-state.js";
@@ -20,7 +22,7 @@ const settingFields = [
   ["bankName", "bank_name", 80], ["bankAccountName", "bank_account_name", 120], ["bankAccountNumber", "bank_account_number", 40],
   ["instructions", "instructions", 600]
 ];
-const peso = value => `₱${Number(value).toLocaleString("en-PH")}`;
+const peso = value => `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2 })}`;
 
 async function readSettings(db) {
   const result = await db.query("SELECT * FROM payment_settings WHERE id = 1");
@@ -67,13 +69,20 @@ async function reserveAppointment(client, user, body, appointmentFeeLabel) {
     }
     scheduledAt = parseManila(date, time);
     if (scheduledAt <= new Date()) throw httpError(400, "Choose an appointment time in the future.");
-    const result = await client.query(
-      "SELECT id, name, price FROM services WHERE id = $1 AND branch_id = $2 AND active = true",
-      [String(body.serviceId || ""), branchId]
-    );
-    if (!result.rowCount) throw httpError(404, "That service is not available at the selected branch.");
-    ({ id: serviceId, name: serviceName } = result.rows[0]);
-    price = Number(result.rows[0].price);
+    const offer = serviceOffers.find(item => item.id === body.serviceId);
+    if (offer) {
+      const subscribed = Boolean(user.is_subscribed && user.subscription_expires_at && new Date(user.subscription_expires_at) > new Date());
+      ({ id: serviceId, name: serviceName } = offer);
+      price = subscribed ? offer.subscriber : offer.regular;
+    } else {
+      const result = await client.query(
+        "SELECT id, name, price FROM services WHERE id = $1 AND branch_id = $2 AND active = true",
+        [String(body.serviceId || ""), branchId]
+      );
+      if (!result.rowCount) throw httpError(404, "That service is not available at the selected branch.");
+      ({ id: serviceId, name: serviceName } = result.rows[0]);
+      price = Number(result.rows[0].price);
+    }
   }
 
   const branch = await client.query("SELECT name FROM branches WHERE id = $1", [branchId]);
@@ -94,7 +103,7 @@ async function reserveAppointment(client, user, body, appointmentFeeLabel) {
   return { branchId, appointment, details: { kind, date, serviceName, price } };
 }
 
-export function paymentRoutes(pool, secret = "test-only") {
+export function paymentRoutes(pool, secret = "test-only", { email: sendEmail } = {}) {
   const router = Router();
   const mainAdmin = requireMainAdmin(pool);
 
@@ -138,7 +147,7 @@ export function paymentRoutes(pool, secret = "test-only") {
       const purpose = String(req.body?.purpose || "");
       const method = String(req.body?.method || "");
       const referenceNumber = String(req.body?.referenceNumber || "").trim();
-      if (!["booking", "subscription"].includes(purpose) || !paymentMethods.includes(method)) {
+      if (!["booking", "subscription", "product"].includes(purpose) || !paymentMethods.includes(method)) {
         throw httpError(400, "Choose a valid payment method.");
       }
       if (referenceNumber.length > 60 || !isPlainText(referenceNumber)) throw httpError(400, "Enter a valid reference number.");
@@ -158,6 +167,15 @@ export function paymentRoutes(pool, secret = "test-only") {
             amount = BOOKING_FEE;
             ({ branchId, appointment, details } = await reserveAppointment(client, user, req.body, `${peso(BOOKING_FEE)} booking fee for review`));
             description = `Booking fee: ${details.serviceName} on ${details.date}`;
+          } else if (purpose === "product") {
+            branchId = String(req.body?.branchId || "");
+            const product = products.find(item => item.name === req.body?.productName);
+            const quantity = Number(req.body?.quantity);
+            if (!branchIds.has(branchId) || !product) throw httpError(400, "Select a valid product and branch.");
+            if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) throw httpError(400, "Enter a quantity from 1 to 999.");
+            amount = Math.round(product.price * quantity * 100) / 100;
+            description = `Product: ${product.name} × ${quantity}`;
+            details = { kind: "product", productName: product.name, quantity };
           } else {
             branchId = String(req.body?.branchId || "");
             if (!branchIds.has(branchId)) throw httpError(400, "Select a valid package and branch.");
@@ -167,6 +185,10 @@ export function paymentRoutes(pool, secret = "test-only") {
             `, [String(req.body?.packageId || ""), branchId]);
             if (!result.rowCount) throw httpError(404, "That package is not available at the selected branch.");
             const pkg = result.rows[0];
+            if (subscriptionPrice(user, pkg).active && !isUpgrade(user, pkg.id)) {
+              const until = new Date(user.subscription_expires_at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Manila" });
+              throw httpError(409, `Your Community Health Care Pass is active until ${until}. You can subscribe again after it ends.`);
+            }
             ({ amount } = subscriptionPrice(user, pkg));
             packageId = pkg.id;
             description = `Subscription: ${pkg.name}`;
@@ -244,6 +266,7 @@ export function paymentRoutes(pool, secret = "test-only") {
     const access = await branchAccess(pool, req.session.user);
     if (access.error) return res.status(access.status).json({ error: access.error });
 
+    let mail = null;
     await withTransaction(pool, async client => {
       const result = await client.query("SELECT * FROM payment_requests WHERE id = $1 FOR UPDATE", [req.params.id]);
       const payment = result.rows[0];
@@ -260,6 +283,19 @@ export function paymentRoutes(pool, secret = "test-only") {
       if (payment.purpose === "subscription" && approved) {
         const pkg = await client.query("SELECT * FROM packages WHERE id = $1", [payment.package_id]);
         await activateSubscription(client, { user, state, pkg: pkg.rows[0], branchId: payment.branch_id, amount, method: payment.method });
+      }
+
+      if (payment.purpose === "product" && approved) {
+        const reference = `TXN-${randomUUID().slice(0, 12).toUpperCase()}`;
+        const transaction = {
+          ref: reference, date: manilaDate(), item: payment.description, method: payment.method,
+          amount: peso(amount), discountSaved: "Product purchase", status: "Paid"
+        };
+        await client.query(`
+          INSERT INTO transactions (reference, user_id, branch_id, item, method, amount, status, data)
+          VALUES ($1, $2, $3, $4, $5, $6, 'Paid', $7::jsonb)
+        `, [reference, user.id, payment.branch_id, payment.description, payment.method, amount, JSON.stringify(transaction)]);
+        state.transactions = [transaction, ...(state.transactions || [])];
       }
 
       if (payment.purpose === "booking") {
@@ -314,21 +350,40 @@ export function paymentRoutes(pool, secret = "test-only") {
         UPDATE payment_requests SET status = $2, rejection_reason = $3, reviewed_by_user_id = $4, reviewed_at = now()
         WHERE id = $1
       `, [payment.id, decision, approved ? "" : reason, req.session.user.id]);
+      const verified = {
+        booking: "Your booking is confirmed.",
+        subscription: "Your subscription is verified and now active.",
+        product: `Your payment for ${payment.description.replace(/^Product: /, "")} is verified. You can claim it at the branch.`
+      }[payment.purpose];
+      const message = approved
+        ? `Your payment of ${peso(amount)} was verified. ${verified}`
+        : `Your payment of ${peso(amount)} was not accepted: ${reason}. Please submit a new proof of payment.`;
+      const title = `Payment ${decision.toLowerCase()}: ${payment.description}`;
       await client.query(`
         INSERT INTO notifications (id, recipient_user_id, audience, title, message)
         VALUES ($1, $2, 'Patients', $3, $4)
-      `, [
-        `payment-${payment.id}`, user.id, `Payment ${decision.toLowerCase()}: ${payment.description}`,
-        approved
-          ? `Your payment of ${peso(amount)} was verified. ${payment.purpose === "booking" ? "Your booking is confirmed." : "Your subscription is now active."}`
-          : `Your payment of ${peso(amount)} was not accepted: ${reason}. Please submit a new proof of payment.`
-      ]);
+      `, [`payment-${payment.id}`, user.id, title, message]);
+      if (payment.purpose !== "booking") {
+        await client.query(`
+          INSERT INTO clinic_messages (id, patient_id, sender_id, sender_role, body, branch_id, sender_name)
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `, [randomUUID(), user.id, req.session.user.id, req.session.user.role, message, payment.branch_id,
+          req.session.user.name || "Clinic staff"]);
+        mail = { to: user.email, subject: title, text: `Hello ${user.name},\n\n${message}` };
+      }
       await client.query(`
         INSERT INTO audit_events (id, actor_user_id, event_type, entity_type, entity_id, branch_id, details)
         VALUES ($1, $2, $3, 'payment', $4, $5, $6::jsonb)
       `, [randomUUID(), req.session.user.id, `payment.${decision.toLowerCase()}`, payment.id, payment.branch_id,
         JSON.stringify({ purpose: payment.purpose, amount, reason })]);
     });
+    if (mail && sendEmail) {
+      try {
+        await sendEmail(mail);
+      } catch {
+        console.error("Payment decision email delivery failed.");
+      }
+    }
     res.status(204).end();
   });
 

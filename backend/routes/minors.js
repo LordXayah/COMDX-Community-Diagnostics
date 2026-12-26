@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { requireRole } from "../middleware/auth.js";
 import { branchAccess } from "../services/branch-scope.js";
 import { httpError } from "../services/http.js";
-import { creditReferrer } from "../services/referrals.js";
+import { recordReferral } from "../services/referrals.js";
 import { sendFile } from "../services/uploads.js";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,7 +77,7 @@ export function minorRoutes(pool, { email: sendEmail, loginUrl }) {
       await client.query("UPDATE users SET status = $2, updated_at = now() WHERE id = $1",
         [id, decision === "Approved" ? "Active" : "Rejected"]);
       if (decision === "Approved") {
-        await creditReferrer(client, account.referrerId, id, account.name);
+        await recordReferral(client, account.referrerId, id, account.name);
         await client.query(`
           INSERT INTO notifications (id, recipient_user_id, audience, title, message)
           VALUES ($1, $2, 'Direct', 'Your account was approved', 'The clinic checked your parent or guardian consent form. Welcome to COMDX.')

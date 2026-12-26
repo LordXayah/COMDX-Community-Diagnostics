@@ -73,6 +73,8 @@ test("login, profile changes, bootstrap, and reset preserve session security", {
       ...(body ? { body: JSON.stringify(body) } : {})
     });
     if (response.headers.get("set-cookie")) cookie = response.headers.get("set-cookie").split(";")[0];
+    // The session is saved before the reply ends, so wait for all of it, as the browser does.
+    await response.clone().arrayBuffer();
     return response;
   };
   assert.equal((await request("/auth/login", "POST", { email: "patient@example.test", password: "old-password", branchId: "baguio" })).status, 200);
